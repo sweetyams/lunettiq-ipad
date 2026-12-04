@@ -78,6 +78,18 @@ From the review with Ben, Seren and the optician. Plan and validity check: [06-g
 | G7 | Review → Approvals; configurator steps all reachable | ✅ | |
 | G8 | Phase 3 (Foundry-dependent): server-sent messages, Rx reminders, emailed Rx matching, receipts at close, approval notification | ⬜ | Foundry doc §0, §3, §5, §8 |
 
+## Phase L · Dec 4 call, lane D (added Dec 4)
+
+Brief: [07-dec4-call.md](07-dec4-call.md). Foundry asks: [08-foundry-requests-dec4.md](08-foundry-requests-dec4.md). Branch `feat/dec4-ipad-checkout`. Pilot: one iPad per store, Jan/Feb 2027, Square as fallback.
+
+| # | Task | Status | Notes |
+|---|---|---|---|
+| D1 | Checkout from the iPad: visit cart → Foundry sale → QR / link on the client's phone | 🔄 | `568a236`. Orders made in a visit form its cart; Close → Checkout makes the link, shows the QR, polls until paid, Square fallback (amount + receipt #). ⏸ Foundry D1.1–D1.3 (`/api/admin/checkout/in-store`, payment status, record-payment): until then the sheet says links aren't available and goes to Square |
+| D2 | Rx photo during the visit, saved to the client | 🔄 | `eedbf40`. Capture body fixed (Foundry refused every save); photo uploads and its key is saved. ⏸ Foundry D2.1 (presigner stub: photo not kept yet), D2.2 (attach to awaiting-Rx orders) |
+| D3 | Receipts for iPad sales: send now, later date, print | 🔄 | `568a236`. On the paid sale: Send now / Date it later (benefit year, renewal month, custom) / Print (signed PDF → Safari → AirPrint). ⏸ needs D1 sales with `order_items` (D3.1–D3.2) |
+| D4b | Insurance on the profile: renewal month, 1/2-year cycle, coverage | ✅ | `568a236`. Saves `annualAllowance` in cents (old save was refused); renewal month read back from `renewalDate`. Cycle and coverage per cycle persist once Foundry D4b.1 lands. Asked at checkout |
+| D4 | Design pass | 🔄 | Direction set by Willem Dec 4: glass, gradients, museum-calm (Pinterest board + Foundry sidebar). See Phase R |
+
 ## Waiting on Foundry
 
 See [01-foundry-handoff-hot-leads.md](01-foundry-handoff-hot-leads.md).
