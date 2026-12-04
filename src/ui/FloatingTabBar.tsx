@@ -8,12 +8,16 @@ import { t as translate, useLangStore, type TKey } from '@/src/i18n';
 import { useOperatorStore } from '@/src/features/auth/useOperatorStore';
 import { useDesignTokens } from '@/src/features/design';
 import { kitColors } from '@/src/ui/kit/colors';
+import { useEffect, useState } from 'react';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { GlassPane, glass, motion, useGlassPrefs } from '@/src/ui/glass';
 
 /**
- * FloatingTabBar — Instagram-style floating bottom tab bar.
+ * FloatingTabBar — floating glass pill at the bottom (Phase R4).
  *
- * - Semi-transparent white pill, centered at bottom
- * - Icons only, black. Active = thicker stroke + light grey circle
+ * - Frosted warm-white pill over the page, no border, one soft shadow
+ * - Icons only, black. Active = thicker stroke on a white tile that glides
+ *   from tab to tab (Foundry sidebar's current-row tile); still with Reduce Motion
  * - Profile tab: solid brand circle with white initials
  * - Lock: last item in the pill, after a divider (not an edge tab over content)
  */
@@ -71,6 +75,18 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
     .slice(0, 2) || '?';
 
   const bottomOffset = Math.max(insets.bottom, 12) + 20;
+  const { reduceMotion } = useGlassPrefs();
+  // x of each tab inside the pill, measured on layout; the tile glides to the focused one.
+  const [tabX, setTabX] = useState<Record<string, number>>({});
+  const focusedKey = state.routes[state.index]?.key;
+  const tileX = useSharedValue(-1);
+  useEffect(() => {
+    const x = focusedKey ? tabX[focusedKey] : undefined;
+    if (x == null) return;
+    if (tileX.value < 0 || reduceMotion) tileX.value = x;
+    else tileX.value = withTiming(x, { duration: motion.glideMs, easing: Easing.bezier(...motion.glide) });
+  }, [focusedKey, tabX, reduceMotion, tileX]);
+  const tileStyle = useAnimatedStyle(() => ({ opacity: tileX.value < 0 ? 0 : 1, transform: [{ translateX: tileX.value }] }));
 
   return (
     <View className="absolute bottom-0 left-0 right-0" pointerEvents="box-none">
@@ -80,17 +96,16 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
         style={{ marginBottom: bottomOffset }}
         pointerEvents="box-none"
       >
-        <View
+        <GlassPane
+          radius={38}
           style={{
-            backgroundColor: colors.bgElevated,
-            borderWidth: 1,
-            borderColor: colors.border,
             paddingHorizontal: 12,
             paddingVertical: 12,
-            gap: 16,
           }}
-          className="flex-row items-center rounded-full"
         >
+        <View style={{ gap: 16 }} className="flex-row items-center">
+          {/* The current tab's white tile, gliding under the icons */}
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 52, height: 52, borderRadius: 26, backgroundColor: glass.tile }, glass.tileShadow, tileStyle]} />
           {state.routes.map((route, index) => {
             const tabItem = TAB_ITEMS.find((t) => t.key === route.name);
             if (!tabItem || hidden?.includes(tabItem.key)) return null;
@@ -119,6 +134,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
             return (
               <Pressable
                 key={route.key}
+                onLayout={(e) => { const x = e.nativeEvent.layout.x; setTabX((m) => (m[route.key] === x ? m : { ...m, [route.key]: x })); }}
                 onPress={onPress}
                 onLongPress={onLongPress}
                 accessibilityRole="button"
@@ -136,7 +152,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
                       width: 52,
                       height: 52,
                       borderRadius: 26,
-                      backgroundColor: isFocused ? colors.brandSoft : 'transparent',
+                      backgroundColor: 'transparent',
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
@@ -199,7 +215,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
           {/* Lock lives inside the bar, after a hairline divider (Builder toolbar
               grouping). It used to be an edge tab floating over content, where a tap
               near the right end of a row locked the iPad by accident. */}
-          <View style={{ width: 1, height: 28, backgroundColor: kitColors.border }} />
+          <View style={{ width: 1, height: 28, backgroundColor: glass.hairline }} />
           {/* New client from any screen (gap checklist: "create customer reachable from any page"). */}
           <Pressable
             onPress={() => showQuickClient()}
@@ -212,7 +228,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
               borderRadius: 26,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: pressed ? kitColors.subtle : 'transparent',
+              backgroundColor: pressed ? glass.tile : 'transparent',
             })}
           >
             <UserPlus size={24} color={colors.textPrimary} strokeWidth={1.6} />
@@ -228,12 +244,13 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
               borderRadius: 26,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: pressed ? kitColors.subtle : 'transparent',
+              backgroundColor: pressed ? glass.tile : 'transparent',
             })}
           >
             <Lock size={22} color={kitColors.icon} strokeWidth={1.6} />
           </Pressable>
         </View>
+        </GlassPane>
       </View>
 
     </View>

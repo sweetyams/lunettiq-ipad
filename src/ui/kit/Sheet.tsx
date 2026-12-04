@@ -5,7 +5,7 @@ import { X } from 'lucide-react-native';
 import { Modal } from '@/src/ui/Modal';
 import { Button } from './Button';
 import { kitColors } from './colors';
-import { elevation } from './elevation';
+import { GlassPane, frame, glass } from '@/src/ui/glass';
 import { useLayout, useKeyboard } from '../layout';
 
 interface SheetAction {
@@ -63,14 +63,18 @@ export function Sheet({
   const maxHeight = Math.max(240, Math.min(fill ? 2000 : 840, layout.height - top - bottom));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 bg-bg-overlay items-center" style={{ paddingTop: top, paddingBottom: bottom }}>
-        <View
-          className="bg-bg-page border border-border rounded-lg overflow-hidden flex-shrink"
-          style={[elevation.overlay, { width, maxHeight }, fill ? { height: maxHeight } : null]}
+      {/* A light veil (not a dark dim): the page stays visible behind the frosted sheet. */}
+      <View className="flex-1 items-center" style={{ paddingTop: top, paddingBottom: bottom, backgroundColor: glass.veil }}>
+        <GlassPane
+          strong
+          radius={frame.radius}
+          className="flex-shrink"
+          style={[{ width, maxHeight }, fill ? { height: maxHeight } : null]}
         >
+        <View className="flex-shrink" style={[{ borderRadius: frame.radius, overflow: 'hidden' }, fill ? { flex: 1 } : null]}>
           <View className={`flex-row items-start justify-between gap-[16px] pl-[24px] pr-[12px] border-b border-border ${typing ? 'pt-[8px] pb-[8px]' : 'pt-[20px] pb-[16px]'}`}>
             <View className="flex-1 pt-[2px]">
-              <Text className="text-heading-lg text-text-primary">{title}</Text>
+              <Text className="text-heading-lg text-text-primary" style={{ fontWeight: '500', letterSpacing: -0.2 }}>{title}</Text>
               {subtitle && !typing ? <Text className="text-body-sm text-text-tertiary mt-[4px]">{subtitle}</Text> : null}
             </View>
             <Pressable
@@ -117,6 +121,7 @@ export function Sheet({
             </View>
           ) : null}
         </View>
+        </GlassPane>
       </View>
     </Modal>
   );

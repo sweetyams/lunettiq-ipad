@@ -1,8 +1,10 @@
 import '../global.css';
 import { useEffect, useRef, useState } from 'react';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Slot, useRouter, useSegments, ThemeProvider, DefaultTheme } from 'expo-router';
 import { View, Text, Pressable } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Backdrop } from '@/src/ui/glass';
+
 import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient, api } from '@/src/api/client';
@@ -21,6 +23,9 @@ import { DevErrorBoundary } from '@/src/ui/DevErrorBoundary';
 import { EnvGate } from '@/src/ui/EnvGate';
 import { useTenantStore } from '@/src/features/tenant/useTenantStore';
 import { fetchMyProjects } from '@/src/features/tenant/useMyProjects';
+
+/** Navigators paint no ground of their own, so the Backdrop shows through (Phase R). */
+const glassNavTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: 'transparent' } };
 
 /** Discovery phase for the signed-in user's project memberships. */
 type Discovery =
@@ -180,6 +185,8 @@ function InitialLayout() {
 
   return (
     <View className="flex-1" style={{ paddingTop: insets.top }}>
+      {/* The glass look's ground (Phase R): pale drifting pools behind every screen */}
+      <Backdrop />
       {/* ModeStrip at the very top, below the system status bar */}
       {isSignedIn && activeProject && <ModeStrip />}
       {/* Demo/staging indicator — directly below the privacy strip */}
@@ -190,7 +197,9 @@ function InitialLayout() {
       {isSignedIn && activeProject && <DeviceLocationNotice />}
       {/* Toast notifications — positioned below ModeStrip, above content */}
       <ToastContainer />
-      <Slot />
+      <ThemeProvider value={glassNavTheme}>
+        <Slot />
+      </ThemeProvider>
     </View>
   );
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 /**
  * PageHeader — title, quiet subtitle, actions on the right (Found UI PageHeader).
- * White, with a hairline under it; no coloured bands.
+ * On the white page card (Phase R): more air above, no rule under it.
  */
 export function PageHeader({ title, subtitle, actions, meta }: {
   title: string;
@@ -14,7 +14,7 @@ export function PageHeader({ title, subtitle, actions, meta }: {
   meta?: ReactNode;
 }) {
   return (
-    <View className="flex-row items-end justify-between gap-[16px] px-[32px] pt-[28px] pb-[20px] border-b border-border bg-bg-page">
+    <View className="flex-row items-end justify-between gap-[16px] px-[36px] pt-[36px] pb-[20px] bg-bg-page">
       <View className="flex-1">
         <View className="flex-row items-center gap-[12px]">
           <Text className="text-display-lg text-text-primary" numberOfLines={1}>{title}</Text>

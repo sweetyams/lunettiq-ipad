@@ -90,6 +90,21 @@ Brief: [07-dec4-call.md](07-dec4-call.md). Foundry asks: [08-foundry-requests-de
 | D4b | Insurance on the profile: renewal month, 1/2-year cycle, coverage | ✅ | `568a236`. Saves `annualAllowance` in cents (old save was refused); renewal month read back from `renewalDate`. Cycle and coverage per cycle persist once Foundry D4b.1 lands. Asked at checkout |
 | D4 | Design pass | 🔄 | Direction set by Willem Dec 4: glass, gradients, museum-calm (Pinterest board + Foundry sidebar). See Phase R |
 
+## Phase R · Glass redesign (added Dec 4)
+
+Rules and references: [09-redesign-glass.md](09-redesign-glass.md). Surfaces only; flows and content unchanged.
+
+| # | Task | Status | Notes |
+|---|---|---|---|
+| R1 | Backdrop: pale drifting colour pools behind every screen | ✅ | Navigators made transparent so it shows; still with Reduce Motion |
+| R2 | Glass pane primitive | ✅ | Blur + warm white; solid + hairline with Reduce Transparency |
+| R3 | Tab screens as white cards on the backdrop | ✅ | 12 pt gap, 28 pt corners. Not yet seen signed in on device |
+| R4 | Tab bar on glass, gliding white tile | ✅ | Not yet seen signed in on device |
+| R5 | Sheets on glass, warm veil | ✅ | Not yet seen signed in on device |
+| R6 | Display type lighter; headers on the card | ✅ | |
+| R6b | Sign-in on the backdrop, form on glass | ✅ | Checked on the 13" simulator, both orientations |
+| R7 | Visit, profile, catalogue polish | ⬜ | After a signed-in device check; Yann's frames refine |
+
 ## Waiting on Foundry
 
 See [01-foundry-handoff-hot-leads.md](01-foundry-handoff-hot-leads.md).

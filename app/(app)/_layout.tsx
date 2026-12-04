@@ -7,6 +7,7 @@ import { SessionBar } from '@/src/ui/SessionBar';
 import { SessionServerBridge } from '@/src/features/session/SessionServerBridge';
 import { VisitOutboxWorker } from '@/src/features/session/VisitOutboxWorker';
 import { FloatingTabBar } from '@/src/ui/FloatingTabBar';
+import { frame } from '@/src/ui/glass';
 import { useRxApprovalSummary } from '@/src/api/useRxApprovals';
 import { useRxPipelineCounts } from '@/src/api/useRxPipeline';
 import { useFollowUps } from '@/src/api/useHotLeads';
@@ -70,7 +71,7 @@ export default function AppLayout() {
   if (canReview && rxSummary?.submitted) badges.review = rxSummary.submitted;
 
   return (
-    <View className="flex-1">
+    <View className="flex-1" style={{ backgroundColor: 'transparent' }}>
       {/* Persistent session bar — shows when session is active, across all tabs */}
       <SessionBar />
       {/* Keeps the active visit in step with Foundry (session + try-ons) */}
@@ -88,6 +89,8 @@ export default function AppLayout() {
           headerShown: false,
           // Transparent tab bar background since we render our own floating bar
           tabBarStyle: { position: 'absolute', backgroundColor: 'transparent', borderTopWidth: 0, elevation: 0 },
+          // Phase R3: each screen is a white card floating on the backdrop.
+          sceneStyle: { margin: frame.gap, borderRadius: frame.radius, overflow: 'hidden', backgroundColor: frame.card },
         }}
       >
         {/* V2 tabs (plan §4): Floor · Clients · Frames · Orders · Follow-ups · Review · Profile */}

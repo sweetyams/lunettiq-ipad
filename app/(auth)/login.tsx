@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { admitAfterClerkLogin } from '@/src/features/auth/AuthProvider';
 import { Wordmark } from '@/src/ui/Wordmark';
 import { Button, TextField } from '@/src/ui/kit';
-import { useLayout } from '@/src/ui/layout';
+import { GlassPane } from '@/src/ui/glass';
 
 // Warm up the browser for Android to reduce auth load time (no-op on iOS).
 export function useWarmUpBrowser() {
@@ -32,7 +32,6 @@ export default function LoginScreen() {
   useWarmUpBrowser();
   const { signIn, setActive, isLoaded } = useSignIn();
   const { startSSOFlow } = useSSO();
-  const layout = useLayout();
 
   const [stage, setStage] = useState<Stage>('main');
   const [email, setEmail] = useState('');
@@ -113,14 +112,11 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className={`flex-1 bg-bg-page ${layout.isPortrait ? 'flex-col' : 'flex-row'}`}>
-      {/* Brand panel: same dark ground and wordmark as the splash and PIN lock (a band on top in portrait) */}
-      <View className={`bg-bg-inverse items-center justify-center px-[48px] ${layout.isPortrait ? 'h-[280px]' : 'flex-1'}`}>
-        <Wordmark tone="inverse" caption="In store" />
-      </View>
-
-      <View className="flex-1 justify-center items-center px-[48px]">
-        <View className="w-full max-w-[400px] gap-[24px]">
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+      {/* Phase R: the wordmark stands on the app's ground (root Backdrop), the form on glass */}
+      <View className="flex-1 justify-center items-center px-[48px] gap-[56px]">
+        <Wordmark caption="In store" />
+        <GlassPane strong radius={32} className="w-full max-w-[460px] p-[40px] gap-[24px]">
           <View className="gap-[4px]">
             <Text className="text-display-lg text-text-primary">{stage === 'code' ? 'Check your email' : 'Sign in'}</Text>
             <Text className="text-body-md text-text-tertiary">
@@ -158,7 +154,7 @@ export default function LoginScreen() {
           )}
 
           {error ? <Text className="text-body-sm text-error" accessibilityLiveRegion="polite">{error}</Text> : null}
-        </View>
+        </GlassPane>
       </View>
     </KeyboardAvoidingView>
   );

@@ -177,11 +177,12 @@ module.exports = {
         // Found UI hierarchy (title / heading / section / body / caption), one step
         // larger for touch and for clients without glasses. Floor: 14px (13px only
         // for uppercase micro-labels). Titles are medium weight, like the Builder.
-        'display-xxl': ['56px', { lineHeight: '60px', fontWeight: '500', letterSpacing: '-0.02em' }],
-        'display-xl':  ['40px', { lineHeight: '46px', fontWeight: '500', letterSpacing: '-0.02em' }],
-        'display-lg':  ['30px', { lineHeight: '36px', fontWeight: '500', letterSpacing: '-0.01em' }],  // page title
-        'display-md':  ['26px', { lineHeight: '32px', fontWeight: '500', letterSpacing: '-0.01em' }],
-        'display-sm':  ['22px', { lineHeight: '28px', fontWeight: '500' }],
+        // Phase R6: display sizes lighter and a touch larger (museum labels, not dashboards).
+        'display-xxl': ['60px', { lineHeight: '64px', fontWeight: '300', letterSpacing: '-0.025em' }],
+        'display-xl':  ['44px', { lineHeight: '50px', fontWeight: '300', letterSpacing: '-0.02em' }],
+        'display-lg':  ['34px', { lineHeight: '40px', fontWeight: '400', letterSpacing: '-0.015em' }],  // page title
+        'display-md':  ['28px', { lineHeight: '34px', fontWeight: '400', letterSpacing: '-0.01em' }],
+        'display-sm':  ['24px', { lineHeight: '30px', fontWeight: '400', letterSpacing: '-0.005em' }],
 
         'heading-xl':  ['20px', { lineHeight: '28px', fontWeight: '500' }],                          // panel title
         'heading-lg':  ['18px', { lineHeight: '26px', fontWeight: '500' }],                          // row title

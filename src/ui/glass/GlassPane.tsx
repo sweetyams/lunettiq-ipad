@@ -1,0 +1,42 @@
+/**
+ * Glass (Phase R2): a frosted, warm-white surface for things that float over content
+ * (tab bar, sheets, session bar). No border, one soft shadow. Solid white with a hairline
+ * under Reduce Transparency.
+ */
+import type { ReactNode } from 'react';
+import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { glass } from './tokens';
+import { useGlassPrefs } from './useGlassPrefs';
+
+interface Props {
+  children?: ReactNode;
+  radius?: number;
+  /** More opaque, for surfaces that carry text and forms (sheets). */
+  strong?: boolean;
+  /** Drop the shadow (e.g. nested panes). */
+  flat?: boolean;
+  style?: StyleProp<ViewStyle>;
+  className?: string;
+}
+
+export function GlassPane({ children, radius = 28, strong, flat, style, className }: Props) {
+  const { reduceTransparency } = useGlassPrefs();
+  const outer: ViewStyle = { borderRadius: radius, ...(flat ? {} : glass.shadow) };
+  if (reduceTransparency) {
+    return (
+      <View className={className} style={[outer, { backgroundColor: glass.solid, borderWidth: StyleSheet.hairlineWidth, borderColor: glass.hairline }, style]}>
+        {children}
+      </View>
+    );
+  }
+  return (
+    <View className={className} style={[outer, style]}>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]} pointerEvents="none">
+        <BlurView intensity={glass.blur} tint="light" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong ? glass.fillStrong : glass.fill }]} />
+      </View>
+      {children}
+    </View>
+  );
+}
