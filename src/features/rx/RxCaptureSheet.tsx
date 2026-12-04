@@ -12,7 +12,7 @@ import { Camera, ImageUp, Sparkles } from 'lucide-react-native';
 import { Badge, Button, Field, Sheet, TextField, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore } from '@/src/i18n';
-import { scanRxPhoto, useCaptureRx, type RxScanResult } from '@/src/api/useOrderDetail';
+import { scanRxPhoto, uploadRxPhoto, useCaptureRx, type RxScanResult } from '@/src/api/useOrderDetail';
 
 interface Props {
   visible: boolean;
@@ -55,6 +55,8 @@ export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, onSave
   const [photo, setPhoto] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scan, setScan] = useState<RxScanResult | null>(null);
+  /** Upload of the photo to the client's file, started as soon as it's taken. */
+  const [upload, setUpload] = useState<Promise<string | null> | null>(null);
   const [grid, setGrid] = useState<Record<`${Eye}.${Col}`, string>>({} as Record<`${Eye}.${Col}`, string>);
   const [pdR, setPdR] = useState('');
   const [pdL, setPdL] = useState('');
@@ -75,6 +77,7 @@ export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, onSave
       const uri = res.canceled ? null : res.assets?.[0]?.uri ?? null;
       if (!uri) return;
       setPhoto(uri);
+      setUpload(uploadRxPhoto(customerId, uri));
       setScanning(true);
       try {
         const r = await scanRxPhoto(uri);
@@ -102,15 +105,20 @@ export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, onSave
     const eye = (e: Eye) => ({ sphere: num(grid[`${e}.sphere`] ?? ''), cylinder: num(grid[`${e}.cylinder`] ?? ''), axis: num(grid[`${e}.axis`] ?? ''), add: num(grid[`${e}.add`] ?? '') });
     const [name, ...clinic] = prescriber.split(',');
     try {
+      const fileKey = upload ? await upload : null;
       await capture.mutateAsync({
-        customerId, rxOrderId,
+        customerId, rxOrderId, fileKey,
         od: eye('od'), os: eye('os'),
         pd: { single: num(pd), right: num(pdR), left: num(pdL) },
         prescriber: { name: name?.trim() || null, clinic: clinic.join(',').trim() || null, date: date.trim() || null },
         source: scan ? 'ocr' : 'manual',
         confidence: scan?.confidence ?? null,
       });
-      toast.success(fr ? 'Ordonnance enregistrée' : 'Prescription saved', rxOrderId ? (fr ? 'Jointe à la commande.' : 'Attached to the order.') : undefined);
+      if (photo && !fileKey) {
+        toast.warning(fr ? 'Ordonnance enregistrée sans la photo' : 'Prescription saved without the photo', fr ? 'Le stockage des photos n’est pas encore actif sur Foundry.' : 'Photo storage isn’t working on Foundry yet.');
+      } else {
+        toast.success(fr ? 'Ordonnance enregistrée' : 'Prescription saved', fileKey ? (fr ? 'Photo gardée au dossier.' : 'Photo kept on file.') : rxOrderId ? (fr ? 'Jointe à la commande.' : 'Attached to the order.') : undefined);
+      }
       onSaved?.(scan);
       onClose();
     } catch (e) {

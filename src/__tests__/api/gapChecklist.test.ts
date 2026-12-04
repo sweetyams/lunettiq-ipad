@@ -190,6 +190,10 @@ describe('order timeline and actions', () => {
   it('maps a captured Rx to Foundry’s /api/rx/capture body', () => {
     const b = toRxCaptureBody({ customerId: 'c1', rxOrderId: 'o1', od: { sphere: -2 }, os: { sphere: -2.25 }, pd: { right: 31, left: 31.5 }, source: 'ocr', confidence: 0.9 });
     expect(b).toMatchObject({ customerId: 'c1', rxOrderId: 'o1', auth: { type: 'staff' }, submission: { source: 'ocr', pd: { type: 'dual', right: 31, left: 31.5 } } });
-    expect(toRxCaptureBody({ customerId: 'c1', od: {}, os: {}, source: 'manual' }).submission).not.toHaveProperty('pd');
+    expect(b.submission.confidence).toBe('high');
+    expect(b.submission.od).toEqual({ sphere: -2, cylinder: null, axis: null, add: null, prism: null, base: null });
+    // Every key Foundry's schema requires is present, nulls where unknown.
+    const m = toRxCaptureBody({ customerId: 'c1', od: {}, os: {}, source: 'manual', fileKey: 'lunettiq/rx/c1/1.jpg' }).submission;
+    expect(m).toMatchObject({ pd: { type: 'single', single: null, right: null, left: null }, prescriber: { name: '', clinic: '', date: '' }, confidence: null, fileKey: 'lunettiq/rx/c1/1.jpg', existingPrescriptionId: null });
   });
 });

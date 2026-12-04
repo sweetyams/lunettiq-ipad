@@ -172,25 +172,62 @@ export interface RxCaptureInput {
   prescriber?: { name?: string | null; clinic?: string | null; date?: string | null };
   source: 'ocr' | 'manual';
   confidence?: number | null;
+  /** R2 key of the photo (from uploadRxPhoto), saved with the prescription. */
+  fileKey?: string | null;
+}
+
+/**
+ * Store the Rx photo with Foundry: /api/rx/upload-url → PUT the JPEG → key for capture.
+ * Returns null when storage refuses it (Foundry's presigner is a stub until doc 08 D2.1);
+ * the values still save, the photo just isn't kept.
+ */
+export async function uploadRxPhoto(customerId: string, uri: string): Promise<string | null> {
+  try {
+    const { url, key } = await api.post<{ url: string; key: string }>('/api/rx/upload-url', { customerId, filename: `rx-${Date.now()}.jpg` });
+    if (!url || !key) return null;
+    const blob = await (await fetch(uri)).blob();
+    const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    return put.ok ? key : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Map the form to Foundry's `/api/rx/capture` body. Pure, tested. */
 export function toRxCaptureBody(input: RxCaptureInput) {
+  // Foundry's capture schema (api/rx/capture/route.ts) requires every key, nullable or not:
+  // a missing prism/base/pd/existingPrescriptionId or a numeric confidence is a 422.
   const pd = input.pd ?? {};
-  const pdType = pd.right != null && pd.left != null ? 'dual' : pd.single != null ? 'single' : undefined;
+  const eye = (e: RxScanEye) => ({
+    sphere: e.sphere ?? null, cylinder: e.cylinder ?? null, axis: e.axis ?? null, add: e.add ?? null, prism: null, base: null,
+  });
   return {
     submission: {
-      od: input.od,
-      os: input.os,
-      ...(pdType ? { pd: { type: pdType, single: pd.single ?? undefined, right: pd.right ?? undefined, left: pd.left ?? undefined } } : {}),
-      prescriber: { name: input.prescriber?.name ?? undefined, clinic: input.prescriber?.clinic ?? undefined, date: input.prescriber?.date ?? undefined },
+      od: eye(input.od),
+      os: eye(input.os),
+      pd: {
+        type: (pd.right != null && pd.left != null ? 'dual' : 'single') as 'dual' | 'single',
+        single: pd.single ?? null, right: pd.right ?? null, left: pd.left ?? null,
+      },
+      prescriber: { name: input.prescriber?.name ?? '', clinic: input.prescriber?.clinic ?? '', date: input.prescriber?.date ?? '' },
       source: input.source,
-      confidence: input.confidence ?? undefined,
+      confidence: confidenceLevel(input.confidence),
+      fileKey: input.fileKey ?? null,
+      existingPrescriptionId: null,
     },
     auth: { type: 'staff' as const },
     customerId: input.customerId,
     ...(input.rxOrderId ? { rxOrderId: input.rxOrderId } : {}),
   };
+}
+
+/** AI read confidence (0–1, or already a level) → Foundry's high | medium | low. */
+export function confidenceLevel(c: number | string | null | undefined): 'high' | 'medium' | 'low' | null {
+  if (c == null) return null;
+  if (c === 'high' || c === 'medium' || c === 'low') return c;
+  const n = typeof c === 'number' ? c : Number(c);
+  if (!Number.isFinite(n)) return null;
+  return n >= 0.85 ? 'high' : n >= 0.6 ? 'medium' : 'low';
 }
 
 /** Save a captured Rx; Foundry attaches it to the client's awaiting-Rx orders. */
