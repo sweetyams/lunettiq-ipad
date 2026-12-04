@@ -10,7 +10,8 @@ import { useProducts } from '@/src/api/useProducts';
 import { searchProducts } from '@/src/features/products/search';
 import { useSuggestions } from '@/src/api/useSuggestions';
 import { useClient, useClientEnrichment, useClientPreferences } from '@/src/api/useClients';
-import { useInsuranceProfile } from '@/src/api/useMultiPair';
+import { useClientInsurance } from '@/src/api/useInsurance';
+import { insuranceLine } from '@/src/features/client-profile/insurance';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
 import type { FrameTried } from '@/src/features/session/useSessionStore';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
@@ -61,13 +62,13 @@ export default function SessionWorkspaceScreen() {
   const handToClient = usePrivacyStore((s) => s.handToClient);
   const {
     mode, activeClientId, sessionId, sessionStartedAt, framesTried, sessionNotes,
-    setSessionNotes, addFrameTried, updateFrameVerdict, startFitting, step,
+    setSessionNotes, addFrameTried, updateFrameVerdict, startFitting, step, addVisitOrder,
   } = useSessionStore();
 
   const { data: client, isLoading: clientLoading, error: clientError, refetch: refetchClient } = useClient(id);
   const { data: enrichment } = useClientEnrichment(id);
   const { data: preferences } = useClientPreferences(id);
-  const { data: insurance } = useInsuranceProfile(id);
+  const { data: insurance } = useClientInsurance(id);
   const elapsed = useVisitElapsed(sessionStartedAt);
   const facts = useStepFacts(id, client);
 
@@ -136,7 +137,6 @@ export default function SessionWorkspaceScreen() {
   const fitRange = enrichment?.frameWidthMm && enrichment?.bridgeWidthMm
     ? `${Math.max(44, enrichment.frameWidthMm - 3)}–${enrichment.frameWidthMm + 3} □ ${enrichment.bridgeWidthMm - 2}–${enrichment.bridgeWidthMm + 2}`
     : null;
-  const pairsLeft = insurance?.provider ? Math.max(0, insurance.pairsAllowed - insurance.pairsUsed) : null;
 
   if (mode === 'idle' || activeClientId !== id) {
     return (
@@ -303,7 +303,7 @@ export default function SessionWorkspaceScreen() {
                   { label: 'Fit', value: fitRange },
                   { label: 'Likes', value: preferences?.stated?.shapes?.length ? preferences.stated.shapes.join(', ') : null },
                   { label: 'Avoid', value: preferences?.stated?.avoid?.length ? <Text className="text-body-md text-error flex-shrink text-right" numberOfLines={1}>{preferences.stated.avoid.join(', ')}</Text> : null },
-                  { label: 'Insurance', value: pairsLeft == null ? null : `${pairsLeft} ${pairsLeft === 1 ? 'pair' : 'pairs'} left` },
+                  { label: 'Insurance', value: insuranceLine(insurance ?? null, lang) },
                   { label: 'Orders', value: String(client.orderCount ?? 0) },
                 ]}
               />
@@ -347,9 +347,22 @@ export default function SessionWorkspaceScreen() {
           clientId={id}
           sessionId={sessionId ?? undefined}
           onClose={() => setOrdering(null)}
-          onOrderCreated={() => {
+          onOrderCreated={(orderId) => {
+            const o = ordering;
+            if (o?.cart && o.price) {
+              addVisitOrder({
+                rxOrderId: orderId,
+                productId: o.product.id ?? o.product.shopifyId,
+                productName: titleOf(o.product),
+                variantId: o.variantId,
+                attributes: o.cart.attributes,
+                addonLines: o.cart.addonLines,
+                quoteCents: Math.round(o.price.total),
+                createdAt: Date.now(),
+              });
+            }
             setOrdering(null);
-            toast.success('Order created', 'It’s in Orders. End the visit as “Purchased” when you’re done.');
+            toast.success('Order created', 'Added to this visit’s checkout (Close step).');
           }}
         />
       ) : null}

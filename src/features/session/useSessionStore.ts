@@ -22,6 +22,32 @@ export interface FrameTried {
   syncedAt?: number;
 }
 
+/** An Rx order created in this visit: one line of the visit cart (D1 checkout). */
+export interface VisitOrder {
+  rxOrderId: string;
+  productId: string;
+  productName: string;
+  variantId?: string;
+  /** Configurator cart attributes and add-on lines, sent to Foundry to price the checkout. */
+  attributes: { key: string; value: string }[];
+  addonLines: { variantId: string; quantity: number; attributes: { key: string; value: string }[] }[];
+  /** iPad's quote total in cents; Foundry's price on the checkout is the one that counts. */
+  quoteCents: number;
+  createdAt: number;
+}
+
+/** The visit's payable checkout (Foundry sales order + Shopify invoice link). */
+export interface VisitCheckout {
+  orderId: string;
+  orderNumber?: string;
+  invoiceUrl: string;
+  totalCents: number;
+  /** rx orders the link pays for; a new link is needed when the cart changes. */
+  rxOrderIds: string[];
+  paidAt?: string;
+  paidBy?: 'link' | 'square';
+}
+
 export interface StartSessionOptions {
   /** Links the visit to the appointment it came from. */
   appointmentId?: string;
@@ -43,6 +69,9 @@ export interface SessionState {
   step: VisitStep;
   /** Why they came in (Welcome step). */
   purposes: VisitPurpose[];
+  /** Visit cart: Rx orders created in this visit. */
+  visitOrders: VisitOrder[];
+  checkout: VisitCheckout | null;
 }
 
 interface SessionActions {
@@ -64,6 +93,10 @@ interface SessionActions {
   markNotesSaved: () => void;
   setStep: (step: VisitStep) => void;
   togglePurpose: (p: VisitPurpose) => void;
+  addVisitOrder: (order: VisitOrder) => void;
+  removeVisitOrder: (rxOrderId: string) => void;
+  setCheckout: (checkout: VisitCheckout | null) => void;
+  markCheckoutPaid: (paidAt: string, paidBy: 'link' | 'square') => void;
 
   // Legacy compat
   setClient: (id: string | null, options?: StartSessionOptions) => void;
@@ -110,6 +143,8 @@ const INITIAL_STATE: SessionState = {
   notesLastSavedAt: null,
   step: 'welcome',
   purposes: [],
+  visitOrders: [],
+  checkout: null,
 };
 
 export const useSessionStore = create<SessionState & SessionActions>()(
@@ -134,6 +169,8 @@ export const useSessionStore = create<SessionState & SessionActions>()(
           notesLastSavedAt: null,
           step: 'welcome',
           purposes: [],
+          visitOrders: [],
+          checkout: null,
         });
       },
 
@@ -206,6 +243,20 @@ export const useSessionStore = create<SessionState & SessionActions>()(
         purposes: state.purposes.includes(p) ? state.purposes.filter((x) => x !== p) : [...state.purposes, p],
       })),
 
+      addVisitOrder: (order) => set((state) => ({
+        visitOrders: [...state.visitOrders.filter((o) => o.rxOrderId !== order.rxOrderId), order],
+      })),
+
+      removeVisitOrder: (rxOrderId) => set((state) => ({
+        visitOrders: state.visitOrders.filter((o) => o.rxOrderId !== rxOrderId),
+      })),
+
+      setCheckout: (checkout) => set({ checkout }),
+
+      markCheckoutPaid: (paidAt, paidBy) => set((state) => ({
+        checkout: state.checkout ? { ...state.checkout, paidAt, paidBy } : state.checkout,
+      })),
+
       // Legacy compat — used by StartSessionButton and other existing code
       setClient: (id: string | null, options?: StartSessionOptions) => {
         if (id) {
@@ -242,6 +293,8 @@ export const useSessionStore = create<SessionState & SessionActions>()(
         notesLastSavedAt: state.notesLastSavedAt,
         step: state.step,
         purposes: state.purposes,
+        visitOrders: state.visitOrders,
+        checkout: state.checkout,
       }),
     }
   )

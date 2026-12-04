@@ -14,7 +14,7 @@ import { ContactEditSheet } from '@/src/features/client-profile/ContactEditSheet
 import { PrescriptionSheet } from '@/src/features/client-profile/PrescriptionSheet';
 import { FitProfileEditSheet } from '@/src/features/client-profile/FitProfileEditSheet';
 import { LifestyleQuestionnaireSheet } from '@/src/features/client-profile/LifestyleQuestionnaireSheet';
-import { Badge, Button, ChoiceChips, ListRow, Section, TextField, VerdictPicker, formatDate, formatPhone, kitColors } from '@/src/ui/kit';
+import { Badge, Button, ChoiceChips, ListRow, Section, TextField, VerdictPicker, formatDate, formatDollars, formatPhone, kitColors } from '@/src/ui/kit';
 import { useT, type TKey } from '@/src/i18n';
 import type { Client, ClientProfile } from '@/src/api/clients.types';
 import { VISIT_STEPS, VISIT_PURPOSES, isSunPath, nextStep, prevStep, stepDone, type StepFacts, type VisitStep } from './steps';
@@ -25,6 +25,10 @@ import { ContactCaptureSheet } from './VisitExtras';
 import { HandoffSheet } from '@/src/features/client-profile/ClientFileSheets';
 import { handoffLine, readHandoff } from '@/src/features/client-profile/clientFile';
 import { useLangStore } from '@/src/i18n';
+import { CheckoutSheet } from '@/src/features/checkout/CheckoutSheet';
+import { InsuranceFormSheet } from '@/src/features/client-profile/InsuranceFormSheet';
+import { useClientInsurance } from '@/src/api/useInsurance';
+import { cartQuoteCents } from '@/src/api/useCheckout';
 
 /** Facts that mark steps done, from the visit store and the client's file. */
 export function useStepFacts(clientId: string, client: Client | undefined): StepFacts {
@@ -214,13 +218,30 @@ export function CloseStep({ minutes, onEnd, client }: { minutes: number; onEnd: 
   const tr = useT();
   const lang = useLangStore((st) => st.uiLang);
   const fr = lang === 'fr';
-  const { framesTried, activeClientId } = useSessionStore();
+  const { framesTried, activeClientId, visitOrders, checkout } = useSessionStore();
   const clientId = client?.id ?? activeClientId;
-  const [open, setOpen] = useState<null | 'contact' | 'handoff'>(null);
+  const [open, setOpen] = useState<null | 'contact' | 'handoff' | 'checkout' | 'insurance'>(null);
+  const { data: insurance } = useClientInsurance(clientId);
+  const cartCents = checkout?.paidAt ? checkout.totalCents : cartQuoteCents(visitOrders);
+  const checkoutLine = checkout?.paidAt
+    ? `${fr ? 'Payé' : 'Paid'} · ${formatDollars(cartCents / 100)}${checkout.paidBy === 'square' ? ' · Square' : ''}`
+    : visitOrders.length
+      ? `${visitOrders.length} ${fr ? (visitOrders.length > 1 ? 'commandes' : 'commande') : visitOrders.length > 1 ? 'orders' : 'order'} · ${formatDollars(cartCents / 100)}${checkout ? (fr ? ' · lien envoyé' : ' · link out') : ''}`
+      : fr ? 'Aucune commande dans cette visite.' : 'No orders in this visit.';
   const handoff = handoffLine(readHandoff((client as ClientProfile | undefined)?.enrichment?.customFields), lang);
   const loved = framesTried.filter((f) => f.verdict === 'loved' || f.verdict === 'liked').length;
   return (
     <StepPage title={tr('visit.closeTitle')} hint={tr('visit.closeSummary', { tried: framesTried.length, loved, minutes })}>
+      <Section padded={false}>
+        <ListRow title={fr ? 'Paiement' : 'Checkout'} subtitle={checkoutLine}
+          trailing={
+            <View className="flex-row items-center gap-[10px]">
+              {checkout?.paidAt ? <Badge tone="success" dot>{fr ? 'Payé' : 'Paid'}</Badge> : null}
+              <Button label={checkout?.paidAt ? (fr ? 'Reçu' : 'Receipt') : fr ? 'Encaisser' : 'Take payment'} size="sm"
+                variant={visitOrders.length && !checkout?.paidAt ? 'primary' : 'secondary'} onPress={() => setOpen('checkout')} />
+            </View>
+          } />
+      </Section>
       <Section padded={false}>
         <ListRow title={fr ? 'Leur envoyer leur sélection' : 'Send them their choices'} subtitle={fr ? 'Leurs montures aimées, par texto ou courriel. Aucun marketing.' : 'Their loved frames by text or email. No marketing.'}
           trailing={<Button label={fr ? 'Envoyer' : 'Send'} size="sm" onPress={() => setOpen('contact')} />} />
@@ -232,6 +253,10 @@ export function CloseStep({ minutes, onEnd, client }: { minutes: number; onEnd: 
       </View>
       {open === 'contact' && clientId ? <ContactCaptureSheet visible clientId={clientId} onClose={() => setOpen(null)} /> : null}
       {open === 'handoff' && clientId ? <HandoffSheet visible clientId={clientId} onClose={() => setOpen(null)} /> : null}
+      {open === 'checkout' && client ? (
+        <CheckoutSheet visible client={client} insurance={insurance ?? null} onClose={() => setOpen(null)} onInsurance={() => setOpen('insurance')} />
+      ) : null}
+      {open === 'insurance' && clientId ? <InsuranceFormSheet visible clientId={clientId} onClose={() => setOpen('checkout')} /> : null}
     </StepPage>
   );
 }

@@ -1,7 +1,9 @@
 import { View, Text } from 'react-native';
 import { useCatalogueLookup } from '@/src/api/useCatalogueLookup';
 import { useClientPreferences, useClientWishlist, useClientSegments } from '@/src/api/useClients';
-import { useInsuranceProfile, useMultiPairQuestionnaire } from '@/src/api/useMultiPair';
+import { useMultiPairQuestionnaire } from '@/src/api/useMultiPair';
+import { useClientInsurance } from '@/src/api/useInsurance';
+import { coverageLeft, monthName, nextEligible } from '../insurance';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { Badge, Button, KeyValue, Section, StatusDot, formatDate, formatDollars, formatPhone } from '@/src/ui/kit';
 import type { ClientProfile, WishlistItem } from '@/src/api/clients.types';
@@ -38,7 +40,7 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
   const { data: preferences } = useClientPreferences(clientId);
   const { data: wishlistRaw } = useClientWishlist(clientId);
   const { data: segments } = useClientSegments(clientId);
-  const { data: insurance } = useInsuranceProfile(clientId);
+  const { data: insurance } = useClientInsurance(clientId);
   const { data: questionnaires } = useMultiPairQuestionnaire(clientId);
 
   // The API may return an array or { items }.
@@ -170,9 +172,10 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
               mono
               rows={[
                 { label: 'Provider', value: insurance!.provider },
-                { label: 'Pairs left', value: `${Math.max(0, insurance!.pairsAllowed - insurance!.pairsUsed)} of ${insurance!.pairsAllowed}` },
-                { label: 'Coverage', value: insurance!.coverageAmount != null ? formatDollars(insurance!.coverageAmount) : null },
-                { label: 'Renews', value: formatDate(insurance!.renewalDate) },
+                { label: 'Coverage', value: insurance!.coverageCents != null ? `${formatDollars(insurance!.coverageCents / 100)} ${insurance!.cycleYears === 2 ? 'every 2 years' : 'a year'}` : null },
+                { label: 'Left this cycle', value: coverageLeft(insurance!) != null ? formatDollars(coverageLeft(insurance!)! / 100) : null },
+                { label: 'Renews', value: insurance!.renewalMonth ? monthName(insurance!.renewalMonth, 'en') : null },
+                { label: 'Next eligible', value: ((e) => (e === 'now' ? 'Now' : e ? formatDate(`${e}T12:00:00`) : null))(nextEligible(insurance!, new Date())) },
               ]}
             />
           ) : (

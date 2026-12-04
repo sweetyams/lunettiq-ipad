@@ -18,3 +18,5 @@ export { Sheet } from './Sheet';
 export { Field, TextField } from './Field';
 export { ChoiceChips } from './ChoiceChips';
 export { VerdictPicker, type PickedVerdict } from './VerdictPicker';
+export { QrCode } from './QrCode';
+export { qrPath } from './qr';

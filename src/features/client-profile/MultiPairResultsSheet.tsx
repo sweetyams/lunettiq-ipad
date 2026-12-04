@@ -1,5 +1,7 @@
 import { View, Text } from 'react-native';
-import { useMultiPairRecommendations, useAcceptRecommendation, useInsuranceProfile } from '@/src/api/useMultiPair';
+import { useClientInsurance } from '@/src/api/useInsurance';
+import { coverageLeft } from './insurance';
+import { useMultiPairRecommendations, useAcceptRecommendation } from '@/src/api/useMultiPair';
 import { useClientPreferences } from '@/src/api/useClients';
 import { Sheet, Section, Badge, Button } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
@@ -21,11 +23,13 @@ const USE_LABEL: Record<MultiPairRecommendation['category'], string> = {
 
 export function MultiPairResultsSheet({ clientId, visible, onClose }: MultiPairResultsSheetProps) {
   const { data: recs, isLoading, error } = useMultiPairRecommendations(clientId);
-  const { data: insurance } = useInsuranceProfile(clientId);
+  const { data: insurance } = useClientInsurance(clientId);
   const { data: preferences } = useClientPreferences(clientId);
   const accept = useAcceptRecommendation();
 
-  const pairsLeft = insurance?.provider ? Math.max(0, insurance.pairsAllowed - insurance.pairsUsed) : null;
+  // Foundry tracks money, not pairs: the next pair is covered while coverage is left this cycle.
+  const left = coverageLeft(insurance ?? null);
+  const pairsLeft = insurance?.provider ? (left == null || left > 0 ? 1 : 0) : null;
   const list = (recs ?? []).slice().sort((a, b) => a.priority - b.priority);
   const avoid = preferences?.stated?.avoid ?? [];
 
@@ -44,7 +48,7 @@ export function MultiPairResultsSheet({ clientId, visible, onClose }: MultiPairR
       onClose={onClose}
       wide
       title="Second-pair suggestions"
-      subtitle={pairsLeft == null ? 'No insurance on file.' : `Insurance covers ${pairsLeft} more ${pairsLeft === 1 ? 'pair' : 'pairs'} this period.`}
+      subtitle={pairsLeft == null ? 'No insurance on file.' : (pairsLeft > 0 ? 'Insurance still has coverage this cycle.' : 'Insurance is used up this cycle.')}
       footer={<View className="flex-1 flex-row justify-end"><Button label="Done" variant="primary" onPress={onClose} /></View>}
     >
       {isLoading ? (
