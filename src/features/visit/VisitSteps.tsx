@@ -170,7 +170,11 @@ export function FileStep({ client }: { client: Client }) {
       {sheet === 'contact' ? <ContactEditSheet clientId={client.id} client={client} visible onClose={() => setSheet(null)} /> : null}
       {sheet === 'rx' ? <PrescriptionSheet clientId={client.id} visible onClose={() => setSheet(null)} /> : null}
       {sheet === 'fit' ? <FitProfileEditSheet clientId={client.id} visible onClose={() => setSheet(null)} /> : null}
-      {sheet === 'rxPhoto' ? <RxCaptureSheet customerId={client.id} visible onClose={() => setSheet(null)} /> : null}
+      {sheet === 'rxPhoto' ? (
+        <RxCaptureSheet customerId={client.id} visible onClose={() => setSheet(null)}
+          visitRxOrderIds={useSessionStore.getState().visitOrders.map((o) => o.rxOrderId)}
+          onSaved={(_, prescriptionId) => { if (prescriptionId) useSessionStore.getState().setVisitPrescriptionId(prescriptionId); }} />
+      ) : null}
       {sheet === 'measure' ? <MeasurementsSheet clientId={client.id} visible onClose={() => setSheet(null)} /> : null}
     </StepPage>
   );

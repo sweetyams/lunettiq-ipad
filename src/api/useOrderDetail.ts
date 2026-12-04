@@ -174,16 +174,29 @@ export interface RxCaptureInput {
   confidence?: number | null;
   /** R2 key of the photo (from uploadRxPhoto), saved with the prescription. */
   fileKey?: string | null;
+  /** Rx orders this prescription is for (each awaiting Rx); they move to rx_submitted. */
+  rxOrderIds?: string[];
+  /** false: no "we received your prescription" email (staff is with the client). */
+  notifyCustomer?: boolean;
+}
+
+export interface RxCaptureResult {
+  success?: boolean;
+  prescriptionId: string;
+  rxOrderAdvanced?: boolean;
+  rxOrdersAdvanced?: string[];
+  /** Only when no Rx order was named: the client's orders still waiting, for staff to pick. */
+  awaitingRxOrders?: { id: string; frameTitle: string | null; createdAt: string }[];
 }
 
 /**
  * Store the Rx photo with Foundry: /api/rx/upload-url → PUT the JPEG → key for capture.
- * Returns null when storage refuses it (Foundry's presigner is a stub until doc 08 D2.1);
+ * Returns null when storage refuses it (a Foundry without the real R2 signer);
  * the values still save, the photo just isn't kept.
  */
 export async function uploadRxPhoto(customerId: string, uri: string): Promise<string | null> {
   try {
-    const { url, key } = await api.post<{ url: string; key: string }>('/api/rx/upload-url', { customerId, filename: `rx-${Date.now()}.jpg` });
+    const { url, key } = await api.post<{ url: string; key: string }>('/api/rx/upload-url', { customerId, filename: `rx-${Date.now()}.jpg`, contentType: 'image/jpeg' });
     if (!url || !key) return null;
     const blob = await (await fetch(uri)).blob();
     const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
@@ -218,6 +231,8 @@ export function toRxCaptureBody(input: RxCaptureInput) {
     auth: { type: 'staff' as const },
     customerId: input.customerId,
     ...(input.rxOrderId ? { rxOrderId: input.rxOrderId } : {}),
+    ...(input.rxOrderIds?.length ? { rxOrderIds: input.rxOrderIds.slice(0, 10) } : {}),
+    ...(input.notifyCustomer === false ? { notifyCustomer: false } : {}),
   };
 }
 
@@ -234,7 +249,7 @@ export function confidenceLevel(c: number | string | null | undefined): 'high' |
 export function useCaptureRx() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: RxCaptureInput) => api.post('/api/rx/capture', toRxCaptureBody(input)),
+    mutationFn: (input: RxCaptureInput) => api.post<RxCaptureResult>('/api/rx/capture', toRxCaptureBody(input)),
     onSuccess: (_, { customerId, rxOrderId }) => {
       qc.invalidateQueries({ queryKey: ['rx-pipeline'] });
       qc.invalidateQueries({ queryKey: ['prescriptions'] });

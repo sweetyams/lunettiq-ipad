@@ -112,6 +112,18 @@ export interface CartResult {
   attributes: CartLineAttribute[];
   addonLines: AddonLine[];
   pricingLines: PricingLine[];
+  /** The flow answers Foundry prices a checkout line from (D1). Absent for a frame alone. */
+  configData?: CheckoutConfigData;
+}
+
+/** A frame line's flow answers, as Foundry's checkout takes them (POST /api/clients/{id}/checkout). */
+export interface CheckoutConfigData {
+  flowId: string;
+  selections: Record<string, string[]>;
+  /** choiceId → lensColourId */
+  colourSelections?: Record<string, string>;
+  attributes?: CartLineAttribute[];
+  fieldValues?: Record<string, string>;
 }
 
 export interface CartLineAttribute {

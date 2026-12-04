@@ -84,10 +84,10 @@ Brief: [07-dec4-call.md](07-dec4-call.md). Foundry asks: [08-foundry-requests-de
 
 | # | Task | Status | Notes |
 |---|---|---|---|
-| D1 | Checkout from the iPad: visit cart → Foundry sale → QR / link on the client's phone | 🔄 | `568a236`. Orders made in a visit form its cart; Close → Checkout makes the link, shows the QR, polls until paid, Square fallback (amount + receipt #). ⏸ Foundry D1.1–D1.3 (`/api/admin/checkout/in-store`, payment status, record-payment): until then the sheet says links aren't available and goes to Square |
-| D2 | Rx photo during the visit, saved to the client | 🔄 | `eedbf40`. Capture body fixed (Foundry refused every save); photo uploads and its key is saved. ⏸ Foundry D2.1 (presigner stub: photo not kept yet), D2.2 (attach to awaiting-Rx orders) |
-| D3 | Receipts for iPad sales: send now, later date, print | 🔄 | `568a236`. On the paid sale: Send now / Date it later (benefit year, renewal month, custom) / Print (signed PDF → Safari → AirPrint). ⏸ needs D1 sales with `order_items` (D3.1–D3.2) |
-| D4b | Insurance on the profile: renewal month, 1/2-year cycle, coverage | ✅ | `568a236`. Saves `annualAllowance` in cents (old save was refused); renewal month read back from `renewalDate`. Cycle and coverage per cycle persist once Foundry D4b.1 lands. Asked at checkout |
+| D1 | Checkout from the iPad: visit cart → Foundry sale → QR / link on the client's phone | 🔄 | Built on Foundry's routes (`POST /api/clients/{id}/checkout` + poll / Square payment / cancel, Idempotency-Key, flow answers as `configData`). ⏸ Foundry branch `claude/ipad-dec4-api-8247f2` not merged; not yet run against a dev server on it |
+| D2 | Rx photo during the visit, saved to the client | 🔄 | Photo uploads with its content type; in a visit the prescription links the visit's Rx orders (no email) and rides on the checkout lines. ⏸ same Foundry branch (real R2 signer) |
+| D3 | Receipts for iPad sales: send now, later date, print | 🔄 | Offered once the sale is paid (Foundry refuses before). ⏸ same Foundry branch |
+| D4b | Insurance on the profile: renewal month, 1/2-year cycle, coverage | ✅ | Writes Foundry's agreed fields: `annualAllowance` = coverage cents, `renewalDate`, `renewalCycleYears`. Last claim kept in notes until Foundry agrees a field. Writing needs a manager today (owner decision) |
 | D4 | Design pass | 🔄 | Direction set by Willem Dec 4: glass, gradients, museum-calm (Pinterest board + Foundry sidebar). See Phase R |
 
 ## Phase R · Glass redesign (added Dec 4)

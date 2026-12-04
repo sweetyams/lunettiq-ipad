@@ -5,7 +5,7 @@
  * Square stays the backup: "Paid on Square" records the amount and the Square receipt #.
  * Then the receipt (D3): send now, date it later, or print.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator, Share } from 'react-native';
 import { CheckCircle2, CreditCard, QrCode as QrIcon, Share2, ShieldCheck, Trash2 } from 'lucide-react-native';
 import { Badge, Button, KeyValue, ListRow, QrCode, Section, Sheet, TextField, formatDollars, kitColors } from '@/src/ui/kit';
@@ -15,7 +15,8 @@ import { APIError } from '@/src/api/client';
 import { useLangStore } from '@/src/i18n';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
 import {
-  cartQuoteCents, checkoutIsStale, useCancelCheckout, useCreateCheckout, useOrderPayment, useRecordSquarePayment,
+  cartQuoteCents, checkoutIsStale, linesMissingVariant, newIdempotencyKey,
+  useCancelCheckout, useCheckoutStatus, useCreateCheckout, useRecordSquarePayment,
 } from '@/src/api/useCheckout';
 import { ReceiptPanel } from './ReceiptPanel';
 import { insuranceLine, type ClientInsurance } from '@/src/features/client-profile/insurance';
@@ -33,7 +34,7 @@ const money = (cents: number) => formatDollars(cents / 100);
 export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance }: Props) {
   const lang = useLangStore((s) => s.uiLang);
   const fr = lang === 'fr';
-  const { visitOrders, removeVisitOrder, checkout, setCheckout, markCheckoutPaid, sessionId } = useSessionStore();
+  const { visitOrders, removeVisitOrder, checkout, setCheckout, sessionId, visitPrescriptionId } = useSessionStore();
   const create = useCreateCheckout();
   const cancel = useCancelCheckout();
   const square = useRecordSquarePayment();
@@ -43,28 +44,65 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
 
   const stale = checkoutIsStale(checkout, visitOrders);
   const paid = !!checkout?.paidAt;
-  const payment = useOrderPayment(checkout && !paid ? checkout.orderId : null, visible && !!checkout && !paid && !stale);
-  const paidNow = payment.data?.state === 'paid';
+  const status = useCheckoutStatus(client.id, checkout && !paid ? checkout.orderId : null, visible && !!checkout && !paid && !stale);
+  const paidNow = status.data?.state === 'paid';
   useEffect(() => {
-    // Foundry saw the Shopify payment (orders/paid webhook): lock the cart.
-    if (checkout && !checkout.paidAt && paidNow) markCheckoutPaid(payment.data?.paidAt ?? new Date().toISOString(), 'link');
+    // Foundry saw the payment (Shopify's paid webhook): lock the cart with the real total.
+    const d = status.data;
+    if (checkout && !checkout.paidAt && paidNow && d) {
+      setCheckout({
+        ...checkout,
+        totalCents: d.totalCents ?? checkout.totalCents,
+        orderNumber: d.orderNumber ?? checkout.orderNumber,
+        paidAt: d.paidAt ?? new Date().toISOString(),
+        paidBy: d.paymentMethod === 'square' ? 'square' : 'link',
+      });
+    }
   }, [paidNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const quote = cartQuoteCents(visitOrders);
   const total = checkout && !stale ? checkout.totalCents : quote;
+  const noVariant = linesMissingVariant(visitOrders);
+  const payable = visitOrders.length > noVariant.length;
+  // One key per checkout attempt: a retry after a dropped connection gets the same sale back.
+  const createKey = useRef<string | null>(null);
+
+  /** Make the Foundry order + invoice link for the cart as it is now. */
+  const createCheckout = async () => {
+    if (checkout && stale && !paid) await cancel.mutateAsync({ clientId: client.id, orderId: checkout.orderId }).catch(() => undefined);
+    createKey.current ??= newIdempotencyKey('checkout');
+    try {
+      const r = await create.mutateAsync({
+        clientId: client.id, tryOnSessionId: sessionId, orders: visitOrders,
+        locale: lang === 'fr' ? 'fr' : 'en', prescriptionId: visitPrescriptionId, idempotencyKey: createKey.current,
+      });
+      createKey.current = null;
+      const next = { orderId: r.orderId, orderNumber: r.orderNumber, invoiceUrl: r.invoiceUrl, totalCents: r.totalCents ?? r.subtotalCents, rxOrderIds: visitOrders.map((o) => o.rxOrderId) };
+      setCheckout(next);
+      return next;
+    } catch (e) {
+      if (e instanceof APIError) createKey.current = null; // Foundry answered: a new attempt is a new key
+      throw e;
+    }
+  };
+
+  const checkoutError = (e: unknown) => {
+    if (e instanceof APIError && (e.status === 405 || e.code === 'PARSE_ERROR')) {
+      return fr ? 'Ce Foundry n’a pas encore le paiement en magasin.' : 'This Foundry doesn’t have in-store checkout yet.';
+    }
+    if (e instanceof APIError && e.code === 'SHOPIFY_WRITE_BLOCKED') {
+      return fr ? 'Les liens de paiement sont désactivés pour cette boutique.' : 'Payment links are switched off for this store.';
+    }
+    return describeError(e).message;
+  };
 
   const makeLink = async () => {
     try {
-      if (checkout && stale && !paid) await cancel.mutateAsync(checkout.orderId).catch(() => undefined);
-      const r = await create.mutateAsync({ customerId: client.id, tryonSessionId: sessionId, orders: visitOrders, locale: lang === 'fr' ? 'fr' : 'en', send: null });
-      setCheckout({ orderId: r.orderId, orderNumber: r.orderNumber, invoiceUrl: r.invoiceUrl, totalCents: r.totalCents, rxOrderIds: visitOrders.map((o) => o.rxOrderId) });
+      await createCheckout();
     } catch (e) {
-      if (e instanceof APIError && (e.status === 404 || e.status === 405)) {
-        toast.warning(fr ? 'Lien de paiement pas encore disponible' : 'Payment links aren’t on this Foundry yet', fr ? 'Encaissez sur Square pour l’instant.' : 'Take payment on Square for now.');
-        setMode('square');
-        return;
-      }
-      toast.error(fr ? 'Lien non créé' : 'Couldn’t make the payment link', describeError(e).message);
+      const blocked = e instanceof APIError && (e.code === 'SHOPIFY_WRITE_BLOCKED' || e.status === 405 || e.code === 'PARSE_ERROR');
+      toast.error(fr ? 'Lien non créé' : 'Couldn’t make the payment link', checkoutError(e));
+      if (blocked) setMode('square');
     }
   };
 
@@ -81,13 +119,14 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
     const cents = Math.round((parseFloat(squareAmount.replace(',', '.')) || 0) * 100);
     if (cents <= 0) return;
     try {
-      await square.mutateAsync({ orderId: checkout?.orderId ?? null, rxOrderIds: visitOrders.map((o) => o.rxOrderId), amountCents: cents, reference: squareRef });
-      if (checkout) markCheckoutPaid(new Date().toISOString(), 'square');
-      else setCheckout({ orderId: '', invoiceUrl: '', totalCents: cents, rxOrderIds: visitOrders.map((o) => o.rxOrderId), paidAt: new Date().toISOString(), paidBy: 'square' });
+      // Square pays the same Foundry order (and voids its link); make the order first if there's none.
+      const target = checkout && !stale ? checkout : await createCheckout();
+      const r = await square.mutateAsync({ clientId: client.id, orderId: target.orderId, amountCents: cents, reference: squareRef });
+      setCheckout({ ...target, totalCents: r.totalCents ?? cents, paidAt: new Date().toISOString(), paidBy: 'square' });
       setMode('cart');
       toast.success(fr ? 'Paiement Square enregistré' : 'Square payment recorded', money(cents));
     } catch (e) {
-      toast.error(fr ? 'Paiement non enregistré' : 'Couldn’t record the payment', describeError(e).message);
+      toast.error(fr ? 'Paiement non enregistré' : 'Couldn’t record the payment', checkoutError(e));
     }
   };
 
@@ -133,9 +172,9 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
       <Sheet visible={visible} onClose={onClose} title={fr ? 'Payé sur Square' : 'Paid on Square'}
         subtitle={fr ? 'Encaissez sur le terminal Square, puis notez le montant et le no de reçu.' : 'Charge on the Square terminal, then note the amount and the receipt number.'}
         secondary={{ label: fr ? 'Retour' : 'Back', onPress: () => setMode('cart') }}
-        primary={{ label: fr ? 'Enregistrer le paiement' : 'Record payment', onPress: recordSquare, disabled: cents <= 0 || !visitOrders.length, loading: square.isPending }}>
+        primary={{ label: fr ? 'Enregistrer le paiement' : 'Record payment', onPress: recordSquare, disabled: cents <= 0 || !payable, loading: square.isPending || create.isPending }}>
         <View className="gap-[16px]">
-          <TextField label={fr ? 'Montant ($)' : 'Amount ($)'} hint={`${fr ? 'Panier' : 'Cart'}: ${money(total)}`} value={squareAmount} onChangeText={setSquareAmount}
+          <TextField label={fr ? 'Montant ($)' : 'Amount ($)'} hint={`${fr ? 'Panier, avant taxes' : 'Cart, before tax'}: ${money(total)}. ${fr ? 'Entrez le montant encaissé, taxes incluses.' : 'Enter what Square charged, tax included.'}`} value={squareAmount} onChangeText={setSquareAmount}
             keyboardType="decimal-pad" placeholder={(total / 100).toFixed(2)} />
           <TextField label={fr ? 'No de reçu Square' : 'Square receipt #'} value={squareRef} onChangeText={setSquareRef} autoCapitalize="characters" autoCorrect={false} />
         </View>
@@ -157,10 +196,10 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
           <View className="flex-1 gap-[16px]">
             <KeyValue mono rows={[
               ...(checkout.orderNumber ? [{ label: fr ? 'Commande' : 'Order', value: checkout.orderNumber }] : []),
-              { label: fr ? 'Total, taxes incluses' : 'Total incl. tax', value: <Text className="text-heading-lg text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{money(checkout.totalCents)}</Text> },
+              { label: fr ? 'Sous-total (taxes au paiement)' : 'Subtotal (tax added at payment)', value: <Text className="text-heading-lg text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{money(checkout.totalCents)}</Text> },
             ]} />
             <View className="flex-row items-center gap-[10px]">
-              {payment.isError ? <Badge tone="warning" dot>{fr ? 'Statut indisponible, on réessaie' : 'Can’t check status, retrying'}</Badge>
+              {status.isError ? <Badge tone="warning" dot>{fr ? 'Statut indisponible, on réessaie' : 'Can’t check status, retrying'}</Badge>
                 : <><ActivityIndicator color={kitColors.iconMuted} /><Text className="text-body-md text-text-secondary">{fr ? 'En attente du paiement…' : 'Waiting for payment…'}</Text></>}
             </View>
             <Text className="text-body-sm text-text-tertiary" numberOfLines={2} selectable>{checkout.invoiceUrl}</Text>
@@ -168,7 +207,7 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
               <Button label={fr ? 'Partager' : 'Share'} icon={Share2} size="sm" onPress={shareLink} />
               <Button label={fr ? 'Annuler le lien' : 'Cancel link'} icon={Trash2} size="sm" variant="danger" loading={cancel.isPending}
                 onPress={async () => {
-                  await cancel.mutateAsync(checkout.orderId).catch(() => undefined);
+                  await cancel.mutateAsync({ clientId: client.id, orderId: checkout.orderId }).catch(() => undefined);
                   setCheckout(null);
                 }} />
             </View>
@@ -182,9 +221,14 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
   return (
     <Sheet visible={visible} onClose={onClose} wide title={fr ? 'Paiement' : 'Checkout'}
       subtitle={visitOrders.length ? (fr ? 'Les commandes de cette visite. Les taxes sont calculées au lien.' : 'Orders from this visit. Tax is added on the payment link.') : (fr ? 'Aucune commande dans cette visite.' : 'No orders in this visit yet.')}
-      secondary={{ label: fr ? 'Payé sur Square' : 'Paid on Square', onPress: () => { setSquareAmount((quote / 100).toFixed(2)); setMode('square'); }, disabled: !visitOrders.length }}
-      primary={{ label: stale ? (fr ? 'Nouveau lien' : 'Make a new link') : (fr ? 'Code QR pour payer' : 'Show QR to pay'), onPress: makeLink, disabled: !visitOrders.length, loading: create.isPending || cancel.isPending }}>
+      secondary={{ label: fr ? 'Payé sur Square' : 'Paid on Square', onPress: () => { setSquareAmount((quote / 100).toFixed(2)); setMode('square'); }, disabled: !payable }}
+      primary={{ label: stale ? (fr ? 'Nouveau lien' : 'Make a new link') : (fr ? 'Code QR pour payer' : 'Show QR to pay'), onPress: makeLink, disabled: !payable, loading: create.isPending || cancel.isPending }}>
       <View className="gap-[20px]">
+        {noVariant.length ? (
+          <Badge tone="warning" dot>
+            {fr ? `Sans variante, pas au paiement : ${noVariant.map((o) => o.productName).join(', ')}. Recommandez depuis Montures.` : `No variant, left out of checkout: ${noVariant.map((o) => o.productName).join(', ')}. Reorder from Frames.`}
+          </Badge>
+        ) : null}
         {stale ? <Badge tone="warning" dot>{fr ? 'Le panier a changé depuis le dernier lien' : 'The cart changed since the last link'}</Badge> : null}
         {visitOrders.length ? (
           <Section padded={false}>

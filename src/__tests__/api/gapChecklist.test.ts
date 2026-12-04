@@ -196,4 +196,12 @@ describe('order timeline and actions', () => {
     const m = toRxCaptureBody({ customerId: 'c1', od: {}, os: {}, source: 'manual', fileKey: 'lunettiq/rx/c1/1.jpg' }).submission;
     expect(m).toMatchObject({ pd: { type: 'single', single: null, right: null, left: null }, prescriber: { name: '', clinic: '', date: '' }, confidence: null, fileKey: 'lunettiq/rx/c1/1.jpg', existingPrescriptionId: null });
   });
+
+  it('links the visit\'s Rx orders and skips the email when staff is with the client', () => {
+    const b = toRxCaptureBody({ customerId: 'c1', od: {}, os: {}, source: 'manual', rxOrderIds: Array.from({ length: 12 }, (_, i) => `o${i}`), notifyCustomer: false });
+    expect(b.rxOrderIds).toHaveLength(10);
+    expect(b.notifyCustomer).toBe(false);
+    const plain = toRxCaptureBody({ customerId: 'c1', od: {}, os: {}, source: 'manual' });
+    expect('rxOrderIds' in plain || 'notifyCustomer' in plain).toBe(false);
+  });
 });

@@ -1,31 +1,60 @@
 import { describe, it, expect } from 'vitest';
-import { cartQuoteCents, checkoutIsStale, readOrderPayment, splitCents, squareNote, toCheckoutBody } from '@/src/api/checkoutMapping';
+import {
+  cartQuoteCents, checkoutIsStale, linesMissingVariant, newIdempotencyKey, readCheckoutStatus,
+  toCheckoutBody, toCheckoutConfigData, toSquarePaymentBody,
+} from '@/src/api/checkoutMapping';
 import { isFutureDate, nextBenefitYear, nextRenewal, toReceiptPayload } from '@/src/features/checkout/receiptPlan';
 import { qrPath } from '@/src/ui/kit/qr';
 import type { VisitOrder } from '@/src/features/session/useSessionStore';
 
-const order = (id: string, cents: number, variantId?: string): VisitOrder => ({
-  rxOrderId: id, productId: `p-${id}`, productName: `Frame ${id}`, variantId,
+const RX_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const RX_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+const PRESC = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+
+const order = (id: string, cents: number, variantId?: string, configData?: VisitOrder['configData']): VisitOrder => ({
+  rxOrderId: id, productId: `p-${id}`, productName: `Frame ${id}`, variantId, configData,
   attributes: [{ key: '_lensType', value: 'progressive' }], addonLines: [], quoteCents: cents, createdAt: 0,
 });
 
-describe('D1 checkout body', () => {
-  it('sends the visit cart with rx order links, no prices, no discounts', () => {
+describe('D1 checkout body (POST /api/clients/{id}/checkout)', () => {
+  const flow = { flowId: 'f1', selections: { g1: ['c1'] } };
+
+  it('sends flow answers for a configured frame, no prices, no discounts', () => {
     const body = toCheckoutBody({
-      customerId: 'c1', locationId: 'loc', tryonSessionId: '11111111-1111-1111-1111-111111111111',
-      orders: [order('a', 45000, 'gid://shopify/ProductVariant/1'), order('b', 30000)], locale: 'fr',
+      clientId: 'c1', locationId: 'loc', tryOnSessionId: '11111111-1111-1111-1111-111111111111',
+      orders: [order(RX_A, 45000, 'gid://shopify/ProductVariant/1', flow)], locale: 'fr',
     });
-    expect(body.rxOrderIds).toEqual(['a', 'b']);
-    expect(body.items[0]).toMatchObject({ variantId: 'gid://shopify/ProductVariant/1', quantity: 1, rxOrderId: 'a' });
-    expect(body.items[1]).toMatchObject({ productId: 'p-b', rxOrderId: 'b' });
-    expect(body.tryonSessionId).toBe('11111111-1111-1111-1111-111111111111');
-    expect(JSON.stringify(body)).not.toMatch(/code|points|discount|price/i);
+    expect(body.rxOrderIds).toEqual([RX_A]);
+    expect(body.items[0]).toEqual({ variantId: 'gid://shopify/ProductVariant/1', quantity: 1, configData: flow, rxOrderId: RX_A });
+    expect(body.tryOnSessionId).toBe('11111111-1111-1111-1111-111111111111');
+    expect(body.locationId).toBe('loc');
+    expect(JSON.stringify(body)).not.toMatch(/addonLines|points|discount|price|cents/i);
   });
 
-  it('drops the local ses_ placeholder and a missing location', () => {
-    const body = toCheckoutBody({ customerId: 'c1', locationId: null, tryonSessionId: 'ses_abc', orders: [order('a', 1)], locale: 'en' });
-    expect('tryonSessionId' in body).toBe(false);
+  it('puts the visit prescription on each frame line', () => {
+    const body = toCheckoutBody({
+      clientId: 'c1', locationId: null, prescriptionId: PRESC, locale: 'en',
+      orders: [order(RX_A, 1, 'v1', flow), order(RX_B, 1, 'v2')],
+    });
+    expect(body.items[0]).toMatchObject({ configData: { attributes: [{ key: '_rx_prescription_id', value: PRESC }] } });
+    expect((body.items[1] as { attributes: unknown[] }).attributes).toContainEqual({ key: '_rx_prescription_id', value: PRESC });
+  });
+
+  it('leaves out lines with no variant, the local ses_ id and a missing location', () => {
+    const orders = [order(RX_A, 1, 'v1'), order(RX_B, 1)];
+    const body = toCheckoutBody({ clientId: 'c1', locationId: null, tryOnSessionId: 'ses_abc', orders, locale: 'en' });
+    expect(body.items).toHaveLength(1);
+    expect(body.rxOrderIds).toEqual([RX_A]);
+    expect('tryOnSessionId' in body).toBe(false);
     expect('locationId' in body).toBe(false);
+    expect(linesMissingVariant(orders).map((o) => o.rxOrderId)).toEqual([RX_B]);
+  });
+
+  it('turns configurator colour keys into choiceId → colour', () => {
+    expect(toCheckoutConfigData('f', { g1: ['c1'], g2: [] }, { 'g1:c1:colour': 'col9' })).toEqual({
+      flowId: 'f', selections: { g1: ['c1'] }, colourSelections: { c1: 'col9' },
+    });
+    expect(toCheckoutConfigData('f', {})).toEqual({ flowId: 'f', selections: {} });
   });
 
   it('knows when the link no longer matches the cart', () => {
@@ -36,20 +65,22 @@ describe('D1 checkout body', () => {
     expect(cartQuoteCents([order('a', 45000), order('b', 30050)])).toBe(75050);
   });
 
-  it('reads payment status from Foundry order shapes', () => {
-    expect(readOrderPayment({ paymentStatus: 'paid', paidAt: '2026-12-04T10:00:00Z', totalCents: 5000 })).toEqual({ state: 'paid', paidAt: '2026-12-04T10:00:00Z', totalCents: 5000 });
-    expect(readOrderPayment({ order: { paymentStatus: 'unpaid', totalCents: '1200' } }).state).toBe('unpaid');
-    expect(readOrderPayment({ order: { paymentStatus: 'unpaid', totalCents: '1200' } }).totalCents).toBe(1200);
-    expect(readOrderPayment({ status: 'cancelled', paymentStatus: 'unpaid' }).state).toBe('cancelled');
-    expect(readOrderPayment(null).state).toBe('unpaid');
+  it('reads the checkout poll', () => {
+    expect(readCheckoutStatus({
+      orderId: 'o', orderNumber: '#1234', status: 'confirmed', paymentStatus: 'paid', paid: true, totalCents: 50017, taxCents: 6517,
+      receipt: { id: 'r1', status: 'draft' }, paidAt: '2026-12-04T10:00:00Z', paymentMethod: 'shopify',
+    })).toEqual({ state: 'paid', paidAt: '2026-12-04T10:00:00Z', totalCents: 50017, taxCents: 6517, paymentMethod: 'shopify', orderNumber: '#1234', receiptId: 'r1' });
+    expect(readCheckoutStatus({ paid: false, paymentStatus: 'unpaid', receipt: null }).state).toBe('unpaid');
+    expect(readCheckoutStatus({ status: 'cancelled', paymentStatus: 'unpaid' }).state).toBe('cancelled');
+    expect(readCheckoutStatus(null).state).toBe('unpaid');
   });
 
-  it('splits a Square payment over rx orders and notes the receipt', () => {
-    expect(splitCents(1001, 3)).toEqual([335, 333, 333]);
-    expect(splitCents(500, 1)).toEqual([500]);
-    expect(splitCents(500, 0)).toEqual([]);
-    expect(squareNote(45000, ' R-123 ')).toBe('Paid on Square: $450.00 (receipt R-123)');
-    expect(squareNote(100, '')).toBe('Paid on Square: $1.00');
+  it('builds the Square payment body and unique idempotency keys', () => {
+    expect(toSquarePaymentBody(50017, ' R-123 ')).toEqual({ method: 'square', amountCents: 50017, reference: 'R-123' });
+    expect(toSquarePaymentBody(500, '', 65)).toEqual({ method: 'square', amountCents: 500, taxCents: 65 });
+    expect(toSquarePaymentBody(500, '', 900)).toEqual({ method: 'square', amountCents: 500 });
+    expect(newIdempotencyKey('x')).not.toBe(newIdempotencyKey('x'));
+    expect(newIdempotencyKey('x')).toMatch(/^x-/);
   });
 });
 

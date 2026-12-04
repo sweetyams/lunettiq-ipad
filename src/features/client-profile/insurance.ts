@@ -24,6 +24,8 @@ export interface ClientInsurance {
   /** Last time they claimed glasses (YYYY-MM-DD). */
   lastClaimedAt?: string | null;
   notes?: string | null;
+  /** Foundry's own answer (GET only, derived), preferred over the iPad's sum when present. */
+  nextEligibleAt?: string | null;
 }
 
 const num = (v: unknown): number | null => {
@@ -38,14 +40,16 @@ export function fromFoundryInsurance(raw: unknown): ClientInsurance | null {
   const r = raw as Record<string, unknown>;
   const provider = typeof r.provider === 'string' ? r.provider : '';
   if (!provider) return null;
-  const cycle = num(r.cycleYears) === 2 ? 2 : 1;
+  const cycle = (num(r.renewalCycleYears) ?? num(r.cycleYears)) === 2 ? 2 : 1;
   let month = num(r.renewalMonth);
   if (month == null && typeof r.renewalDate === 'string' && /^\d{4}-\d{2}/.test(r.renewalDate)) month = Number(r.renewalDate.slice(5, 7));
   const annual = num(r.annualAllowance);
   // Older iPad saves used dollars in `coverageAmount`.
   const legacyDollars = num(r.coverageAmount);
-  const coverage = num(r.coverageCents) ?? (annual != null ? annual * cycle : legacyDollars != null ? Math.round(legacyDollars * 100) : null);
-  const last = typeof r.lastClaimedAt === 'string' ? r.lastClaimedAt.slice(0, 10) : null;
+  // Foundry: `annualAllowance` is the coverage amount in cents (for the whole cycle).
+  const coverage = num(r.coverageCents) ?? annual ?? (legacyDollars != null ? Math.round(legacyDollars * 100) : null);
+  const { notes, lastClaim } = splitClaimNote(typeof r.notes === 'string' ? r.notes : null);
+  const last = typeof r.lastClaimedAt === 'string' ? r.lastClaimedAt.slice(0, 10) : lastClaim;
   return {
     id: typeof r.id === 'string' ? r.id : undefined,
     provider,
@@ -55,8 +59,27 @@ export function fromFoundryInsurance(raw: unknown): ClientInsurance | null {
     coverageCents: coverage,
     usedCents: num(r.usedThisYear) ?? 0,
     lastClaimedAt: last,
-    notes: typeof r.notes === 'string' ? r.notes : null,
+    notes,
+    nextEligibleAt: typeof r.nextEligibleAt === 'string' ? r.nextEligibleAt.slice(0, 10) : null,
   };
+}
+
+const CLAIM_LINE = /^Last claim: (\d{4}-\d{2}-\d{2})$/m;
+
+/**
+ * Foundry has no last-claim field yet (asked, not agreed), so the date rides in the notes
+ * as a "Last claim: YYYY-MM-DD" line and is read back from there. Pure, tested.
+ */
+export function splitClaimNote(raw: string | null): { notes: string | null; lastClaim: string | null } {
+  if (!raw) return { notes: null, lastClaim: null };
+  const m = raw.match(CLAIM_LINE);
+  const rest = raw.replace(CLAIM_LINE, '').replace(/\n{2,}/g, '\n').trim();
+  return { notes: rest || null, lastClaim: m ? m[1]! : null };
+}
+
+export function joinClaimNote(notes: string | null | undefined, lastClaim: string | null | undefined): string | undefined {
+  const parts = [notes?.trim(), lastClaim ? `Last claim: ${lastClaim}` : null].filter(Boolean);
+  return parts.length ? parts.join('\n') : undefined;
 }
 
 /** 1st of the next renewal month as ISO (for Foundry's `renewalDate`), or undefined. */
@@ -75,15 +98,12 @@ export function toFoundryInsurance(i: ClientInsurance, customerId: string, today
     customerId,
     provider: i.provider.trim(),
     ...(i.plan?.trim() ? { planType: i.plan.trim() } : {}),
-    annualAllowance: coverage != null ? Math.round(coverage / i.cycleYears) : 0,
+    // Foundry's agreed fields: coverage in cents, renewal month from renewalDate, cycle 1|2.
+    annualAllowance: coverage ?? 0,
     usedThisYear: Math.max(0, Math.round(i.usedCents)),
     ...(renewalDateFor(i.renewalMonth, today) ? { renewalDate: renewalDateFor(i.renewalMonth, today) } : {}),
-    ...(i.notes?.trim() ? { notes: i.notes.trim() } : {}),
-    // Requested (doc 08 D4b.1):
-    renewalMonth: i.renewalMonth,
-    cycleYears: i.cycleYears,
-    coverageCents: coverage,
-    ...(i.lastClaimedAt ? { lastClaimedAt: i.lastClaimedAt } : {}),
+    renewalCycleYears: i.cycleYears,
+    ...(joinClaimNote(i.notes, i.lastClaimedAt) ? { notes: joinClaimNote(i.notes, i.lastClaimedAt) } : {}),
   };
 }
 
@@ -93,6 +113,10 @@ export function toFoundryInsurance(i: ClientInsurance, customerId: string, today
  * claim on file: the next renewal. Returns 'now' when that date has passed.
  */
 export function nextEligible(i: ClientInsurance, today: Date): string | null {
+  if (i.nextEligibleAt && /^\d{4}-\d{2}-\d{2}$/.test(i.nextEligibleAt)) {
+    const [y, m, d] = i.nextEligibleAt.split('-').map(Number) as [number, number, number];
+    return new Date(y, m - 1, d) <= today ? 'now' : i.nextEligibleAt;
+  }
   const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   if (i.lastClaimedAt && /^\d{4}-\d{2}-\d{2}$/.test(i.lastClaimedAt)) {
     const [y, m, d] = i.lastClaimedAt.split('-').map(Number) as [number, number, number];

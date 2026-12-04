@@ -64,7 +64,7 @@ class FoundryAPI {
     return this.getToken?.() ?? null;
   }
 
-  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async request<T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
     const token = await this.getToken?.();
     
     if (__DEV__) {
@@ -80,9 +80,10 @@ class FoundryAPI {
       }
     }
 
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       'X-Found-Surface': SURFACE,
       'Content-Type': 'application/json',
+      ...extraHeaders,
     };
 
     if (token) {
@@ -161,8 +162,8 @@ class FoundryAPI {
     return this.request<T>('GET', url);
   }
 
-  post<T>(path: string, body: unknown): Promise<T> {
-    return this.request<T>('POST', path, body);
+  post<T>(path: string, body: unknown, opts?: { headers?: Record<string, string> }): Promise<T> {
+    return this.request<T>('POST', path, body, opts?.headers);
   }
 
   patch<T>(path: string, body: unknown): Promise<T> {
@@ -173,8 +174,8 @@ class FoundryAPI {
     return this.request<T>('PUT', path, body);
   }
 
-  delete<T>(path: string): Promise<T> {
-    return this.request<T>('DELETE', path);
+  delete<T>(path: string, opts?: { headers?: Record<string, string> }): Promise<T> {
+    return this.request<T>('DELETE', path, undefined, opts?.headers);
   }
 }
 

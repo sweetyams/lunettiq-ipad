@@ -12,7 +12,8 @@ import { Camera, ImageUp, Sparkles } from 'lucide-react-native';
 import { Badge, Button, Field, Sheet, TextField, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore } from '@/src/i18n';
-import { scanRxPhoto, uploadRxPhoto, useCaptureRx, type RxScanResult } from '@/src/api/useOrderDetail';
+import { scanRxPhoto, uploadRxPhoto, useCaptureRx, type RxCaptureResult, type RxScanResult } from '@/src/api/useOrderDetail';
+import { APIError } from '@/src/api/client';
 
 interface Props {
   visible: boolean;
@@ -20,7 +21,9 @@ interface Props {
   customerId: string;
   /** Order waiting for this prescription (moves it on once attached). */
   rxOrderId?: string;
-  onSaved?: (scan: RxScanResult | null) => void;
+  /** In a visit: the visit's Rx orders take this prescription; no email (staff is there). */
+  visitRxOrderIds?: string[];
+  onSaved?: (scan: RxScanResult | null, prescriptionId: string | null) => void;
 }
 
 type Eye = 'od' | 'os';
@@ -49,7 +52,7 @@ export function rxGridError(col: Col, value: string): boolean {
   return Math.abs(n) > 25;
 }
 
-export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, onSaved }: Props) {
+export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, visitRxOrderIds, onSaved }: Props) {
   const fr = useLangStore((s) => s.uiLang) === 'fr';
   const capture = useCaptureRx();
   const [photo, setPhoto] = useState<string | null>(null);
@@ -99,27 +102,37 @@ export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, onSave
   };
 
   const hasErrors = (['od', 'os'] as Eye[]).some((e) => COLS.some((c) => rxGridError(c, grid[`${e}.${c}`] ?? '')));
-  const hasValues = Object.values(grid).some((v) => v.trim());
+  // A photo alone is a prescription on file (Foundry accepts every value null with a fileKey).
+  const hasValues = Object.values(grid).some((v) => v.trim()) || !!photo;
 
   const save = async () => {
     const eye = (e: Eye) => ({ sphere: num(grid[`${e}.sphere`] ?? ''), cylinder: num(grid[`${e}.cylinder`] ?? ''), axis: num(grid[`${e}.axis`] ?? ''), add: num(grid[`${e}.add`] ?? '') });
     const [name, ...clinic] = prescriber.split(',');
     try {
       const fileKey = upload ? await upload : null;
-      await capture.mutateAsync({
+      const input = {
         customerId, rxOrderId, fileKey,
         od: eye('od'), os: eye('os'),
         pd: { single: num(pd), right: num(pdR), left: num(pdL) },
         prescriber: { name: name?.trim() || null, clinic: clinic.join(',').trim() || null, date: date.trim() || null },
-        source: scan ? 'ocr' : 'manual',
+        source: (scan ? 'ocr' : 'manual') as 'ocr' | 'manual',
         confidence: scan?.confidence ?? null,
-      });
+        ...(visitRxOrderIds ? { notifyCustomer: false } : {}),
+      };
+      let res: RxCaptureResult;
+      try {
+        res = await capture.mutateAsync({ ...input, ...(visitRxOrderIds?.length ? { rxOrderIds: visitRxOrderIds } : {}) });
+      } catch (e) {
+        // One of the visit's orders already has an Rx (409): save the prescription on the file alone.
+        if (!(visitRxOrderIds?.length && e instanceof APIError && e.status === 409)) throw e;
+        res = await capture.mutateAsync(input);
+      }
       if (photo && !fileKey) {
-        toast.warning(fr ? 'Ordonnance enregistrée sans la photo' : 'Prescription saved without the photo', fr ? 'Le stockage des photos n’est pas encore actif sur Foundry.' : 'Photo storage isn’t working on Foundry yet.');
+        toast.warning(fr ? 'Ordonnance enregistrée sans la photo' : 'Prescription saved without the photo', fr ? 'L’envoi de la photo n’a pas abouti.' : 'The photo upload didn’t go through.');
       } else {
         toast.success(fr ? 'Ordonnance enregistrée' : 'Prescription saved', fileKey ? (fr ? 'Photo gardée au dossier.' : 'Photo kept on file.') : rxOrderId ? (fr ? 'Jointe à la commande.' : 'Attached to the order.') : undefined);
       }
-      onSaved?.(scan);
+      onSaved?.(scan, res?.prescriptionId ?? null);
       onClose();
     } catch (e) {
       toast.error(fr ? 'Ordonnance non enregistrée' : 'Couldn’t save the prescription', e instanceof Error ? e.message : undefined);

@@ -1,30 +1,41 @@
 /**
  * D1 checkout from the iPad: the visit cart (Rx orders made in this visit) becomes one
- * Foundry sales order with a Shopify invoice link. The client opens the link (QR) on
- * their phone and pays with Apple Pay or a card. Square stays the fallback.
+ * Foundry in-store order with a Shopify invoice link. The client opens the link (QR) on
+ * their phone and pays with Apple Pay or a card. Square stays the fallback: it pays the
+ * same order and voids the link, so it can't be paid twice.
  *
- * Foundry contract: docs/v2/08-foundry-requests-dec4.md (D1.1–D1.4). The routes are
- * requested, not merged yet; the pure mappers here are what the tests pin down.
+ * Foundry routes (branch `claude/ipad-dec4-api-8247f2`):
+ *   POST   /api/clients/{clientId}/checkout                    create (Idempotency-Key)
+ *   GET    /api/clients/{clientId}/checkout/{orderId}          poll
+ *   POST   /api/clients/{clientId}/checkout/{orderId}/payment  Square (Idempotency-Key)
+ *   DELETE /api/clients/{clientId}/checkout/{orderId}          cancel the link
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, APIError } from './client';
+import { api } from './client';
 import { resolveEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
-import { splitCents, squareNote, toCheckoutBody, readOrderPayment, type CheckoutCreateInput, type CheckoutCreated } from './checkoutMapping';
+import {
+  newIdempotencyKey, readCheckoutStatus, toCheckoutBody, toSquarePaymentBody,
+  type CheckoutCreateInput, type CheckoutCreated,
+} from './checkoutMapping';
 
 export * from './checkoutMapping';
 
+const base = (clientId: string) => `/api/clients/${encodeURIComponent(clientId)}/checkout`;
+
 export function useCreateCheckout() {
   return useMutation({
-    mutationFn: (input: Omit<CheckoutCreateInput, 'locationId'>) =>
-      api.post<CheckoutCreated>('/api/admin/checkout/in-store', toCheckoutBody({ ...input, locationId: resolveEffectiveLocationId() })),
+    mutationFn: ({ idempotencyKey, ...input }: Omit<CheckoutCreateInput, 'locationId'> & { idempotencyKey?: string }) =>
+      api.post<CheckoutCreated>(base(input.clientId), toCheckoutBody({ ...input, locationId: resolveEffectiveLocationId() }), {
+        headers: { 'Idempotency-Key': idempotencyKey ?? newIdempotencyKey('checkout') },
+      }),
   });
 }
 
-/** Polls the sale every 3 s while the QR is on screen, until it's paid. */
-export function useOrderPayment(orderId: string | null | undefined, watching: boolean) {
+/** Polls the order every 3 s while the QR is on screen, until it's paid. */
+export function useCheckoutStatus(clientId: string, orderId: string | null | undefined, watching: boolean) {
   return useQuery({
-    queryKey: ['orders', orderId, 'payment'],
-    queryFn: async () => readOrderPayment(await api.get<unknown>(`/api/orders/${orderId}`)),
+    queryKey: ['checkout', clientId, orderId, 'status'],
+    queryFn: async () => readCheckoutStatus(await api.get<unknown>(`${base(clientId)}/${orderId}`)),
     enabled: !!orderId,
     refetchInterval: (q) => (watching && q.state.data?.state !== 'paid' ? 3000 : false),
     staleTime: 0,
@@ -32,48 +43,34 @@ export function useOrderPayment(orderId: string | null | undefined, watching: bo
   });
 }
 
-export interface RecordSquareInput {
-  orderId: string | null;
-  rxOrderIds: string[];
-  amountCents: number;
-  reference: string;
+export interface SquarePaymentResult {
+  orderId: string;
+  paid: boolean;
+  paymentMethod: 'square';
+  totalCents: number;
+  taxCents?: number;
+  draftVoided?: boolean;
+  rxOrdersPaid?: string[];
 }
 
-/**
- * Paid on the Square terminal instead. Prefers Foundry's D1.3 route on the sale; if there's
- * no sale yet or the route isn't there (404/405), writes the deposit on each Rx order
- * (PUT, split evenly, remainder on the first) and a note with the Square receipt number.
- * Foundry's collect-payment only accepts orders at pickup, so it can't be used here.
- */
+/** Paid on the Square terminal: marks the order paid at Square's amount and voids the link. */
 export function useRecordSquarePayment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (i: RecordSquareInput) => {
-      if (i.orderId) {
-        try {
-          await api.post(`/api/orders/${i.orderId}/record-payment`, { method: 'square', amountCents: i.amountCents, reference: i.reference });
-          return { via: 'order' as const };
-        } catch (e) {
-          if (!(e instanceof APIError) || (e.status !== 404 && e.status !== 405)) throw e;
-        }
-      }
-      const parts = splitCents(i.amountCents, i.rxOrderIds.length);
-      for (let k = 0; k < i.rxOrderIds.length; k++) {
-        const id = i.rxOrderIds[k]!;
-        await api.put(`/api/admin/rx-pipeline/orders/${id}`, { depositCents: parts[k] });
-        await api.post(`/api/admin/rx-pipeline/orders/${id}/notes`, { note: squareNote(parts[k]!, i.reference) });
-      }
-      return { via: 'rx-orders' as const };
-    },
+    mutationFn: (i: { clientId: string; orderId: string; amountCents: number; taxCents?: number | null; reference: string; idempotencyKey?: string }) =>
+      api.post<SquarePaymentResult>(`${base(i.clientId)}/${i.orderId}/payment`, toSquarePaymentBody(i.amountCents, i.reference, i.taxCents), {
+        headers: { 'Idempotency-Key': i.idempotencyKey ?? newIdempotencyKey('square') },
+      }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['orders'] });
+      qc.invalidateQueries({ queryKey: ['checkout'] });
       qc.invalidateQueries({ queryKey: ['rx-pipeline'] });
     },
   });
 }
 
+/** Voids the invoice and frees the Rx orders for a new checkout. 409 once paid. */
 export function useCancelCheckout() {
   return useMutation({
-    mutationFn: (orderId: string) => api.post(`/api/orders/${orderId}/cancel-checkout`, {}),
+    mutationFn: (i: { clientId: string; orderId: string }) => api.delete(`${base(i.clientId)}/${i.orderId}`),
   });
 }

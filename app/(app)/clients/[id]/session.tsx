@@ -357,6 +357,7 @@ export default function SessionWorkspaceScreen() {
                 variantId: o.variantId,
                 attributes: o.cart.attributes,
                 addonLines: o.cart.addonLines,
+                configData: o.cart.configData,
                 quoteCents: Math.round(o.price.total),
                 createdAt: Date.now(),
               });

@@ -11,6 +11,7 @@
  * Design: kit Sheet, step chips, choice rows with a near-black selection ring,
  * running total beside the one primary.
  */
+import { toCheckoutConfigData } from '@/src/api/checkoutMapping';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Image } from 'expo-image';
@@ -449,8 +450,12 @@ export function ConfiguratorSheet({
       lensColoursRaw,
       colourSelections
     );
-    onComplete(cartResult, priceSummary);
-  }, [snapshot, selections, allGroups, allChoices, lensColoursRaw, colourSelections, priceSummary, onComplete]);
+    const flowId = firstChannel?.flowId;
+    onComplete(
+      flowId ? { ...cartResult, configData: toCheckoutConfigData(flowId, selections, colourSelections) } : cartResult,
+      priceSummary,
+    );
+  }, [snapshot, selections, allGroups, allChoices, lensColoursRaw, colourSelections, priceSummary, onComplete, firstChannel?.flowId]);
 
   const handleClose = useCallback(() => {
     // Reset state on close

@@ -31,6 +31,8 @@ export interface VisitOrder {
   /** Configurator cart attributes and add-on lines, sent to Foundry to price the checkout. */
   attributes: { key: string; value: string }[];
   addonLines: { variantId: string; quantity: number; attributes: { key: string; value: string }[] }[];
+  /** Flow answers Foundry prices the line from (checkout `configData`). */
+  configData?: import('@/src/api/configurator.types').CheckoutConfigData;
   /** iPad's quote total in cents; Foundry's price on the checkout is the one that counts. */
   quoteCents: number;
   createdAt: number;
@@ -72,6 +74,8 @@ export interface SessionState {
   /** Visit cart: Rx orders created in this visit. */
   visitOrders: VisitOrder[];
   checkout: VisitCheckout | null;
+  /** Prescription captured in this visit (D2); goes on the checkout's frame lines. */
+  visitPrescriptionId: string | null;
 }
 
 interface SessionActions {
@@ -96,6 +100,7 @@ interface SessionActions {
   addVisitOrder: (order: VisitOrder) => void;
   removeVisitOrder: (rxOrderId: string) => void;
   setCheckout: (checkout: VisitCheckout | null) => void;
+  setVisitPrescriptionId: (id: string | null) => void;
   markCheckoutPaid: (paidAt: string, paidBy: 'link' | 'square') => void;
 
   // Legacy compat
@@ -145,6 +150,7 @@ const INITIAL_STATE: SessionState = {
   purposes: [],
   visitOrders: [],
   checkout: null,
+  visitPrescriptionId: null,
 };
 
 export const useSessionStore = create<SessionState & SessionActions>()(
@@ -171,6 +177,7 @@ export const useSessionStore = create<SessionState & SessionActions>()(
           purposes: [],
           visitOrders: [],
           checkout: null,
+          visitPrescriptionId: null,
         });
       },
 
@@ -252,6 +259,7 @@ export const useSessionStore = create<SessionState & SessionActions>()(
       })),
 
       setCheckout: (checkout) => set({ checkout }),
+      setVisitPrescriptionId: (visitPrescriptionId) => set({ visitPrescriptionId }),
 
       markCheckoutPaid: (paidAt, paidBy) => set((state) => ({
         checkout: state.checkout ? { ...state.checkout, paidAt, paidBy } : state.checkout,
@@ -295,6 +303,7 @@ export const useSessionStore = create<SessionState & SessionActions>()(
         purposes: state.purposes,
         visitOrders: state.visitOrders,
         checkout: state.checkout,
+        visitPrescriptionId: state.visitPrescriptionId,
       }),
     }
   )
