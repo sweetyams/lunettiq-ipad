@@ -154,7 +154,7 @@ function GroupSection({
   onToggleChoice,
   onSelectColour,
 }: GroupProps) {
-  const groupChoices = choices.filter((c) => c.groupId === group.id);
+  const groupChoices = choices;
   const selectedIds = selections[group.id] ?? [];
 
   return (
@@ -540,7 +540,8 @@ export function ConfiguratorSheet({
                 <GroupSection
                   key={group.id}
                   group={group}
-                  choices={allChoices.filter((c) => c.groupId === group.id)}
+                  // The group's own choices: already narrowed to what applies to the earlier picks.
+                  choices={group.choices}
                   selections={selections}
                   colourSelections={colourSelections}
                   priceRuleMap={priceRuleMap}
