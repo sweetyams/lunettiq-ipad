@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight, ReduceMotion } from 'react-native-reanimated';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react-native';
 import { Modal } from '@/src/ui/Modal';
-import { Backdrop, GlassPane, PressCard, glass, motion } from '@/src/ui/glass';
+import { Backdrop, GlassPane, PressCard, glass, motion, liquidGlass } from '@/src/ui/glass';
 import { kitColors } from '@/src/ui/kit';
 import { answeredCount, choose, columnsFor, firstOpen, isAnswered, isChosen, type QuizAnswers, type QuizStep } from './steps';
 
@@ -72,13 +72,16 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
   const cardW = Math.floor((inner - gap * (cols - 1)) / cols);
   const cardH = step.options.length <= 4 ? (wide ? 260 : narrow ? 180 : 220) : narrow ? 132 : 150;
   const line = note?.(answers) ?? null;
-  const enter = (forward ? FadeInRight : FadeInLeft).duration(motion.riseMs).reduceMotion(ReduceMotion.System);
-  const exit = (forward ? FadeOutLeft : FadeOutRight).duration(160).reduceMotion(ReduceMotion.System);
+  // On iOS 26 a step slides in without fading (the system's glass does not draw inside a view
+  // whose opacity is animating) and the old step simply goes.
+  const from: { transform: [{ translateX: number }] } = { transform: [{ translateX: forward ? 25 : -25 }] };
+  const enter = (forward ? FadeInRight : FadeInLeft).withInitialValues(liquidGlass ? { opacity: 1, ...from } : from).duration(motion.riseMs).reduceMotion(ReduceMotion.System);
+  const exit = liquidGlass ? undefined : (forward ? FadeOutLeft : FadeOutRight).duration(160).reduceMotion(ReduceMotion.System);
 
   // Over the page, not instead of it: a full-screen modal removes the page under it, and the
   // empty (white) window shows through while this fades out.
   return (
-    <Modal visible={visible} animationType="fade" transparent statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} animationType={liquidGlass ? 'none' : 'fade'} transparent statusBarTranslucent onRequestClose={onClose}>
       <View className="flex-1" style={{ backgroundColor: glass.solid }}>
         <Backdrop />
         <View className="flex-1" style={{ paddingTop: Math.max(insets.top, 12) + 12, paddingBottom: Math.max(insets.bottom, 12) + 16, paddingHorizontal: pad }}>

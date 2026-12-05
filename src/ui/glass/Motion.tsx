@@ -8,16 +8,20 @@ import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useIsFocused } from 'expo-router';
 import { motion } from './tokens';
+import { liquidGlass } from './GlassPane';
 
 const glide = Easing.bezier(...motion.glide);
 
-/** Fades and rises 12 pt into place on mount; `order` staggers siblings. */
+/**
+ * Fades and rises 12 pt into place on mount; `order` staggers siblings. On iOS 26 it only rises:
+ * the system's glass does not draw inside a view whose opacity is animating.
+ */
 export function Rise({ children, order = 0, style, className }: { children: ReactNode; order?: number; style?: StyleProp<ViewStyle>; className?: string }) {
   return (
     <Animated.View
       className={className}
       style={style}
-      entering={FadeInDown.withInitialValues({ transform: [{ translateY: 12 }] })
+      entering={FadeInDown.withInitialValues(liquidGlass ? { opacity: 1, transform: [{ translateY: 12 }] } : { transform: [{ translateY: 12 }] })
         .delay(order * motion.staggerMs)
         .duration(motion.riseMs)
         .easing(glide)

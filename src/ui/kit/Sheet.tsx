@@ -5,7 +5,7 @@ import { X } from 'lucide-react-native';
 import { Modal } from '@/src/ui/Modal';
 import { Button } from './Button';
 import { kitColors } from './colors';
-import { GlassPane, frame, glass } from '@/src/ui/glass';
+import { GlassPane, frame, glass, liquidGlass } from '@/src/ui/glass';
 import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { motion } from '@/src/ui/glass';
 import { useLayout, useKeyboard } from '../layout';
@@ -69,13 +69,15 @@ export function Sheet({
   const maxHeight = Math.max(240, layout.height - top - bottom);
   // Content sits in a centred column on wide screens; the card itself spans the screen.
   const side = Math.max(28, Math.round((width - COLUMN) / 2));
+  // On iOS 26 nothing above the pane may fade: the system's glass does not draw inside a view
+  // whose opacity is animating. The card drops in instead.
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={liquidGlass ? 'none' : 'fade'} onRequestClose={onClose}>
       {/* A dark veil and a nearly solid panel: the form is the only thing to read. */}
       <View className="flex-1 items-center" style={{ paddingTop: top, paddingBottom: bottom, backgroundColor: glass.veil }}>
         <Animated.View
           className="flex-shrink"
-          entering={FadeInUp.duration(motion.riseMs).reduceMotion(ReduceMotion.System)}
+          entering={FadeInUp.withInitialValues(liquidGlass ? { opacity: 1, transform: [{ translateY: -25 }] } : { transform: [{ translateY: -25 }] }).duration(motion.riseMs).reduceMotion(ReduceMotion.System)}
           style={[{ width, maxHeight }, fill ? { height: maxHeight } : null]}
         >
         <GlassPane

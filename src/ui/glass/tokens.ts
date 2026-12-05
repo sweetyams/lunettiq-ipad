@@ -66,7 +66,7 @@ export const glass = {
   fillStrong: 'rgba(12,16,28,0.8)',
   /** Tints handed to the system's Liquid Glass (iOS 26+). The optics are Apple's; these only colour it. */
   liquidSmoke: 'rgba(10,14,30,0.08)',
-  liquidFrost: 'rgba(255,255,255,0.04)',
+  liquidFrost: 'rgba(255,255,255,0.12)',
   liquidStrong: 'rgba(8,11,22,0.16)',
   /** Reduce Transparency: solid. */
   solid: '#0E1220',

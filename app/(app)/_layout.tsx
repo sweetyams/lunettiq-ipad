@@ -7,7 +7,7 @@ import { SessionBar } from '@/src/ui/SessionBar';
 import { SessionServerBridge } from '@/src/features/session/SessionServerBridge';
 import { VisitOutboxWorker } from '@/src/features/session/VisitOutboxWorker';
 import { FloatingTabBar } from '@/src/ui/FloatingTabBar';
-import { frame, SceneRise } from '@/src/ui/glass';
+import { frame, SceneRise, liquidGlass } from '@/src/ui/glass';
 import { useRxApprovalSummary } from '@/src/api/useRxApprovals';
 import { useRxPipelineCounts } from '@/src/api/useRxPipeline';
 import { useFollowUps } from '@/src/api/useHotLeads';
@@ -90,7 +90,7 @@ export default function AppLayout() {
         screenOptions={{
           headerShown: false,
           // Tabs cross-fade like every other screen change (see glassStack).
-          animation: 'fade',
+          animation: liquidGlass ? 'none' : 'fade',
           // Transparent tab bar background since we render our own floating bar
           tabBarStyle: { position: 'absolute', backgroundColor: 'transparent', borderTopWidth: 0, elevation: 0 },
           // Phase R8: no white page card; screens sit on the backdrop and their panels are glass.
