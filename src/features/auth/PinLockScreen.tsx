@@ -119,7 +119,7 @@ export function PinLockScreen({ onUnlock, isAuthReady = true, onSignOut, onChang
       <View style={styles.screen}>
         {/* Branding — shared with the splash and sign-in */}
         <View style={styles.branding}>
-          <Wordmark tone="inverse" size="md" />
+          <Wordmark size="md" />
         </View>
 
         {/* PIN pad — centered */}

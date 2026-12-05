@@ -3,9 +3,10 @@
  * cards give a little under the finger. Quiet by design; off under Reduce Motion
  * (Reanimated's layout animations follow the system setting via ReduceMotion.System).
  */
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useIsFocused } from 'expo-router';
 import { motion } from './tokens';
 
 const glide = Easing.bezier(...motion.glide);
@@ -25,6 +26,23 @@ export function Rise({ children, order = 0, style, className }: { children: Reac
       {children}
     </Animated.View>
   );
+}
+
+/**
+ * A whole page of a tab: the ground behind it never changes, so the page itself does the
+ * moving. Each time the tab comes forward its content rises 18 pt into place; as it leaves it
+ * lifts away. The navigator cross-fades the two. Still under Reduce Motion.
+ */
+export function SceneRise({ children }: { children: ReactNode }) {
+  const focused = useIsFocused();
+  const y = useSharedValue(18);
+  useEffect(() => {
+    y.value = focused
+      ? withTiming(0, { duration: motion.riseMs, easing: glide, reduceMotion: ReduceMotion.System })
+      : withTiming(-14, { duration: motion.screenMs, easing: glide, reduceMotion: ReduceMotion.System }, (done) => { if (done) y.value = 18; });
+  }, [focused, y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={[{ flex: 1 }, style]}>{children}</Animated.View>;
 }
 
 /** A card that sinks slightly (scale 0.98) while pressed, on a soft spring. */

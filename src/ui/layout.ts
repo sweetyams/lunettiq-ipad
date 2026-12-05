@@ -69,3 +69,27 @@ export function useKeyboard(): { height: number; visible: boolean } {
 
   return { height: overlap, visible: overlap > 0 };
 }
+
+/**
+ * How far up from the bottom edge anything of the keyboard reaches, docked or not: the full
+ * keyboard, or the short strip iPadOS floats there when a hardware keyboard is attached.
+ * A floating mini keyboard the user has dragged elsewhere counts as nothing.
+ */
+export function useKeyboardReach(): number {
+  const { height: windowHeight } = useWindowDimensions();
+  const [reach, setReach] = useState(0);
+  useEffect(() => {
+    const onChange = (e: KeyboardEvent) => {
+      const { screenY, height } = e.endCoordinates;
+      if (height <= 0 || screenY >= windowHeight) return setReach(0);
+      const docked = Math.abs(screenY + height - windowHeight) < 2;
+      setReach(docked || height < 140 ? Math.max(0, windowHeight - screenY) : 0);
+    };
+    const onHide = () => setReach(0);
+    const subs = Platform.OS === 'ios'
+      ? [Keyboard.addListener('keyboardWillChangeFrame', onChange), Keyboard.addListener('keyboardWillHide', onHide)]
+      : [Keyboard.addListener('keyboardDidShow', onChange), Keyboard.addListener('keyboardDidHide', onHide)];
+    return () => subs.forEach((sub) => sub.remove());
+  }, [windowHeight]);
+  return reach;
+}

@@ -35,11 +35,12 @@ function statusBadge(o: OrderItem, fr: boolean): { tone: BadgeTone; label: strin
   return { tone: AGE_TONE[ageLevel(o)], label: fr ? `Jour ${o.daysInStage}` : `Day ${o.daysInStage}` };
 }
 
-function OrderCard({ order, onPress, fr, lang }: { order: OrderItem; onPress: () => void; fr: boolean; lang: 'en' | 'fr' }) {
+function OrderCard({ order, onPress, fr, lang, half }: { order: OrderItem; onPress: () => void; fr: boolean; lang: 'en' | 'fr'; half?: boolean }) {
   const pickup = order.stage === 'ready_for_pickup';
   const badge = statusBadge(order, fr);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${order.clientName}, ${stageLabel(order.stage, lang)}, ${badge.label}`} className="flex-1 m-[8px]">
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${order.clientName}, ${stageLabel(order.stage, lang)}, ${badge.label}`} className={half ? 'flex-1 m-[8px]' : 'm-[8px]'}>
+      {/* One per row (narrow iPads): no flex, or the first rows measure at no height and pile up. */}
       {({ pressed }) => (
         <View className={`border border-rim rounded-[32px] p-[24px] min-h-[148px] ${pressed ? 'bg-bg-elevated' : 'bg-bg-surface'}`} style={elevation.raised}>
           <View className="flex-row items-center justify-between gap-[12px]">
@@ -179,7 +180,7 @@ function OrdersContent() {
           data={visible}
           keyExtractor={(o) => o.id}
           numColumns={layout.twoPane ? 2 : 1}
-          renderItem={({ item }) => <OrderCard order={item} onPress={() => setOpen(item)} fr={fr} lang={lang} />}
+          renderItem={({ item }) => <OrderCard order={item} onPress={() => setOpen(item)} fr={fr} lang={lang} half={layout.twoPane} />}
           contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 140 }}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         />

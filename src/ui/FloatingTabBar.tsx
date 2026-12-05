@@ -12,7 +12,7 @@ import { kitColors } from '@/src/ui/kit/colors';
 import { useEffect, useState } from 'react';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GlassPane, glass, motion, useGlassPrefs } from '@/src/ui/glass';
-import { useLayout } from '@/src/ui/layout';
+import { useLayout, useKeyboardReach } from '@/src/ui/layout';
 
 /**
  * FloatingTabBar — floating glass pill at the bottom (Phase R4).
@@ -79,7 +79,12 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
     .toUpperCase()
     .slice(0, 2) || '?';
 
-  const bottomOffset = Math.max(insets.bottom, 12) + (compact ? 10 : 20);
+  // The keyboard must never sit on the bar (seen on an iPad mini: the keyboard's shortcut strip
+  // covered the tabs, so nothing could be tapped). A short strip (hardware keyboard attached)
+  // lifts the bar above it; the full keyboard hides the bar until it goes away.
+  const reach = useKeyboardReach();
+  const strip = reach > 0 && reach < 160;
+  const bottomOffset = strip ? reach + 8 : Math.max(insets.bottom, 12) + (compact ? 10 : 20);
   const { reduceMotion } = useGlassPrefs();
   // x of each tab inside the pill, measured on layout; the tile glides to the focused one.
   const [tabX, setTabX] = useState<Record<string, number>>({});
@@ -108,6 +113,8 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
     else tileX.value = withTiming(x, { duration: motion.glideMs, easing: Easing.bezier(...motion.glide) });
   }, [focusedKey, tabX, reduceMotion, tileX]);
   const tileStyle = useAnimatedStyle(() => ({ opacity: tileX.value < 0 ? 0 : 1, transform: [{ translateX: tileX.value }] }));
+
+  if (reach > 0 && !strip) return null;
 
   return (
     <View className="absolute bottom-0 left-0 right-0" pointerEvents="box-none">

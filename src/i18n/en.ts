@@ -297,7 +297,7 @@ export const en = {
     lifestyleAgain: 'Go through it all again',
     openQuestionnaire: 'Open questionnaire',
     quoteTitle: 'Frames they loved',
-    quoteHint: 'Order with lenses, or frame only. The full quote (taxes, insurance) comes next sprint.',
+    quoteHint: 'Order with lenses, or frame only.',
     quoteEmpty: 'Nothing loved yet. Go back to Frames and mark reactions.',
     order: 'Order with lenses',
     closeTitle: 'Wrap up',

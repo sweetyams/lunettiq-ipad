@@ -147,7 +147,7 @@ export default function ProfileScreen() {
                   chevron={isManager}
                   trailing={isManager ? undefined : <Text className="text-body-sm text-text-tertiary">Managers can change</Text>}
                 />
-                <View className="px-[20px] py-[14px] gap-[10px]">
+                <View className="px-[28px] py-[14px] gap-[10px]">
                   <View className="flex-row items-baseline justify-between">
                     <Text className="text-body-md font-medium text-text-primary">Auto-lock</Text>
                     <Text className="text-body-sm text-text-tertiary">{lockTimeout === 'never' ? 'Test devices only' : 'After idle'}</Text>

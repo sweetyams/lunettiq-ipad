@@ -7,7 +7,7 @@ import { SessionBar } from '@/src/ui/SessionBar';
 import { SessionServerBridge } from '@/src/features/session/SessionServerBridge';
 import { VisitOutboxWorker } from '@/src/features/session/VisitOutboxWorker';
 import { FloatingTabBar } from '@/src/ui/FloatingTabBar';
-import { frame } from '@/src/ui/glass';
+import { frame, SceneRise } from '@/src/ui/glass';
 import { useRxApprovalSummary } from '@/src/api/useRxApprovals';
 import { useRxPipelineCounts } from '@/src/api/useRxPipeline';
 import { useFollowUps } from '@/src/api/useHotLeads';
@@ -85,6 +85,8 @@ export default function AppLayout() {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           hideTabBar ? null : <FloatingTabBar {...(props as any)} badges={badges} hidden={canReview ? [] : ['review']} />
         }
+        // The ground stays put from tab to tab; the page's content is what moves.
+        screenLayout={({ children }) => <SceneRise>{children}</SceneRise>}
         screenOptions={{
           headerShown: false,
           // Tabs cross-fade like every other screen change (see glassStack).

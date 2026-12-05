@@ -295,7 +295,7 @@ export const fr: Dictionary = {
     lifestyleAgain: 'Tout repasser',
     openQuestionnaire: 'Ouvrir le questionnaire',
     quoteTitle: 'Montures aimées',
-    quoteHint: 'Commander avec verres, ou la monture seule. Le devis complet (taxes, assurance) arrive au prochain sprint.',
+    quoteHint: 'Commander avec verres, ou la monture seule.',
     quoteEmpty: 'Rien d’aimé pour l’instant. Revenez aux Montures pour noter les réactions.',
     order: 'Commander avec verres',
     closeTitle: 'Conclure',
