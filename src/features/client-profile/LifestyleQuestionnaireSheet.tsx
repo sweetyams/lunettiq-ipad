@@ -3,12 +3,14 @@ import { StepThrough, quizLabels, type QuizAnswers, type QuizStep } from '@/src/
 import { useT } from '@/src/i18n';
 import { useMultiPairQuestionnaire, useSaveQuestionnaire } from '@/src/api/useMultiPair';
 import { toast } from '@/src/ui/useToastStore';
-import type { LifestyleResponses } from '@/src/api/multi-pair.types';
+import type { LifestyleResponses, MultiPairQuestionnaire } from '@/src/api/multi-pair.types';
 
 interface LifestyleQuestionnaireSheetProps {
   clientId: string;
   visible: boolean;
   onClose: () => void;
+  /** Open on one question to fix it (from the review); saving is offered on every step. */
+  startAt?: number;
 }
 
 type Opt<K extends string> = Array<{ key: K; label: string }>;
@@ -58,13 +60,14 @@ function toResponses(a: QuizAnswers): LifestyleResponses {
   } as LifestyleResponses;
 }
 
-/** Lifestyle as a walk-through: one question a screen, answers as cards (doc 11). */
-export function LifestyleQuestionnaireSheet({ clientId, visible, onClose }: LifestyleQuestionnaireSheetProps) {
+/** The lifestyle questions and what this client already answered. Shared by the walk-through and its review. */
+export function useLifestyleQuiz(clientId: string) {
   const tr = useT();
   const { data: existing, isLoading } = useMultiPairQuestionnaire(clientId);
-  const save = useSaveQuestionnaire();
-  const saved = existing?.[0]?.responses;
-
+  // Foundry answers with one record or a list; take the most recent.
+  const rows = (Array.isArray(existing) ? existing : existing ? [existing] : []) as MultiPairQuestionnaire[];
+  const when = (q: MultiPairQuestionnaire) => q.updatedAt ?? q.completedAt ?? '';
+  const saved = rows.length ? [...rows].sort((a, b) => when(b).localeCompare(when(a)))[0]?.responses : undefined;
   const steps: QuizStep[] = useMemo(() => [
     { key: 'workEnvironment', question: tr('quiz.work'), options: WORK },
     { key: 'screenTime', question: tr('quiz.screens'), options: SCREENS },
@@ -76,6 +79,15 @@ export function LifestyleQuestionnaireSheet({ clientId, visible, onClose }: Life
     { key: 'primaryConcern', question: tr('quiz.concern'), options: CONCERN },
     { key: 'existingPairs', question: tr('quiz.pairs'), options: PAIRS },
   ], [tr, saved]);
+  const answers = useMemo(() => (saved ? toAnswers(saved) : {}), [saved]);
+  return { steps, answers, isLoading };
+}
+
+/** Lifestyle as a walk-through: one question a screen, answers as cards (doc 11). */
+export function LifestyleQuestionnaireSheet({ clientId, visible, onClose, startAt }: LifestyleQuestionnaireSheetProps) {
+  const tr = useT();
+  const { steps, answers, isLoading } = useLifestyleQuiz(clientId);
+  const save = useSaveQuestionnaire();
 
   const submit = async (a: QuizAnswers) => {
     try {
@@ -91,7 +103,7 @@ export function LifestyleQuestionnaireSheet({ clientId, visible, onClose }: Life
   if (isLoading) return null;
   return (
     <StepThrough visible={visible} onClose={onClose} title={tr('quiz.lifeTitle')} steps={steps}
-      initial={saved ? toAnswers(saved) : {}} doneLabel={tr('quiz.lifeDone')} busy={save.isPending}
+      initial={answers} startAt={startAt} edit={startAt != null} doneLabel={tr('quiz.lifeDone')} busy={save.isPending}
       onDone={submit} labels={quizLabels(tr)} />
   );
 }

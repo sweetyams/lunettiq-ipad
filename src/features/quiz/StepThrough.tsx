@@ -1,6 +1,6 @@
 /**
  * A quiz as a full-screen walk-through (doc 11): one question at a time on the floor's
- * ground, answers as cards. A chosen card lights up (the one place a card carries light).
+ * ground, answers as cards. A chosen card turns solid white with ink text.
  * A single answer moves on by itself; a step that takes several waits for Next. Every
  * question can be skipped, and Back keeps what was answered.
  */
@@ -10,20 +10,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight, ReduceMotion } from 'react-native-reanimated';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react-native';
 import { Modal } from '@/src/ui/Modal';
-import { Aura, Backdrop, GlassPane, PressCard, glass, motion, type AuraTone } from '@/src/ui/glass';
+import { Backdrop, GlassPane, PressCard, glass, motion } from '@/src/ui/glass';
 import { kitColors } from '@/src/ui/kit';
 import { answeredCount, choose, columnsFor, firstOpen, isAnswered, isChosen, type QuizAnswers, type QuizStep } from './steps';
 
-const TONES: AuraTone[] = ['sand', 'mauve', 'tide', 'moss'];
 const ADVANCE_MS = 320;
 
-export function StepThrough({ visible, onClose, title, steps, initial, onDone, doneLabel, busy, note, labels }: {
+export function StepThrough({ visible, onClose, title, steps, initial, startAt, edit, onDone, doneLabel, busy, note, labels }: {
   visible: boolean;
   onClose: () => void;
   /** Small caption above the question ("Find their style"). */
   title: string;
   steps: QuizStep[];
   initial?: QuizAnswers;
+  /** Open on this step (fixing one answer from a review) instead of the first open one. */
+  startAt?: number;
+  /** Fixing answers: no moving on by itself, and the foot button saves from any step. */
+  edit?: boolean;
   onDone: (answers: QuizAnswers) => void;
   doneLabel: string;
   busy?: boolean;
@@ -34,7 +37,7 @@ export function StepThrough({ visible, onClose, title, steps, initial, onDone, d
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [answers, setAnswers] = useState<QuizAnswers>(initial ?? {});
-  const [index, setIndex] = useState(() => firstOpen(initial ?? {}, steps));
+  const [index, setIndex] = useState(() => (startAt != null ? Math.max(0, Math.min(steps.length - 1, startAt)) : firstOpen(initial ?? {}, steps)));
   const [forward, setForward] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -47,12 +50,13 @@ export function StepThrough({ visible, onClose, title, steps, initial, onDone, d
     setForward(to > index);
     setIndex(Math.max(0, Math.min(steps.length - 1, to)));
   };
-  const next = () => (last ? onDone(answers) : go(index + 1));
+  const finish = last || !!edit;
+  const next = () => (finish ? onDone(answers) : go(index + 1));
   const pick = (option: string) => {
     const updated = choose(answers, step, option);
     setAnswers(updated);
     // One answer is the whole step: let the card light, then move on.
-    if (!step.multiple && isAnswered(updated, step) && !last) {
+    if (!edit && !step.multiple && isAnswered(updated, step) && !last) {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => go(index + 1), ADVANCE_MS);
     }
@@ -88,8 +92,9 @@ export function StepThrough({ visible, onClose, title, steps, initial, onDone, d
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={next} accessibilityRole="button" accessibilityLabel={labels.skip} hitSlop={8} className="h-[56px] px-[8px] justify-center">
-              <Text className="text-body-lg text-text-secondary">{isAnswered(answers, step) ? '' : labels.skip}</Text>
+            {/* Skip only where there is a next question to skip to. */}
+            <Pressable onPress={() => go(index + 1)} disabled={last || isAnswered(answers, step)} accessibilityRole="button" accessibilityLabel={labels.skip} hitSlop={8} className="h-[56px] px-[8px] justify-center">
+              <Text className="text-body-lg text-text-secondary">{last || isAnswered(answers, step) ? '' : labels.skip}</Text>
             </Pressable>
           </View>
 
@@ -106,19 +111,26 @@ export function StepThrough({ visible, onClose, title, steps, initial, onDone, d
                   const on = isChosen(answers, step, o.key);
                   return (
                     <PressCard key={o.key} onPress={() => pick(o.key)} accessibilityLabel={`${o.label}${on ? ', ✓' : ''}`} style={{ width: cardW }}>
-                      <GlassPane radius={32} frost flat className="p-[24px] justify-between" style={{ height: cardH }}>
-                        {on ? <Aura radius={32} tone={TONES[i % TONES.length]} /> : null}
-                        <View className="flex-row items-start justify-between">
-                          <Text className="text-body-md text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{String(i + 1).padStart(2, '0')}</Text>
-                          <View className={`w-[32px] h-[32px] rounded-full items-center justify-center ${on ? 'bg-accent' : 'border border-border-strong'}`}>
-                            {on ? <Check size={18} color={kitColors.inverse} strokeWidth={2.5} /> : null}
-                          </View>
-                        </View>
-                        <View className="gap-[4px]">
-                          <Text className={cardH > 160 ? 'text-display-md text-text-primary' : 'text-heading-lg text-text-primary'} style={{ fontWeight: on ? '500' : '400' }} numberOfLines={2}>{o.label}</Text>
-                          {o.sub ? <Text className="text-body-md text-text-secondary" numberOfLines={2}>{o.sub}</Text> : null}
-                        </View>
-                      </GlassPane>
+                      {(() => {
+                        const body = (
+                          <>
+                            <View className="flex-row items-start justify-between">
+                              <Text className={`text-body-md ${on ? 'text-accent-text' : 'text-text-secondary'}`} style={{ fontVariant: ['tabular-nums'], opacity: on ? 0.55 : 1 }}>{String(i + 1).padStart(2, '0')}</Text>
+                              <View className={`w-[32px] h-[32px] rounded-full items-center justify-center ${on ? '' : 'border border-border-strong'}`} style={on ? { backgroundColor: kitColors.inverse } : undefined}>
+                                {on ? <Check size={18} color={kitColors.text} strokeWidth={2.5} /> : null}
+                              </View>
+                            </View>
+                            <View className="gap-[4px]">
+                              <Text className={`${cardH > 160 ? 'text-display-md' : 'text-heading-lg'} ${on ? 'text-accent-text' : 'text-text-primary'}`} style={{ fontWeight: on ? '500' : '400' }} numberOfLines={2}>{o.label}</Text>
+                              {o.sub ? <Text className={`text-body-md ${on ? 'text-accent-text' : 'text-text-secondary'}`} style={{ opacity: on ? 0.6 : 1 }} numberOfLines={2}>{o.sub}</Text> : null}
+                            </View>
+                          </>
+                        );
+                        // Chosen: a solid white card with ink text. No light, no gradient.
+                        return on
+                          ? <View className="bg-accent p-[24px] justify-between" style={{ height: cardH, borderRadius: 32 }}>{body}</View>
+                          : <GlassPane radius={32} frost flat className="p-[24px] justify-between" style={{ height: cardH }}>{body}</GlassPane>;
+                      })()}
                     </PressCard>
                   );
                 })}
@@ -142,11 +154,11 @@ export function StepThrough({ visible, onClose, title, steps, initial, onDone, d
                 </Pressable>
               ) : null}
             </View>
-            <PressCard onPress={busy ? undefined : next} accessibilityLabel={last ? doneLabel : labels.next}>
-              <View className={`flex-row items-center gap-[14px] h-[64px] rounded-full bg-accent pl-[30px] pr-[8px] ${busy || (last && answeredCount(answers, steps) === 0) ? 'opacity-40' : ''}`}>
-                <Text className="text-body-xl text-accent-text" style={{ fontWeight: '500' }}>{last ? doneLabel : labels.next}</Text>
+            <PressCard onPress={busy ? undefined : next} accessibilityLabel={finish ? doneLabel : labels.next}>
+              <View className={`flex-row items-center gap-[14px] h-[64px] rounded-full bg-accent pl-[30px] pr-[8px] ${busy || (finish && answeredCount(answers, steps) === 0) ? 'opacity-40' : ''}`}>
+                <Text className="text-body-xl text-accent-text" style={{ fontWeight: '500' }}>{finish ? doneLabel : labels.next}</Text>
                 <View className="w-[48px] h-[48px] rounded-full items-center justify-center" style={{ backgroundColor: kitColors.inverse }}>
-                  {last ? <Check size={20} color={kitColors.text} strokeWidth={2} /> : <ArrowRight size={20} color={kitColors.text} strokeWidth={1.75} />}
+                  {finish ? <Check size={20} color={kitColors.text} strokeWidth={2} /> : <ArrowRight size={20} color={kitColors.text} strokeWidth={1.75} />}
                 </View>
               </View>
             </PressCard>

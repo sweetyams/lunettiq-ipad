@@ -13,7 +13,9 @@ import { useSessionStore, type FrameTried } from '@/src/features/session/useSess
 import { ContactEditSheet } from '@/src/features/client-profile/ContactEditSheet';
 import { PrescriptionSheet } from '@/src/features/client-profile/PrescriptionSheet';
 import { FitProfileEditSheet } from '@/src/features/client-profile/FitProfileEditSheet';
-import { LifestyleQuestionnaireSheet } from '@/src/features/client-profile/LifestyleQuestionnaireSheet';
+import { LifestyleQuestionnaireSheet, useLifestyleQuiz } from '@/src/features/client-profile/LifestyleQuestionnaireSheet';
+import { answerLabel } from '@/src/features/quiz';
+import { GlassPane, PressCard } from '@/src/ui/glass';
 import { Badge, Button, ChoiceChips, ListRow, Section, TextField, VerdictPicker, formatDate, formatDollars, formatPhone, kitColors } from '@/src/ui/kit';
 import { useT, type TKey } from '@/src/i18n';
 import type { Client, ClientProfile } from '@/src/api/clients.types';
@@ -182,13 +184,31 @@ export function FileStep({ client }: { client: Client }) {
 
 export function LifestyleStep({ client, done }: { client: Client; done: boolean }) {
   const tr = useT();
-  const [open, setOpen] = useState(false);
+  // null: closed. -1: the whole walk-through. 0+: one question, to fix it.
+  const [at, setAt] = useState<number | null>(null);
+  const { steps, answers } = useLifestyleQuiz(client.id);
+  const any = steps.some((s) => answerLabel(answers, s));
   return (
-    <StepPage title={tr('visit.lifestyleTitle')} hint={done ? tr('visit.lifestyleDone') : tr('visit.lifestyleHint')}>
+    <StepPage title={tr('visit.lifestyleTitle')} hint={any ? tr('visit.lifestyleReview') : tr('visit.lifestyleHint')}>
+      {any ? (
+        <View className="flex-row flex-wrap gap-[12px]">
+          {steps.map((s, i) => {
+            const label = answerLabel(answers, s);
+            return (
+              <PressCard key={s.key} onPress={() => setAt(i)} accessibilityLabel={`${s.question} ${label ?? tr('visit.lifestyleOpen')}`} style={{ flexBasis: '31%', flexGrow: 1 }}>
+                <GlassPane radius={24} frost flat className="p-[20px] gap-[10px]" style={{ minHeight: 132 }}>
+                  <Text className="text-body-md text-text-secondary" numberOfLines={2}>{s.question}</Text>
+                  <Text className={`text-heading-lg ${label ? 'text-text-primary' : 'text-text-tertiary'}`} style={{ fontWeight: label ? '500' : '400' }} numberOfLines={2}>{label ?? tr('visit.lifestyleOpen')}</Text>
+                </GlassPane>
+              </PressCard>
+            );
+          })}
+        </View>
+      ) : null}
       <View className="flex-row">
-        <Button label={tr('visit.openQuestionnaire')} variant={done ? 'secondary' : 'primary'} size="lg" onPress={() => setOpen(true)} />
+        <Button label={any ? tr('visit.lifestyleAgain') : tr('visit.openQuestionnaire')} variant={done || any ? 'secondary' : 'primary'} size="lg" onPress={() => setAt(-1)} />
       </View>
-      {open ? <LifestyleQuestionnaireSheet clientId={client.id} visible onClose={() => setOpen(false)} /> : null}
+      {at != null ? <LifestyleQuestionnaireSheet clientId={client.id} visible startAt={at >= 0 ? at : undefined} onClose={() => setAt(null)} /> : null}
     </StepPage>
   );
 }

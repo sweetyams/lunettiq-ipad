@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answeredCount, choose, columnsFor, firstOpen, isChosen, type QuizStep } from './steps';
+import { answerLabel, answeredCount, choose, columnsFor, firstOpen, isChosen, type QuizStep } from './steps';
 
 const one: QuizStep = { key: 'use', question: 'For?', options: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }] };
 const many: QuizStep = { key: 'sports', question: 'Sports?', multiple: true, options: [{ key: 'run', label: 'Run' }, { key: 'ski', label: 'Ski' }] };
@@ -32,5 +32,11 @@ describe('quiz steps', () => {
     expect(columnsFor(4, false)).toBe(2);
     expect(columnsFor(4, true)).toBe(4);
     expect(columnsFor(7, false)).toBe(3);
+  });
+
+  it('names what was answered, or nothing', () => {
+    expect(answerLabel({ sports: ['run', 'ski'] }, many)).toBe('Run, Ski');
+    expect(answerLabel({ use: 'b' }, one)).toBe('B');
+    expect(answerLabel({}, one)).toBeNull();
   });
 });

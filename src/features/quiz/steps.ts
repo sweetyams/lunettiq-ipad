@@ -50,3 +50,9 @@ export function columnsFor(count: number, wide: boolean): number {
   if (count <= 4) return wide ? count : 2;
   return wide ? 4 : 3;
 }
+
+/** What was answered, in the answers' own words ("Crafts, Music"); null when nothing was. */
+export function answerLabel(answers: QuizAnswers, step: QuizStep): string | null {
+  const labels = step.options.filter((o) => isChosen(answers, step, o.key)).map((o) => o.label);
+  return labels.length ? labels.join(', ') : null;
+}

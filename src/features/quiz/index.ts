@@ -1,6 +1,7 @@
 import type { useT } from '@/src/i18n';
 
 export { StepThrough } from './StepThrough';
+export { answerLabel } from './steps';
 export type { QuizAnswers, QuizStep, QuizOption } from './steps';
 
 /** The walk-through's own words, in the staff language. */
