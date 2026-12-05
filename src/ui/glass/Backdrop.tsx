@@ -1,70 +1,104 @@
 /**
- * The app's ground (Phase R1): pale colour pools that drift very slowly behind the white
- * page cards. Painted once, a little larger than the screen, and only moved (transform on
- * its own layer), so it costs nothing per frame. Still under Reduce Motion.
+ * The app's ground: colour pools on a dark base, under fine film grain. Each pool is its own
+ * small layer, painted once and stretched, that wanders, breathes and dims on its own slow
+ * path, so the light keeps changing and never visibly repeats. Only transforms and opacity
+ * move, so nothing is repainted per frame. Still under Reduce Motion.
  */
 import { useEffect } from 'react';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation, type SharedValue } from 'react-native-reanimated';
 import { backdrop, motion } from './tokens';
 import { useGlassPrefs } from './useGlassPrefs';
 import { useAppSide } from '@/src/features/floor/useAppSide';
 
-const OVERSCAN = 0.2;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const noise = require('../../../assets/noise.png');
+
+/** A pool is painted this big and scaled up: a soft gradient loses nothing, and it stays cheap. */
+const RASTER = 180;
+const TAU = Math.PI * 2;
+
+type Pool = { cx: number; cy: number; rx: number; ry: number; color: string; opacity: number; still?: boolean };
+
+/**
+ * How pool i moves: whole turns per loop on each axis (so the loop closes without a jump),
+ * where in the turn it starts, and how far it goes as a share of the screen.
+ */
+const PATHS = [
+  { fx: 1, fy: 2, fs: 3, px: 0.0, py: 0.25, ax: 0.2, ay: 0.14 },
+  { fx: 2, fy: 1, fs: 2, px: 0.4, py: 0.1, ax: 0.16, ay: 0.18 },
+  { fx: 3, fy: 2, fs: 1, px: 0.7, py: 0.55, ax: 0.22, ay: 0.16 },
+  { fx: 1, fy: 3, fs: 2, px: 0.15, py: 0.8, ax: 0.24, ay: 0.1 },
+  { fx: 2, fy: 3, fs: 1, px: 0.85, py: 0.35, ax: 0.16, ay: 0.16 },
+  { fx: 3, fy: 1, fs: 3, px: 0.5, py: 0.65, ax: 0.26, ay: 0.2 },
+] as const;
+
+function PoolLayer({ pool, index, clock, width, height }: { pool: Pool; index: number; clock: SharedValue<number>; width: number; height: number }) {
+  const path = PATHS[index % PATHS.length] ?? PATHS[0];
+  const sx = (pool.rx * 2 * width) / RASTER;
+  const sy = (pool.ry * 2 * height) / RASTER;
+  const still = !!pool.still;
+  const style = useAnimatedStyle(() => {
+    const t = still ? 0 : clock.value;
+    const breathe = still ? 1 : 1 + 0.14 * Math.sin(TAU * (path.fs * t + path.py));
+    return {
+      opacity: still ? 1 : 0.82 + 0.18 * Math.sin(TAU * (path.fs * t + path.px + 0.3)),
+      transform: [
+        { translateX: still ? 0 : width * path.ax * Math.sin(TAU * (path.fx * t + path.px)) },
+        { translateY: still ? 0 : height * path.ay * Math.sin(TAU * (path.fy * t + path.py)) },
+        { scaleX: sx * breathe },
+        { scaleY: sy * (2 - breathe) },
+      ],
+    };
+  });
+  const id = `bd-pool-${index}`;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: pool.cx * width - RASTER / 2, top: pool.cy * height - RASTER / 2, width: RASTER, height: RASTER }, style]}>
+      <Svg width={RASTER} height={RASTER}>
+        <Defs>
+          <RadialGradient id={id} cx="0.5" cy="0.5" rx="0.5" ry="0.5" fx="0.5" fy="0.5" gradientUnits="objectBoundingBox">
+            <Stop offset="0" stopColor={pool.color} stopOpacity={pool.opacity} />
+            <Stop offset="0.3" stopColor={pool.color} stopOpacity={pool.opacity * 0.72} />
+            <Stop offset="0.62" stopColor={pool.color} stopOpacity={pool.opacity * 0.24} />
+            <Stop offset="1" stopColor={pool.color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={RASTER} height={RASTER} fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
 
 export function Backdrop() {
   const { width, height } = useWindowDimensions();
   const { reduceMotion } = useGlassPrefs();
-  const t = useSharedValue(0);
+  const clock = useSharedValue(0);
   const ground = backdrop[useAppSide((st) => st.side)];
 
   useEffect(() => {
-    if (reduceMotion) {
-      cancelAnimation(t);
-      t.value = 0.5;
-      return;
-    }
-    t.value = withRepeat(withTiming(1, { duration: motion.driftMs, easing: Easing.inOut(Easing.sin) }), -1, true);
-    return () => cancelAnimation(t);
-  }, [reduceMotion, t]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: (t.value - 0.5) * 0.14 * width },
-      { translateY: (t.value - 0.5) * 0.1 * height },
-      { rotate: `${(t.value - 0.5) * 10}deg` },
-    ],
-  }));
-
-  const w = width * (1 + OVERSCAN * 2);
-  const h = height * (1 + OVERSCAN * 2);
+    cancelAnimation(clock);
+    clock.value = 0;
+    if (reduceMotion) return;
+    clock.value = withRepeat(withTiming(1, { duration: motion.driftMs, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(clock);
+  }, [reduceMotion, clock]);
 
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -width * OVERSCAN, top: -height * OVERSCAN, width: w, height: h }, style]}>
-      <Svg width={w} height={h}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="bd-base" x1="0.4" y1="0" x2="0.6" y2="1">
             <Stop offset="0" stopColor={ground.base[0]} />
             <Stop offset="0.4" stopColor={ground.base[1]} />
             <Stop offset="1" stopColor={ground.base[2]} />
           </LinearGradient>
-          {ground.pools.map((p, i) => (
-            <RadialGradient key={i} id={`bd-pool-${i}`} cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fx={p.cx} fy={p.cy} gradientUnits="objectBoundingBox">
-              <Stop offset="0" stopColor={p.color} stopOpacity={p.opacity} />
-              <Stop offset="0.72" stopColor={p.color} stopOpacity={0} />
-            </RadialGradient>
-          ))}
         </Defs>
-        <Rect x={0} y={0} width={w} height={h} fill="url(#bd-base)" />
-        {ground.pools.map((_, i) => <Rect key={i} x={0} y={0} width={w} height={h} fill={`url(#bd-pool-${i})`} />)}
+        <Rect x={0} y={0} width={width} height={height} fill="url(#bd-base)" />
       </Svg>
-    </Animated.View>
-    {/* Grain sits still over the drifting light, like film. */}
-    {ground.grain > 0 ? <Image source={noise} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width, height, opacity: ground.grain }]} /> : null}
+      {ground.pools.map((p, i) => <PoolLayer key={i} pool={p} index={i} clock={clock} width={width} height={height} />)}
+      {/* Grain sits still over the moving light, like film. One grain per screen pixel. */}
+      {ground.grain > 0 ? <Image source={noise} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width, height, opacity: ground.grain }]} /> : null}
     </View>
   );
 }

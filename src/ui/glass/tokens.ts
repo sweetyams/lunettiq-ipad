@@ -10,22 +10,24 @@
 export const backdrop = {
   floor: {
     base: ['#0D0B0E', '#120E12', '#0B0A0D'] as const,
-    // Wide, flat pools read as a long-exposure photograph: skin-warm tan, mauve, a blue
-    // streak, teal, one cream highlight, and a dark pocket at the foot for the tab bar.
+    // Wide, flat pools read as a long-exposure photograph: ember, rose, plum, a dusk-blue
+    // streak, deep teal, one cream highlight, and a dark pocket at the foot for the tab bar.
+    // Each pool wanders on its own slow path (Backdrop); `still` ones stay put.
     pools: [
-      { cx: 0.2, cy: 0.22, rx: 0.75, ry: 0.36, color: '#B07A52', opacity: 0.6 },
-      { cx: 0.85, cy: 0.18, rx: 0.6, ry: 0.4, color: '#8A5F8C', opacity: 0.55 },
-      { cx: 0.25, cy: 0.62, rx: 0.85, ry: 0.2, color: '#3F7FB8', opacity: 0.55 },
-      { cx: 0.88, cy: 0.74, rx: 0.6, ry: 0.38, color: '#2F8E9A', opacity: 0.45 },
-      { cx: 0.55, cy: 0.44, rx: 0.38, ry: 0.1, color: '#EAD9C0', opacity: 0.3 },
-      { cx: 0.5, cy: 1.0, rx: 0.9, ry: 0.28, color: '#050406', opacity: 0.75 },
+      { cx: 0.18, cy: 0.2, rx: 0.7, ry: 0.4, color: '#D9743C', opacity: 0.62 },
+      { cx: 0.86, cy: 0.16, rx: 0.6, ry: 0.42, color: '#B8477A', opacity: 0.58 },
+      { cx: 0.52, cy: 0.5, rx: 0.5, ry: 0.3, color: '#6A45B8', opacity: 0.5 },
+      { cx: 0.2, cy: 0.7, rx: 0.8, ry: 0.26, color: '#2F62C8', opacity: 0.58 },
+      { cx: 0.9, cy: 0.76, rx: 0.6, ry: 0.4, color: '#17808C', opacity: 0.5 },
+      { cx: 0.6, cy: 0.36, rx: 0.34, ry: 0.12, color: '#F4D9B0', opacity: 0.3 },
+      { cx: 0.5, cy: 1.0, rx: 0.9, ry: 0.28, color: '#050406', opacity: 0.78, still: true },
     ],
     /** Film grain over the ground (assets/noise.png, tiled). */
-    grain: 0.5,
+    grain: 0.55,
   },
   manage: {
     base: ['#131313', '#121212', '#151515'] as const,
-    pools: [] as { cx: number; cy: number; rx: number; ry: number; color: string; opacity: number }[],
+    pools: [] as { cx: number; cy: number; rx: number; ry: number; color: string; opacity: number; still?: boolean }[],
     grain: 0,
   },
 } as const;
@@ -88,7 +90,8 @@ export const motion = {
   glideMs: 380,
   /** cubic-bezier(0.22, 1, 0.36, 1) */
   glide: [0.22, 1, 0.36, 1] as const,
-  driftMs: 28_000,
+  /** One full loop of the ground's light. Each pool moves 1 to 3 times per loop, so 2 to 6 min a pass. */
+  driftMs: 360_000,
   /** Screen to screen: a short cross-fade. Pages are see-through, so a slide shows two at once. */
   screenMs: 240,
   /** Content rising in after the fade. */
