@@ -9,6 +9,7 @@ import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient, api } from '@/src/api/client';
 import { DesignTokenProvider } from '@/src/features/design';
+import { CLERK_PUBLISHABLE_KEY } from '@/src/features/tenant/sandbox';
 import { PrivacyModeProvider } from '@/src/features/privacy/PrivacyModeProvider';
 import { SyncProvider } from '@/src/sync/SyncProvider';
 import { AuthProvider } from '@/src/features/auth/AuthProvider';
@@ -213,7 +214,7 @@ export default function RootLayout() {
               No auth required. Falls back to cached/static tokens if offline. */}
           <DesignTokenProvider>
             <ClerkProvider
-              publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!}
+              publishableKey={CLERK_PUBLISHABLE_KEY!}
               tokenCache={tokenCache}
             >
               <QueryClientProvider client={queryClient}>

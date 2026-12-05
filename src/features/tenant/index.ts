@@ -11,3 +11,4 @@ export {
   useEffectiveLocationId,
   resolveEffectiveLocationId,
 } from './useDeviceLocationStore';
+export { sandbox, CLERK_PUBLISHABLE_KEY } from './sandbox';

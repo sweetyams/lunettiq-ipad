@@ -53,6 +53,22 @@ pnpm prebuild
 pnpm ios
 ```
 
+### Testing against a local Foundry sandbox
+
+One switch moves the app to Clerk's development instance and a local Foundry, and back.
+Add to `.env.local` (the normal key and URL stay as they are):
+
+```
+EXPO_PUBLIC_FOUNDRY_SANDBOX=1
+EXPO_PUBLIC_SANDBOX_CLERK_PUBLISHABLE_KEY=pk_test_...   # Foundry sandbox's NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+EXPO_PUBLIC_SANDBOX_FOUNDRY_URL=http://lunettiq-demo.localhost:4036   # must be reachable from the device
+```
+
+Restart Metro with `-c` after changing these, then sign in again. Set the switch to `0` to go
+back to normal. The sandbox is ignored unless the key starts with `pk_test_` (see
+`src/features/tenant/sandbox.ts`).
+
+
 ## Project Structure
 
 ```
