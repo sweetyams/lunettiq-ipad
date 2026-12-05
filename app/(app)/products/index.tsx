@@ -187,7 +187,8 @@ export default function FramesScreen() {
         )}
         </View>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 24, right: 24 }}>
-          <GlassPane radius={32} frost className="p-[12px] gap-[12px]">
+          {/* Frames (white studio photos) scroll under this bar: clear glass turns white over them and the labels vanish, so it is the dark pane. */}
+          <GlassPane radius={32} strong className="p-[12px] gap-[12px]">
             <View onLayout={(e) => setBarH(Math.ceil(e.nativeEvent.layout.height) + 24)} className="gap-[12px]">
             {/* One at a time: the photo is the point, so the bar shrinks to its row of views. */}
             {flip ? null : <View className="flex-row items-center gap-[12px]">
