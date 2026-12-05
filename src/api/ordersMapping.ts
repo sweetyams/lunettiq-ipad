@@ -71,6 +71,9 @@ export interface OrderItem {
   clientName: string;
   /** "Hatley Tortoise · Progressive" */
   description: string;
+  /** The frame as Foundry names it ("HATLEY-TORTOISE"), to find its photo in the catalogue. */
+  frameSku: string | null;
+  frameColour: string | null;
   /** Whole days in the current state. */
   daysInStage: number;
   depositCents: number;
@@ -117,6 +120,8 @@ export function toOrderItem(row: FoundryRxOrderRow, now = Date.now()): OrderItem
     clientId: row.canonicalCustomerId ?? row.customerId ?? null,
     clientName: row.customerName?.trim() || 'Client',
     description: parts.join(' · ') || 'Rx order',
+    frameSku: row.frameSku ?? null,
+    frameColour: row.frameColour ?? null,
     daysInStage: Number.isFinite(entered) ? Math.max(0, Math.floor((now - entered) / 86_400_000)) : 0,
     depositCents: deposit,
     totalCents: total,

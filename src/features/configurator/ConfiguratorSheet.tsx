@@ -25,6 +25,7 @@ import {
 } from '@/src/api/useConfigurator';
 import { visibleSteps, isSelectable, stepComplete, pruneSelections, defaultSelections, t } from './flow';
 import { Badge, Button, KeyValue, Section, Sheet, kitColors } from '@/src/ui/kit';
+import { glass } from '@/src/ui/glass';
 import type {
   SnapshotStep,
   SnapshotGroup,
@@ -55,7 +56,7 @@ function ChoiceCard({ choice, isSelected, onPress, priceDelta }: ChoiceCardProps
   if (choice.comingSoon) {
     // Shown as on the web, not orderable yet.
     return (
-      <View className="mb-[8px] min-h-[56px] rounded-lg px-[16px] py-[12px] flex-row items-center gap-[14px] border border-border" style={{ margin: 1, opacity: 0.55 }} accessible accessibilityLabel={`${label}, coming soon`}>
+      <View className="mb-[8px] min-h-[64px] rounded-[20px] px-[18px] py-[12px] flex-row items-center gap-[14px]" style={{ backgroundColor: glass.row, opacity: 0.5 }} accessible accessibilityLabel={`${label}, coming soon`}>
         <View className="w-[22px] h-[22px] rounded-full border border-border" />
         <Text className="flex-1 text-body-md text-text-secondary">{label}</Text>
         <Badge>Coming soon</Badge>
@@ -73,10 +74,10 @@ function ChoiceCard({ choice, isSelected, onPress, priceDelta }: ChoiceCardProps
     >
       {({ pressed }) => (
         <View
-          className={`min-h-[56px] rounded-lg px-[16px] py-[12px] flex-row items-center gap-[14px] ${isSelected ? 'border-2 border-accent' : `border ${pressed ? 'border-text-tertiary' : 'border-border'}`}`}
-          style={isSelected ? undefined : { margin: 1 }}
+          className="min-h-[64px] rounded-[20px] px-[18px] py-[12px] flex-row items-center gap-[14px]"
+          style={{ backgroundColor: isSelected || pressed ? glass.rowOn : glass.row }}
         >
-          <View className={`w-[22px] h-[22px] rounded-full items-center justify-center ${isSelected ? 'bg-accent' : 'border border-border'}`}>
+          <View className={`w-[24px] h-[24px] rounded-full items-center justify-center ${isSelected ? 'bg-accent' : 'border border-border-strong'}`}>
             {isSelected ? <Check size={14} color={kitColors.inverse} strokeWidth={3} /> : null}
           </View>
           <View className="flex-1">
@@ -522,7 +523,7 @@ export function ConfiguratorSheet({
               const on = idx === currentStepIdx;
               return (
                 <Pressable key={`${name}-${idx}`} onPress={() => handleGoToStep(idx)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${name}${done ? ', done' : ''}`}>
-                  <View className={`flex-row items-center gap-[6px] rounded-full px-[14px] min-h-[44px] border ${on ? 'bg-accent border-accent' : 'bg-bg-page border-border'}`}>
+                  <View className={`flex-row items-center gap-[6px] rounded-full px-[16px] min-h-[44px] ${on ? 'bg-accent' : ''}`} style={on ? undefined : { backgroundColor: glass.row }}>
                     {done && !on ? <Check size={14} color={kitColors.text} /> : <Text className={`text-body-sm ${on ? 'text-accent-text' : 'text-text-tertiary'}`}>{idx + 1}</Text>}
                     <Text className={`text-body-sm font-medium ${on ? 'text-accent-text' : 'text-text-primary'}`}>{name}</Text>
                   </View>

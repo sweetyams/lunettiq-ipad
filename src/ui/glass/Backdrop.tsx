@@ -4,7 +4,7 @@
  * its own layer), so it costs nothing per frame. Still under Reduce Motion.
  */
 import { useEffect } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { backdrop, motion } from './tokens';
@@ -12,6 +12,8 @@ import { useGlassPrefs } from './useGlassPrefs';
 import { useAppSide } from '@/src/features/floor/useAppSide';
 
 const OVERSCAN = 0.2;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const noise = require('../../../assets/noise.png');
 
 export function Backdrop() {
   const { width, height } = useWindowDimensions();
@@ -41,6 +43,7 @@ export function Backdrop() {
   const h = height * (1 + OVERSCAN * 2);
 
   return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -width * OVERSCAN, top: -height * OVERSCAN, width: w, height: h }, style]}>
       <Svg width={w} height={h}>
         <Defs>
@@ -60,5 +63,8 @@ export function Backdrop() {
         {ground.pools.map((_, i) => <Rect key={i} x={0} y={0} width={w} height={h} fill={`url(#bd-pool-${i})`} />)}
       </Svg>
     </Animated.View>
+    {/* Grain sits still over the drifting light, like film. */}
+    {ground.grain > 0 ? <Image source={noise} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width, height, opacity: ground.grain }]} /> : null}
+    </View>
   );
 }

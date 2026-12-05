@@ -1,19 +1,19 @@
 /**
- * Find someone (floor side, doc 11): one centred question and a search field. Before a
- * word is typed it offers who is here today and who was seen lately; each person is one
- * tap to their story, or straight into a visit.
+ * Who's here? (floor side, doc 11): one centred question and a search field, for new and
+ * returning people alike. Before a word is typed it offers who is here today and who was
+ * seen lately; typing finds them, or turns what was typed into someone new, in place.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, ScrollView, Pressable, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Search, X, Play, UserPlus } from 'lucide-react-native';
 import { useClients, useRecentClients } from '@/src/api/useClients';
 import { useTodayAppointments } from '@/src/api/useAppointments';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
-import { useQuickClient } from './useQuickClient';
+import { NewPerson } from './NewPerson';
 import { Avatar } from '@/src/ui/Avatar';
 import { Button, formatPhone, kitColors } from '@/src/ui/kit';
-import { PressCard, Rise } from '@/src/ui/glass';
+import { GlassPane, PressCard, Rise } from '@/src/ui/glass';
 import { toast } from '@/src/ui/useToastStore';
 import { useKeyboard } from '@/src/ui/layout';
 import { useT, useLangStore } from '@/src/i18n';
@@ -26,9 +26,18 @@ export function FindClient() {
   const router = useRouter();
   const keyboard = useKeyboard();
   const { height } = useWindowDimensions();
-  const showQuickClient = useQuickClient((st) => st.show);
+  /** Adding someone new happens here, in place of the results (no sheet). */
+  const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
+  // The keyboard is up whenever this screen is: it is a search first. The layout below is
+  // sized for that (question and field at the top, results in the room above the keys).
+  const input = useRef<TextInput>(null);
+  useFocusEffect(useCallback(() => {
+    if (adding) return;
+    const timer = setTimeout(() => input.current?.focus(), 250);
+    return () => clearTimeout(timer);
+  }, [adding]));
   useEffect(() => {
     const timer = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(timer);
@@ -76,14 +85,14 @@ export function FindClient() {
     return (
       <Rise key={p.id} order={Math.min(i, 6)}>
         <PressCard onPress={() => router.push(`/clients/${p.id}`)} accessibilityLabel={tr('find.openA11y', { name: p.name })}>
-          <View className="flex-row items-center gap-[16px] bg-bg-surface rounded-[28px] pl-[20px] pr-[14px] py-[14px]">
+          <GlassPane radius={28} frost flat className="flex-row items-center gap-[16px] pl-[20px] pr-[14px] py-[14px]">
             <Avatar firstName={f ?? ''} lastName={l.join(' ')} size="md" />
             <View className="flex-1">
               <Text className="text-body-lg text-text-primary" numberOfLines={1}>{p.name}</Text>
               {p.detail ? <Text className="text-body-sm text-text-secondary" numberOfLines={1}>{p.detail}</Text> : null}
             </View>
             <Button label={tr('clients.startVisit')} icon={Play} size="sm" onPress={() => start(p)} />
-          </View>
+          </GlassPane>
         </PressCard>
       </Rise>
     );
@@ -100,34 +109,34 @@ export function FindClient() {
     <ScrollView
       className="flex-1 bg-bg-page"
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      keyboardDismissMode="interactive"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 28, paddingTop: keyboard.visible ? 56 : Math.round(height * 0.13), paddingBottom: keyboard.visible ? keyboard.height + 24 : 180 }}
+      contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 28, paddingTop: Math.max(40, Math.round(height * 0.05)), paddingBottom: keyboard.visible ? keyboard.height + 24 : 180 }}
     >
-      <View className="w-full gap-[28px]" style={{ maxWidth: 680 }}>
+      {adding ? <NewPerson query={text} onBack={() => setAdding(false)} /> : (
+      <View className="w-full gap-[22px]" style={{ maxWidth: 680 }}>
         <Rise order={0} className="items-center gap-[12px]">
-          <View className="flex-row items-center gap-[10px]">
-            <View className="w-[6px] h-[6px] rounded-full bg-success" />
-            <Text className="text-body-md text-text-secondary">{tr('find.eyebrow')}</Text>
-          </View>
           <Text className="text-display-xl text-text-primary text-center" style={{ fontWeight: '300' }}>
             {tr('find.askLead')} <Text style={{ fontWeight: '500' }}>{tr('find.askFact')}</Text>
           </Text>
+          <Text className="text-body-lg text-text-secondary text-center">{tr('find.askHint')}</Text>
         </Rise>
 
         <Rise order={1}>
-          <View className="flex-row items-center gap-[14px] bg-bg-elevated rounded-full pl-[28px] pr-[14px] h-[72px]">
-            <Search size={22} color={kitColors.iconMuted} strokeWidth={1.6} />
+          <GlassPane radius={36} frost className="flex-row items-center gap-[14px] pl-[28px] pr-[14px] h-[72px]">
+            <Search size={22} color={kitColors.icon} strokeWidth={1.6} />
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={tr('clients.searchPlaceholder')}
+              placeholder={tr('find.placeholder')}
               placeholderTextColor={kitColors.textTertiary}
-              className="flex-1 text-body-xl text-text-primary"
+              ref={input}
+              className="text-text-primary"
+              style={{ flex: 1, fontSize: 18, paddingVertical: 0, height: '100%' }}
               autoCapitalize="words"
               autoCorrect={false}
               returnKeyType="search"
-              onSubmitEditing={() => { const first = results[0]; if (first) router.push(`/clients/${first.id}`); }}
+              onSubmitEditing={() => { const first = results[0]; if (first) router.push(`/clients/${first.id}`); else if (q) setAdding(true); }}
               accessibilityLabel={tr('find.eyebrow')}
             />
             {text ? (
@@ -136,25 +145,37 @@ export function FindClient() {
                 <X size={18} color={kitColors.icon} strokeWidth={1.75} />
               </Pressable>
             ) : null}
-          </View>
+          </GlassPane>
         </Rise>
 
         {q ? (
-          results.length ? <View className="gap-[10px]">{results.map(row)}</View> : (
-            <Text className="text-body-lg text-text-secondary text-center">{isFetching ? tr('find.searching') : tr('find.none', { q })}</Text>
-          )
+          <View className="gap-[10px]">
+            {results.map(row)}
+            {!results.length && isFetching ? <Text className="text-body-lg text-text-secondary text-center">{tr('find.searching')}</Text> : null}
+            {/* New and returning are one flow: what was typed becomes the new person. */}
+            {!isFetching || results.length ? (
+              <PressCard onPress={() => setAdding(true)} accessibilityLabel={tr('find.addTyped', { q: text.trim() })}>
+                <View className="flex-row items-center gap-[16px] rounded-[28px] pl-[20px] pr-[20px] py-[14px] border border-border-strong">
+                  <View className="w-[44px] h-[44px] rounded-full items-center justify-center bg-bg-elevated"><UserPlus size={20} color={kitColors.text} strokeWidth={1.6} /></View>
+                  <View className="flex-1">
+                    <Text className="text-body-lg text-text-primary" numberOfLines={1}>{tr('find.addTyped', { q: text.trim() })}</Text>
+                    <Text className="text-body-sm text-text-secondary">{results.length ? tr('find.addTypedSome') : tr('find.addTypedNone')}</Text>
+                  </View>
+                </View>
+              </PressCard>
+            ) : null}
+          </View>
         ) : (
           <>
             {group(tr('find.hereToday'), today)}
             {group(tr('find.lately'), lately)}
+            <View className="pt-[8px]" style={{ alignSelf: 'center' }}>
+              <Button label={tr('find.someoneNew')} icon={UserPlus} onPress={() => setAdding(true)} />
+            </View>
           </>
         )}
-
-        <View className="flex-row items-center justify-center gap-[14px] pt-[8px]">
-          <Text className="text-body-md text-text-secondary">{tr('find.notHere')}</Text>
-          <Button label={tr('find.addThem')} icon={UserPlus} size="sm" onPress={() => showQuickClient({ startVisit: true })} />
-        </View>
       </View>
+      )}
     </ScrollView>
   );
 }

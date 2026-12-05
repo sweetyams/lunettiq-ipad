@@ -16,10 +16,11 @@ One tab bar. A pill on it flips sides (on the floor it carries the count of what
 
 ## The ways a visit begins (Home)
 
-1. **Someone new.** A name is enough; details are added as cards during the visit.
-2. **Someone we know.** Find them (search, here today, seen lately; later: their QR), open their story, start.
-3. **Start with frames.** Walk the store, build a tray, attach the person at the end.
-4. **Here for a pickup.** The order is ready: hand over, adjust, receipt.
+1. **Who's here?** New and returning are one flow: one centred search (the keyboard is up when the screen opens). A name, phone or email finds them; if nobody matches, what was typed becomes the new person, in place ("Nice to meet {first}"), never a modal. A name is enough.
+2. **Start with frames.** Goes to Frames. Walk the store, attach the person at the end.
+3. **A pickup.** "Who's picking up?": the frames that are ready, as photo cards, searchable by name, frame or lens. Tap one to hand over.
+
+The greeting is one quiet caption line; the cards are the page.
 
 Also on Home, only when true: **Back to {name}** (a visit is open) and **Next** (the next appointment, one tap to start). Nothing else: no stats, no queues.
 
@@ -57,8 +58,12 @@ The same filtered catalogue, laid out three ways (chips beside the type filter):
 ## Built in this pass
 
 - Two sides with the flip, per-side ground, Manage · Today (the old Home's appointments, status, traffic, holds).
-- Home as four moments plus Back-to and Next.
-- Find: centred question and search; here today and seen lately before typing; Start visit on each person.
+- Home as three glass moments plus Back-to and Next.
+- Who's here?: one search for new and returning, keyboard up on open, add-in-place; here today and seen lately before typing.
+- Pickup: frame photo cards (order SKU matched to the catalogue), search by name, frame or lens.
+- Ground: wider colour pools with film grain; cards are frosted glass with a lit rim.
+- Sheets are nearly solid on a dark veil, no rules; choice rows are filled, not outlined. Toasts are solid pills at the foot, above the tab bar or keyboard.
+- Transitions: every stack and the tabs cross-fade (240 ms). Pages are see-through, so a slide showed two at once. Content rises in 420 ms.
 - Frames: the three layouts above.
 
 ## Not built yet
@@ -66,8 +71,9 @@ The same filtered catalogue, laid out three ways (chips beside the type filter):
 | Piece | Needs |
 |---|---|
 | The deck (visit screen as cards, missing-card outlines, recap) | Design pass on the visit screen; no new API |
-| Start with frames in one tap | Today it opens the no-name sheet (a visit needs a client id); wants a silent guest start |
-| Pickup as a floor flow | Today the card opens Orders; wants a hand-over flow (find order → confirm → receipt) |
+| Frames first, person later | Frames opens without a visit; adding a loved frame to a person at the end is not built |
+| Search by more | Client search is whatever Foundry's `/api/clients?q=` matches; pickup rows carry no phone or order number. Finding a person by a frame they own, and scanning a QR from an email, need Foundry work |
+| Pickup hand-over | The card opens the existing order sheet; a hand-over flow (confirm → adjust → receipt) is not built |
 | NFC frame tags | A native NFC module in the dev build, tags written with a frame id, and a decision on tag format |
 | Client QR / share contact | Foundry routes for a client-facing page and a self-fill form (ask to the Foundry session) |
 | Better frame filters | Shape, colour, size, fit for this face, in stock here; as chips, not a sheet. Shape rows need shape values on the store's frames in Foundry |

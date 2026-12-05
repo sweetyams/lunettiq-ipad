@@ -63,7 +63,7 @@ export function Sheet({
   const maxHeight = Math.max(240, Math.min(fill ? 2000 : 840, layout.height - top - bottom));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* A light veil (not a dark dim): the page stays visible behind the frosted sheet. */}
+      {/* A dark veil and a nearly solid panel: the form is the only thing to read. */}
       <View className="flex-1 items-center" style={{ paddingTop: top, paddingBottom: bottom, backgroundColor: glass.veil }}>
         <GlassPane
           strong
@@ -72,7 +72,7 @@ export function Sheet({
           style={[{ width, maxHeight }, fill ? { height: maxHeight } : null]}
         >
         <View className="flex-shrink" style={[{ borderRadius: frame.radius, overflow: 'hidden' }, fill ? { flex: 1 } : null]}>
-          <View className={`flex-row items-start justify-between gap-[16px] pl-[24px] pr-[12px] border-b border-border ${typing ? 'pt-[8px] pb-[8px]' : 'pt-[20px] pb-[16px]'}`}>
+          <View className={`flex-row items-start justify-between gap-[16px] pl-[28px] pr-[14px] ${typing ? 'pt-[8px] pb-[4px]' : 'pt-[22px] pb-[4px]'}`}>
             <View className="flex-1 pt-[2px]">
               <Text className="text-heading-lg text-text-primary" style={{ fontWeight: '500', letterSpacing: -0.2 }}>{title}</Text>
               {subtitle && !typing ? <Text className="text-body-sm text-text-tertiary mt-[4px]">{subtitle}</Text> : null}
@@ -82,10 +82,10 @@ export function Sheet({
               accessibilityRole="button"
               accessibilityLabel="Close"
               hitSlop={8}
-              className="w-[44px] h-[44px] rounded-md items-center justify-center"
+              className="w-[44px] h-[44px] rounded-full items-center justify-center"
             >
               {({ pressed }) => (
-                <View className={`w-[36px] h-[36px] rounded-md items-center justify-center ${pressed ? 'bg-bg-subtle' : ''}`}>
+                <View className={`w-[40px] h-[40px] rounded-full items-center justify-center ${pressed ? 'bg-bg-subtle' : 'bg-bg-elevated'}`}>
                   <X size={20} color={kitColors.icon} />
                 </View>
               )}
@@ -95,7 +95,7 @@ export function Sheet({
           {scroll ? (
             <ScrollView
               className={fill ? 'flex-1' : 'flex-shrink'}
-              contentContainerStyle={{ padding: 24 }}
+              contentContainerStyle={{ paddingHorizontal: 28, paddingTop: 16, paddingBottom: 20 }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
               showsVerticalScrollIndicator={false}
@@ -107,7 +107,7 @@ export function Sheet({
           )}
 
           {showFooter ? (
-            <View className={`flex-row items-center gap-[8px] px-[24px] border-t border-border ${typing ? 'py-[8px]' : 'py-[16px]'}`}>
+            <View className={`flex-row items-center gap-[8px] px-[24px] ${typing ? 'py-[8px]' : 'pt-[8px] pb-[20px]'}`}>
               {footer ?? (
                 <>
                   {danger ? <Button variant="danger" {...danger} /> : null}

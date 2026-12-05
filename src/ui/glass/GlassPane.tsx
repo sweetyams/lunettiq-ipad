@@ -35,8 +35,8 @@ export function GlassPane({ children, radius = 28, strong, frost, flat, style, c
   return (
     <View className={className} style={[outer, style]}>
       <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]} pointerEvents="none">
-        <BlurView intensity={glass.blur} tint={glass.tint} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong ? glass.fillStrong : frost ? glass.frost : glass.fill }]} />
+        <BlurView intensity={frost ? 70 : glass.blur} tint={frost ? glass.frostTint : glass.tint} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong ? glass.fillStrong : frost ? glass.frost : glass.fill }, frost ? { borderRadius: radius, borderWidth: 1, borderColor: glass.frostRim } : null]} />
       </View>
       {children}
     </View>

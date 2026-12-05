@@ -10,15 +10,15 @@ import { motion } from './tokens';
 
 const glide = Easing.bezier(...motion.glide);
 
-/** Fades and rises 12 pt into place on mount; `order` staggers siblings by 60 ms. */
+/** Fades and rises 12 pt into place on mount; `order` staggers siblings. */
 export function Rise({ children, order = 0, style, className }: { children: ReactNode; order?: number; style?: StyleProp<ViewStyle>; className?: string }) {
   return (
     <Animated.View
       className={className}
       style={style}
       entering={FadeInDown.withInitialValues({ transform: [{ translateY: 12 }] })
-        .delay(order * 60)
-        .duration(600)
+        .delay(order * motion.staggerMs)
+        .duration(motion.riseMs)
         .easing(glide)
         .reduceMotion(ReduceMotion.System)}
     >

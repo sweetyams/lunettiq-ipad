@@ -9,16 +9,24 @@
  */
 export const backdrop = {
   floor: {
-    base: ['#100C12', '#17111A', '#22151B'] as const,
+    base: ['#0D0B0E', '#120E12', '#0B0A0D'] as const,
+    // Wide, flat pools read as a long-exposure photograph: skin-warm tan, mauve, a blue
+    // streak, teal, one cream highlight, and a dark pocket at the foot for the tab bar.
     pools: [
-      { cx: 0.72, cy: 0.3, rx: 0.8, ry: 0.55, color: '#9A6C9C', opacity: 0.6 },   // mauve
-      { cx: 0.18, cy: 0.72, rx: 0.75, ry: 0.5, color: '#B5603A', opacity: 0.5 },  // ember
-      { cx: 0.95, cy: 0.98, rx: 0.6, ry: 0.45, color: '#5A6AA8', opacity: 0.4 },  // dusk blue
+      { cx: 0.2, cy: 0.22, rx: 0.75, ry: 0.36, color: '#B07A52', opacity: 0.6 },
+      { cx: 0.85, cy: 0.18, rx: 0.6, ry: 0.4, color: '#8A5F8C', opacity: 0.55 },
+      { cx: 0.25, cy: 0.62, rx: 0.85, ry: 0.2, color: '#3F7FB8', opacity: 0.55 },
+      { cx: 0.88, cy: 0.74, rx: 0.6, ry: 0.38, color: '#2F8E9A', opacity: 0.45 },
+      { cx: 0.55, cy: 0.44, rx: 0.38, ry: 0.1, color: '#EAD9C0', opacity: 0.3 },
+      { cx: 0.5, cy: 1.0, rx: 0.9, ry: 0.28, color: '#050406', opacity: 0.75 },
     ],
+    /** Film grain over the ground (assets/noise.png, tiled). */
+    grain: 0.5,
   },
   manage: {
     base: ['#131313', '#121212', '#151515'] as const,
     pools: [] as { cx: number; cy: number; rx: number; ry: number; color: string; opacity: number }[],
+    grain: 0,
   },
 } as const;
 
@@ -39,17 +47,25 @@ export const glass = {
   /** Floating surfaces (tab bar, chips): dark smoked glass. */
   fill: 'rgba(28,24,20,0.5)',
   /** Cards on the floor's drifting ground: lighter, lets the colour through. */
-  frost: 'rgba(255,255,255,0.07)',
-  /** Sheets and forms. */
-  fillStrong: 'rgba(24,20,17,0.78)',
+  frost: 'rgba(255,255,255,0.08)',
+  /** The lit edge of a frost card. */
+  frostRim: 'rgba(255,255,255,0.2)',
+  frostTint: 'systemUltraThinMaterialDark' as const,
+  /** Sheets and forms: nearly solid, so the page behind never competes with a form. */
+  fillStrong: 'rgba(26,23,20,0.96)',
   /** Reduce Transparency: solid. */
   solid: '#1C1915',
+  /** Toasts: solid, a shade lighter than a sheet so they read over one. */
+  toast: '#2B2723',
+  /** A choice row inside a sheet; `rowOn` when chosen. */
+  row: 'rgba(255,255,255,0.06)',
+  rowOn: 'rgba(255,255,255,0.14)',
   hairline: 'rgba(255,255,255,0.12)',
   tile: 'rgba(255,255,255,0.14)',
   /** Fill of a glass chip over its blur. */
   chip: 'rgba(255,255,255,0.12)',
   /** Behind an open sheet. */
-  veil: 'rgba(8,6,4,0.45)',
+  veil: 'rgba(8,6,4,0.6)',
   blur: 80,
   tint: 'dark' as const,
   shadow: { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 36, shadowOffset: { width: 0, height: 20 } },
@@ -69,4 +85,23 @@ export const motion = {
   /** cubic-bezier(0.22, 1, 0.36, 1) */
   glide: [0.22, 1, 0.36, 1] as const,
   driftMs: 28_000,
+  /** Screen to screen: a short cross-fade. Pages are see-through, so a slide shows two at once. */
+  screenMs: 240,
+  /** Content rising in after the fade. */
+  riseMs: 420,
+  staggerMs: 45,
+} as const;
+
+/**
+ * Every stack in the app uses this. Screens have no background of their own (the ground is
+ * shared), so they cross-fade in place; the edge swipe still goes back and fades the same way.
+ */
+export const glassStack = {
+  headerShown: false,
+  animation: 'fade',
+  animationDuration: motion.screenMs,
+  contentStyle: { backgroundColor: 'transparent' },
+  gestureEnabled: true,
+  fullScreenGestureEnabled: true,
+  animationMatchesGesture: true,
 } as const;

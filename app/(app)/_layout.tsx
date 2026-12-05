@@ -87,6 +87,8 @@ export default function AppLayout() {
         }
         screenOptions={{
           headerShown: false,
+          // Tabs cross-fade like every other screen change (see glassStack).
+          animation: 'fade',
           // Transparent tab bar background since we render our own floating bar
           tabBarStyle: { position: 'absolute', backgroundColor: 'transparent', borderTopWidth: 0, elevation: 0 },
           // Phase R8: no white page card; screens sit on the backdrop and their panels are glass.

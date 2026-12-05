@@ -3,11 +3,16 @@ import { View, Text, Pressable, Animated } from 'react-native';
 import { X, AlertCircle, CheckCircle, AlertTriangle, Info } from 'lucide-react-native';
 import { useToastStore, type ToastMessage, type ToastType } from './useToastStore';
 import { kitColors } from './kit/colors';
-import { elevation } from './kit/elevation';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { glass } from './glass/tokens';
+import { useKeyboard } from './layout';
+
+/** Room the floating tab bar takes at the foot of the screen. */
+const TAB_BAR_HEIGHT = 92;
 
 const TOAST_DURATION_DEFAULT = 4000;
 
-// Builder toast: white card + hairline + float shadow; colour only on the icon.
+// A solid dark pill, centred; colour only on the icon.
 const typeConfig: Record<ToastType, { icon: typeof AlertCircle; iconColor: string }> = {
   error: { icon: AlertCircle, iconColor: kitColors.danger },
   success: { icon: CheckCircle, iconColor: kitColors.success },
@@ -22,7 +27,7 @@ interface ToastItemProps {
 
 function ToastItem({ toast: toastData, onDismiss }: ToastItemProps) {
   const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(-20)).current;
+  const translateY = useRef(new Animated.Value(20)).current;
   const duration = toastData.duration ?? TOAST_DURATION_DEFAULT;
   const config = typeConfig[toastData.type];
   const Icon = config.icon;
@@ -51,7 +56,7 @@ function ToastItem({ toast: toastData, onDismiss }: ToastItemProps) {
           useNativeDriver: true,
         }),
         Animated.timing(translateY, {
-          toValue: -20,
+          toValue: 20,
           duration: 150,
           useNativeDriver: true,
         }),
@@ -63,56 +68,51 @@ function ToastItem({ toast: toastData, onDismiss }: ToastItemProps) {
     return () => clearTimeout(timeout);
   }, []);
 
+  // A solid pill (never see-through): it sits over glass and over the visit bar's edge.
   return (
     <Animated.View
-      style={[elevation.float, { opacity, transform: [{ translateY }] }]}
-      className="flex-row items-start bg-bg-page border border-border rounded-lg px-[16px] py-[12px] mb-[8px]"
+      style={[glass.shadow, { opacity, transform: [{ translateY }], backgroundColor: glass.toast, borderRadius: 28, maxWidth: 520, alignSelf: 'center' }]}
+      className="flex-row items-center pl-[18px] pr-[6px] min-h-[56px] mb-[8px]"
       accessibilityRole="alert"
       accessibilityLiveRegion="assertive"
     >
-      <View className="mt-[2px] mr-sm">
-        <Icon size={20} color={config.iconColor} />
-      </View>
-      <View className="flex-1 mr-sm">
-        <Text className="text-text-primary text-body-md font-medium">
-          {toastData.title}
-        </Text>
-        {toastData.message && (
-          <Text className="text-text-secondary text-body-sm mt-xs">
-            {toastData.message}
-          </Text>
-        )}
+      <Icon size={20} color={config.iconColor} />
+      <View className="flex-shrink ml-[12px] mr-[4px] py-[10px]">
+        <Text className="text-text-primary text-body-md" style={{ fontWeight: '500' }} numberOfLines={2}>{toastData.title}</Text>
+        {toastData.message ? <Text className="text-text-secondary text-body-sm" numberOfLines={2}>{toastData.message}</Text> : null}
       </View>
       <Pressable
         onPress={() => onDismiss(toastData.id)}
-        className="min-w-[44px] min-h-[44px] items-center justify-center -mr-sm -mt-sm"
+        className="w-[44px] h-[44px] items-center justify-center"
         accessibilityRole="button"
         accessibilityLabel="Dismiss notification"
         hitSlop={8}
       >
-        <X size={16} color={config.iconColor} />
+        <X size={16} color={kitColors.icon} />
       </Pressable>
     </Animated.View>
   );
 }
 
 /**
- * ToastContainer — renders at the top of the screen, below the ModeStrip.
+ * ToastContainer — renders at the foot of the screen, above the tab bar.
  * Place this in the root layout, inside the main View but after ModeStrip.
  * Uses absolute positioning so it doesn't shift layout.
  */
 export function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);
   const dismiss = useToastStore((s) => s.dismiss);
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboard();
 
   if (toasts.length === 0) return null;
 
+  // At the foot, above the tab bar (or the keyboard): the top of every screen is controls
+  // (the visit bar, a page's actions), so a toast there always covered something.
+  const bottom = keyboard.visible ? keyboard.height + 12 : Math.max(insets.bottom, 8) + TAB_BAR_HEIGHT + 12;
   return (
-    <View
-      className="absolute top-[26px] left-0 right-0 z-50 px-xl pt-md"
-      pointerEvents="box-none"
-    >
-      {toasts.map((t) => (
+    <View className="absolute left-0 right-0 z-50 px-xl" style={{ bottom }} pointerEvents="box-none">
+      {toasts.slice(-3).map((t) => (
         <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
       ))}
     </View>

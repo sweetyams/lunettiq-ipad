@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
+import { glassStack } from '@/src/ui/glass';
 
 export default function AuthLayout() {
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />;
+  return <Stack screenOptions={glassStack} />;
 }
