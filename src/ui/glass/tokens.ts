@@ -35,6 +35,8 @@ const pool = (cx: number, cy: number, rx: number, ry: number, color: string, opa
 export const aura = {
   foot: '#0D0A0B',
   tones: {
+    /** The lit lead card: skin-warm sand into rose, a pale bloom, a cool corner. Lighter than the ground. */
+    sand: { base: '#7A6457', pools: [pool(0.3, 0.25, 0.8, 0.75, '#C39A7B', 0.9), pool(0.85, 0.85, 0.7, 0.7, '#B07F6C', 0.8), pool(0.55, 0.7, 0.45, 0.35, '#D6CCC4', 0.55), pool(1.0, 0.05, 0.5, 0.5, '#5E5A60', 0.7)] },
     ember: { base: '#241C17', pools: [pool(0.22, 0.3, 0.75, 0.85, '#C9844F', 0.85), pool(0.92, 0.88, 0.7, 0.75, '#8E4E5C', 0.7), pool(0.95, 0.05, 0.5, 0.55, '#5F6F92', 0.45)] },
     mauve: { base: '#2A2029', pools: [pool(0.5, 0.45, 0.9, 0.9, '#C79CC4', 0.8), pool(0.42, 0.52, 0.4, 0.35, '#D08A6C', 0.75), pool(0.9, 1.0, 0.6, 0.5, '#6F7FB0', 0.55)] },
     moss: { base: '#1B1D17', pools: [pool(0.2, 0.2, 0.8, 0.8, '#7C8A63', 0.7), pool(0.9, 0.7, 0.7, 0.8, '#B89A62', 0.6), pool(0.6, 1.1, 0.6, 0.5, '#3E5148', 0.6)] },

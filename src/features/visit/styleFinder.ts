@@ -41,19 +41,19 @@ export const STYLE_QUESTIONS: StyleQuestion[] = [
     { key: 'bold', label: { en: 'Statement', fr: 'Affirmé' } },
     { key: 'funky', label: { en: 'Funky', fr: 'Audacieux' } },
   ] },
-  { key: 'size', label: { en: 'Size', fr: 'Taille' }, options: [
+  { key: 'size', label: { en: 'How big should they sit?', fr: 'Quelle taille de monture?' }, options: [
     { key: 'fitted', label: { en: 'Fitted', fr: 'Ajustée' } },
     { key: 'medium', label: { en: 'In between', fr: 'Moyenne' } },
     { key: 'oversized', label: { en: 'Oversized', fr: 'Oversize' } },
   ] },
-  { key: 'shape', label: { en: 'Shape', fr: 'Forme' }, options: [
+  { key: 'shape', label: { en: 'Which shape draws them?', fr: 'Quelle forme les attire?' }, options: [
     { key: 'round', label: { en: 'Round', fr: 'Ronde' } },
     { key: 'square', label: { en: 'Square', fr: 'Carrée' } },
     { key: 'cat_eye', label: { en: 'Cat-eye', fr: 'Papillon' } },
     { key: 'aviator', label: { en: 'Aviator', fr: 'Aviateur' } },
     { key: 'any', label: { en: 'Open to anything', fr: 'Ouvert à tout' } },
   ] },
-  { key: 'tone', label: { en: 'Colour', fr: 'Couleur' }, options: [
+  { key: 'tone', label: { en: 'And the colour?', fr: 'Et la couleur?' }, options: [
     { key: 'black', label: { en: 'Black', fr: 'Noir' } },
     { key: 'tortoise', label: { en: 'Tortoise', fr: 'Écaille' } },
     { key: 'colour', label: { en: 'Colour', fr: 'Couleur' } },

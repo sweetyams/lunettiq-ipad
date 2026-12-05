@@ -16,7 +16,8 @@ import { sizedImage } from '@/src/ui/imageUrl';
 import { Sparkles, X, Share2, ShieldCheck } from 'lucide-react-native';
 import { Badge, Button, ChoiceChips, Field, Sheet, TextField, VerdictPicker, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
-import { useLangStore, type Lang } from '@/src/i18n';
+import { useLangStore, useT, type Lang } from '@/src/i18n';
+import { StepThrough, quizLabels, type QuizAnswers, type QuizStep } from '@/src/features/quiz';
 import { useProduct } from '@/src/api/useProducts';
 import { useProductFamily } from '@/src/api/useProductFamily';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
@@ -135,33 +136,18 @@ export function StyleFinderSheet({ visible, onClose, initial, onApply }: {
   visible: boolean; onClose: () => void; initial: StyleAnswers; onApply: (a: StyleAnswers) => void;
 }) {
   const lang = useLangStore((s) => s.uiLang);
-  const fr = lang === 'fr';
-  const [answers, setAnswers] = useState<StyleAnswers>(initial);
-  const picks = namedPicks(answers);
+  const tr = useT();
+  // One question a screen (doc 11). The store's named picks show as a line once the answers add up.
+  const steps: QuizStep[] = STYLE_QUESTIONS.map((q) => ({
+    key: q.key, question: q.label[lang], options: q.options.map((o) => ({ key: o.key as string, label: o.label[lang] })),
+  }));
   return (
-    <Sheet visible={visible} onClose={onClose} wide
-      title={fr ? 'Trouver leur style' : 'Find their style'}
-      subtitle={fr ? 'Quelques questions; les montures qui correspondent passent en premier.' : 'A few questions; matching frames move to the front.'}
-      secondary={{ label: fr ? 'Effacer' : 'Clear', onPress: () => { onApply({}); onClose(); } }}
-      primary={{ label: fr ? 'Voir les suggestions' : 'Show suggestions', onPress: () => { onApply(answers); onClose(); } }}>
-      <View className="gap-[20px]">
-        {STYLE_QUESTIONS.map((q) => (
-          <Field key={q.key} label={q.label[lang]}>
-            <ChoiceChips
-              options={q.options.map((o) => ({ key: o.key as string, label: o.label[lang] }))}
-              value={(answers[q.key] as string | undefined) ?? null}
-              onChange={(v: string | null) => setAnswers((a) => ({ ...a, [q.key]: v ?? undefined }))}
-            />
-          </Field>
-        ))}
-        {picks.map((p) => (
-          <View key={p.families.join()} className="flex-row items-center gap-[10px] rounded-lg border border-border px-[16px] py-[12px]">
-            <Sparkles size={18} color={kitColors.icon} />
-            <Text className="flex-1 text-body-md text-text-primary">{p.why[lang]}</Text>
-          </View>
-        ))}
-      </View>
-    </Sheet>
+    <StepThrough visible={visible} onClose={onClose} title={tr('quiz.styleTitle')} steps={steps}
+      initial={initial as QuizAnswers}
+      doneLabel={tr('quiz.styleDone')}
+      note={(a) => namedPicks(a as StyleAnswers).map((p) => p.why[lang]).join('  ·  ') || null}
+      onDone={(a) => { onApply(a as StyleAnswers); onClose(); }}
+      labels={quizLabels(tr)} />
   );
 }
 

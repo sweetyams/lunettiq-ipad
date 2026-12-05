@@ -164,6 +164,13 @@ export const en = {
     readyDays: 'Ready {count} days',
     balance: '{amount} to pay',
   },
+  quiz: {
+    back: 'Back', next: 'Next', skip: 'Skip', close: 'Close', of: '{i} of {n}', several: 'Pick all that apply.',
+    styleTitle: 'Find their style', styleDone: 'Show their frames',
+    lifeTitle: 'Lifestyle', lifeDone: 'Save lifestyle', lifeSaved: 'Lifestyle saved', lifeFailTitle: 'Couldn’t save', lifeFailBody: 'Check the connection and try again. Answers are still here.',
+    work: 'Where do they work?', screens: 'How long on screens a day?', outdoors: 'How much time outdoors?', driving: 'How much do they drive?',
+    glare: 'Does bright light bother them?', sports: 'Any sports?', hobbies: 'What do they love doing?', concern: 'What matters most in their glasses?', pairs: 'How many pairs do they wear today?',
+  },
   find: {
     eyebrow: 'Find someone',
     askLead: 'Who’s',

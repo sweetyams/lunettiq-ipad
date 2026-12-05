@@ -12,10 +12,15 @@ import { Avatar } from '@/src/ui/Avatar';
 import { Button, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { useLayout } from '@/src/ui/layout';
-import { GlassPane, PressCard, Rise } from '@/src/ui/glass';
+import { Aura, GlassPane, PressCard, Rise, glass } from '@/src/ui/glass';
+import { Grain } from '@/src/ui/glass/Grain';
 import { useT, useLangStore } from '@/src/i18n';
 
-/** One way a visit begins: a tall pane of glass over the drifting ground, its name at the foot. */
+/**
+ * One way a visit begins: a tall card, its name at the foot. The lead card is lit (its own warm
+ * light and grain, like a blurred photograph); the others are glass over the ground. One lit
+ * card a screen: the mix reads as depth, two would fight.
+ */
 function Moment({ chip, title, sub, height, order, onPress, lead, children }: {
   chip: string; title: string; sub: string; height: number; order: number; onPress: () => void;
   /** The lead moment sets its title a size up. */
@@ -25,8 +30,9 @@ function Moment({ chip, title, sub, height, order, onPress, lead, children }: {
     <Rise order={order} style={{ flex: 1 }}>
       <PressCard onPress={onPress} accessibilityLabel={`${title}. ${sub}`}>
         <GlassPane radius={40} frost className="p-[36px] justify-between" style={{ height }}>
+          {lead ? <><Aura radius={40} tone="sand" /><Grain radius={40} opacity={0.35} /></> : null}
           <View className="flex-row items-start justify-between">
-            <View className="flex-row items-center gap-[8px] h-[34px] px-[14px] rounded-full bg-bg-elevated">
+            <View className="flex-row items-center gap-[8px] h-[34px] px-[14px] rounded-full" style={{ backgroundColor: glass.chip }}>
               <Text className="text-body-sm font-medium text-text-primary">{chip}</Text>
             </View>
             <View className="w-[56px] h-[56px] rounded-full items-center justify-center border border-border-strong">
@@ -35,7 +41,7 @@ function Moment({ chip, title, sub, height, order, onPress, lead, children }: {
           </View>
           <View className="gap-[10px]">
             <Text className={lead ? 'text-display-xxl text-text-primary' : 'text-display-xl text-text-primary'} style={{ fontWeight: '300' }}>{title}</Text>
-            <Text className="text-body-lg text-text-secondary">{sub}</Text>
+            <Text className={`text-body-lg ${lead ? 'text-text-primary' : 'text-text-secondary'}`} style={lead ? { opacity: 0.8, maxWidth: 520 } : undefined}>{sub}</Text>
             {children}
           </View>
         </GlassPane>
@@ -106,9 +112,9 @@ export default function HomeScreen() {
           <Moment lead order={1} height={tall} chip={tr('floor.mHereChip')} title={tr('floor.mHere')} sub={tr('floor.mHereSub')}
             onPress={() => router.push('/clients')}>
             {/* The search itself, as the invitation. */}
-            <View className="flex-row items-center gap-[14px] h-[64px] rounded-full bg-bg-elevated px-[26px] mt-[14px]">
-              <Search size={20} color={kitColors.icon} strokeWidth={1.6} />
-              <Text className="text-body-xl text-text-tertiary">{tr('find.placeholder')}</Text>
+            <View className="flex-row items-center gap-[14px] h-[64px] rounded-full bg-accent px-[26px] mt-[14px]">
+              <Search size={20} color={kitColors.inverse} strokeWidth={1.75} />
+              <Text className="text-body-xl text-accent-text">{tr('find.placeholder')}</Text>
             </View>
           </Moment>
         </View>

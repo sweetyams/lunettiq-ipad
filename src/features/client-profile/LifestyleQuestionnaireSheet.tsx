@@ -1,6 +1,6 @@
-import { View } from 'react-native';
-import { useState, useEffect } from 'react';
-import { Sheet, Field, ChoiceChips } from '@/src/ui/kit';
+import { useMemo } from 'react';
+import { StepThrough, quizLabels, type QuizAnswers, type QuizStep } from '@/src/features/quiz';
+import { useT } from '@/src/i18n';
 import { useMultiPairQuestionnaire, useSaveQuestionnaire } from '@/src/api/useMultiPair';
 import { toast } from '@/src/ui/useToastStore';
 import type { LifestyleResponses } from '@/src/api/multi-pair.types';
@@ -35,63 +35,63 @@ const SPORTS = ['Running', 'Cycling', 'Skiing', 'Golf', 'Racquet sports', 'Water
 const HOBBIES = ['Reading', 'Crafts', 'Music', 'Gaming', 'Photography', 'Travel'];
 const PAIRS = [{ key: '0', label: 'None' }, { key: '1', label: '1' }, { key: '2', label: '2' }, { key: '3', label: '3 or more' }];
 
+const opts = (list: string[]) => list.map((k) => ({ key: k, label: k }));
+
+/** Saved answers → the walk-through's answers (pairs as a key, lists as lists). */
+function toAnswers(r: LifestyleResponses): QuizAnswers {
+  return {
+    workEnvironment: r.workEnvironment, screenTime: r.screenTime, outdoorHours: r.outdoorHours, driving: r.driving,
+    glareSensitivity: r.glareSensitivity, primaryConcern: r.primaryConcern,
+    sports: r.sports?.length ? r.sports : undefined, hobbies: r.hobbies?.length ? r.hobbies : undefined,
+    existingPairs: r.existingPairs == null ? undefined : String(Math.min(3, r.existingPairs)),
+  };
+}
+
+function toResponses(a: QuizAnswers): LifestyleResponses {
+  const one = (k: string) => (typeof a[k] === 'string' ? (a[k] as string) : undefined);
+  const many = (k: string) => (Array.isArray(a[k]) ? (a[k] as string[]) : undefined);
+  return {
+    workEnvironment: one('workEnvironment'), screenTime: one('screenTime'), outdoorHours: one('outdoorHours'), driving: one('driving'),
+    glareSensitivity: one('glareSensitivity'), primaryConcern: one('primaryConcern'),
+    sports: many('sports'), hobbies: many('hobbies'),
+    existingPairs: one('existingPairs') == null ? undefined : Number(one('existingPairs')),
+  } as LifestyleResponses;
+}
+
+/** Lifestyle as a walk-through: one question a screen, answers as cards (doc 11). */
 export function LifestyleQuestionnaireSheet({ clientId, visible, onClose }: LifestyleQuestionnaireSheetProps) {
-  const [r, setR] = useState<LifestyleResponses>({});
-  const { data: existing } = useMultiPairQuestionnaire(clientId);
+  const tr = useT();
+  const { data: existing, isLoading } = useMultiPairQuestionnaire(clientId);
   const save = useSaveQuestionnaire();
-  const last = existing?.[0];
+  const saved = existing?.[0]?.responses;
 
-  useEffect(() => {
-    if (last?.responses) setR(last.responses);
-  }, [last]);
+  const steps: QuizStep[] = useMemo(() => [
+    { key: 'workEnvironment', question: tr('quiz.work'), options: WORK },
+    { key: 'screenTime', question: tr('quiz.screens'), options: SCREENS },
+    { key: 'outdoorHours', question: tr('quiz.outdoors'), options: OUTDOORS },
+    { key: 'driving', question: tr('quiz.driving'), options: DRIVING },
+    { key: 'glareSensitivity', question: tr('quiz.glare'), options: GLARE },
+    { key: 'sports', question: tr('quiz.sports'), multiple: true, options: opts([...new Set([...SPORTS, ...(saved?.sports ?? [])])]) },
+    { key: 'hobbies', question: tr('quiz.hobbies'), multiple: true, options: opts([...new Set([...HOBBIES, ...(saved?.hobbies ?? [])])]) },
+    { key: 'primaryConcern', question: tr('quiz.concern'), options: CONCERN },
+    { key: 'existingPairs', question: tr('quiz.pairs'), options: PAIRS },
+  ], [tr, saved]);
 
-  const set = <K extends keyof LifestyleResponses>(k: K) => (v: LifestyleResponses[K] | null) =>
-    setR((prev) => ({ ...prev, [k]: v ?? undefined }));
-
-  const answered = [r.workEnvironment, r.screenTime, r.outdoorHours, r.driving, r.glareSensitivity, r.primaryConcern, r.sports?.length, r.hobbies?.length, r.existingPairs != null]
-    .filter(Boolean).length;
-
-  const submit = async () => {
+  const submit = async (a: QuizAnswers) => {
     try {
-      await save.mutateAsync({ customerId: clientId, responses: r });
-      toast.success('Lifestyle saved');
+      await save.mutateAsync({ customerId: clientId, responses: toResponses(a) });
+      toast.success(tr('quiz.lifeSaved'));
       onClose();
     } catch {
-      toast.error('Couldn’t save', 'Check the connection and try again. Answers are still here.');
+      toast.error(tr('quiz.lifeFailTitle'), tr('quiz.lifeFailBody'));
     }
   };
 
+  // Wait for what was saved before, so the walk-through opens on the first open question.
+  if (isLoading) return null;
   return (
-    <Sheet
-      visible={visible}
-      onClose={onClose}
-      wide
-      title="Lifestyle"
-      subtitle="Two minutes. Helps suggest the right lenses and a second pair."
-      footerNote={`${answered} of 9 answered`}
-      primary={{ label: 'Save lifestyle', onPress: submit, disabled: answered === 0, loading: save.isPending }}
-    >
-      <View className="gap-[24px]">
-        <Field label="Where do they work?"><ChoiceChips options={WORK} value={r.workEnvironment ?? null} onChange={set('workEnvironment')} /></Field>
-        <Field label="Screen time a day"><ChoiceChips options={SCREENS} value={r.screenTime ?? null} onChange={set('screenTime')} /></Field>
-        <Field label="Time outdoors"><ChoiceChips options={OUTDOORS} value={r.outdoorHours ?? null} onChange={set('outdoorHours')} /></Field>
-        <Field label="Driving"><ChoiceChips options={DRIVING} value={r.driving ?? null} onChange={set('driving')} /></Field>
-        <Field label="Bothered by glare or bright light"><ChoiceChips options={GLARE} value={r.glareSensitivity ?? null} onChange={set('glareSensitivity')} /></Field>
-        <Field label="Sports" hint="Select all that apply.">
-          <ChoiceChips multiple options={[...new Set([...SPORTS, ...(r.sports ?? [])])]} value={r.sports ?? []} onChange={set('sports')} />
-        </Field>
-        <Field label="Hobbies" hint="Select all that apply.">
-          <ChoiceChips multiple options={[...new Set([...HOBBIES, ...(r.hobbies ?? [])])]} value={r.hobbies ?? []} onChange={set('hobbies')} />
-        </Field>
-        <Field label="What matters most in their glasses?"><ChoiceChips options={CONCERN} value={r.primaryConcern ?? null} onChange={set('primaryConcern')} /></Field>
-        <Field label="Pairs they wear today">
-          <ChoiceChips
-            options={PAIRS}
-            value={r.existingPairs == null ? null : String(Math.min(3, r.existingPairs))}
-            onChange={(k: string | null) => setR((p) => ({ ...p, existingPairs: k == null ? undefined : Number(k) }))}
-          />
-        </Field>
-      </View>
-    </Sheet>
+    <StepThrough visible={visible} onClose={onClose} title={tr('quiz.lifeTitle')} steps={steps}
+      initial={saved ? toAnswers(saved) : {}} doneLabel={tr('quiz.lifeDone')} busy={save.isPending}
+      onDone={submit} labels={quizLabels(tr)} />
   );
 }

@@ -162,6 +162,13 @@ export const fr: Dictionary = {
     readyDays: 'Prête depuis {count} jours',
     balance: '{amount} à payer',
   },
+  quiz: {
+    back: 'Retour', next: 'Suivant', skip: 'Passer', close: 'Fermer', of: '{i} de {n}', several: 'Choisissez tout ce qui s’applique.',
+    styleTitle: 'Trouver leur style', styleDone: 'Voir leurs montures',
+    lifeTitle: 'Mode de vie', lifeDone: 'Enregistrer', lifeSaved: 'Mode de vie enregistré', lifeFailTitle: 'Échec de l’enregistrement', lifeFailBody: 'Vérifiez la connexion et réessayez. Les réponses sont toujours là.',
+    work: 'Où travaillent-ils ?', screens: 'Combien de temps devant un écran par jour ?', outdoors: 'Combien de temps dehors ?', driving: 'Conduisent-ils beaucoup ?',
+    glare: 'La lumière vive les dérange-t-elle ?', sports: 'Des sports ?', hobbies: 'Qu’aiment-ils faire ?', concern: 'Qu’est-ce qui compte le plus dans leurs lunettes ?', pairs: 'Combien de paires portent-ils aujourd’hui ?',
+  },
   find: {
     eyebrow: 'Trouver quelqu’un',
     askLead: 'Qui est',

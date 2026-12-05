@@ -9,7 +9,7 @@ Builds on the Gallery language (doc 10). Asked by Willem: Home should be the few
 | For | Being with a client | Running the day |
 | Feels like | Moments on light, one thing at a time, large type | Clean plates and lists, dense enough to work in |
 | Ground | A dark mauve, ember and dusk-blue field, drifting slowly (28 s) | Flat graphite, no light |
-| Cards | Frosted glass. **The light is in the ground or in the cards, never both**: no gradient cards on a gradient ground | Plates |
+| Cards | Frosted glass, plus **one lit card per screen**: the lead card (Home's Who's here?) carries a warm sand light with grain and a white pill. In a quiz the chosen answer lights up. Everything else stays glass | Plates |
 | Tabs | Home · Find · Frames | Today · Clients · Orders · Follow-ups · Approvals · Profile |
 
 One tab bar. A pill on it flips sides (on the floor it carries the count of what's waiting on the desk). A route that lives on one side only pulls the bar to that side. Clients is on both: Find on the floor, the list in Manage.
@@ -62,6 +62,7 @@ The same filtered catalogue, laid out three ways (chips beside the type filter):
 - Who's here?: one search for new and returning, keyboard up on open, add-in-place; here today and seen lately before typing.
 - Pickup: frame photo cards (order SKU matched to the catalogue), search by name, frame or lens.
 - Ground: wider colour pools with film grain; cards are frosted glass with a lit rim.
+- Quizzes (Find their style, Lifestyle) are full-screen walk-throughs: one question at a time in display type, answers as large glass cards, the chosen one lights up and a single-answer step moves on by itself; progress segments at the top jump between steps; Back and Skip always there. One shared component, `src/features/quiz/StepThrough.tsx`.
 - Sheets are nearly solid on a dark veil, no rules; choice rows are filled, not outlined. Toasts are solid pills at the foot, above the tab bar or keyboard.
 - Frames: no price sorts (every frame is one price). Shape and colour rows lead the views; shape comes from the store's filters or the `frame_shape` metafield, colour from the filters or the frame names. Photos are shown whole, never cropped (wide close-ups were cut at both temples).
 - Transitions: every stack and the tabs cross-fade (240 ms). Pages are see-through, so a slide showed two at once. Content rises in 420 ms.
