@@ -9,18 +9,20 @@
  */
 export const backdrop = {
   floor: {
-    base: ['#070B1C', '#0A1130', '#050816'] as const,
-    // One colour, many depths (owner's references, Dec 5): deep navy through royal blue to a
-    // pale sky highlight, with one periwinkle note. No second hue: a calm room, not a show.
-    // Each pool wanders on its own slow path (Backdrop); `still` ones stay put.
+    base: ['#04060F', '#060A1C', '#03040C'] as const,
+    // One colour, many depths (owner's references, Dec 5): a near-black room with one bright
+    // body of blue that runs from saturated royal out to a pale, almost white-blue edge
+    // (Paper's grain gradient, in blue). No second hue. The first, third and last moving pools
+    // roam the whole screen (Backdrop); the pale one rides just outside the royal one, so the
+    // light side always ends lighter. The rest stay dim so the dark side stays dark.
     pools: [
-      { cx: 0.2, cy: 0.24, rx: 0.8, ry: 0.42, color: '#2449B8', opacity: 0.7 },
-      { cx: 0.88, cy: 0.14, rx: 0.6, ry: 0.4, color: '#132A7A', opacity: 0.75 },
-      { cx: 0.45, cy: 0.56, rx: 0.75, ry: 0.24, color: '#5F8FDB', opacity: 0.5 },
-      { cx: 0.9, cy: 0.7, rx: 0.6, ry: 0.36, color: '#3B6FD4', opacity: 0.55 },
-      { cx: 0.15, cy: 0.86, rx: 0.6, ry: 0.3, color: '#6A78CC', opacity: 0.38 },
-      { cx: 0.55, cy: 0.42, rx: 0.36, ry: 0.12, color: '#A9C6F2', opacity: 0.3 },
-      { cx: 0.5, cy: 1.02, rx: 0.9, ry: 0.26, color: '#04061A', opacity: 0.8, still: true },
+      { cx: 0.2, cy: 0.24, rx: 0.85, ry: 0.5, color: '#2456E8', opacity: 0.85 },
+      { cx: 0.88, cy: 0.14, rx: 0.6, ry: 0.4, color: '#132A7A', opacity: 0.5 },
+      { cx: 0.45, cy: 0.56, rx: 0.7, ry: 0.3, color: '#6FA2F2', opacity: 0.6 },
+      { cx: 0.9, cy: 0.7, rx: 0.6, ry: 0.36, color: '#2F5FD0', opacity: 0.3 },
+      { cx: 0.15, cy: 0.86, rx: 0.6, ry: 0.3, color: '#5568C8', opacity: 0.2 },
+      { cx: 0.55, cy: 0.42, rx: 0.5, ry: 0.26, color: '#D2E4FF', opacity: 0.6 },
+      { cx: 0.5, cy: 1.02, rx: 0.9, ry: 0.26, color: '#02030A', opacity: 0.8, still: true },
     ],
     /** Film grain over the ground (assets/noise.png, tiled). */
     grain: 0.55,

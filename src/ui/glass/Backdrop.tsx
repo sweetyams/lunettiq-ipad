@@ -36,8 +36,9 @@ const PATHS: Path[] = [
   { fx: -1, fy: 1, fs: 1, px: 0.1, py: 0.35, ax: 0.46, ay: 0.5, roam: true },
   { fx: 1, fy: 3, fs: 2, px: 0.15, py: 0.8, ax: 0.24, ay: 0.1 },
   { fx: 2, fy: 3, fs: 1, px: 0.85, py: 0.35, ax: 0.16, ay: 0.16 },
-  // Pale highlight: a figure of eight, edge to edge, crossing the middle.
-  { fx: 1, fy: 2, fs: 3, px: 0.3, py: 0.0, ax: 0.5, ay: 0.44, roam: true },
+  // Pale highlight: rides with the royal blue, a little further out, so the light side of the
+  // gradient always ends in a lighter edge.
+  { fx: 1, fy: 1, fs: 3, px: 0.6, py: 0.85, ax: 0.58, ay: 0.56, roam: true },
 ];
 
 function PoolLayer({ pool, index, clock, width, height }: { pool: Pool; index: number; clock: SharedValue<number>; width: number; height: number }) {
