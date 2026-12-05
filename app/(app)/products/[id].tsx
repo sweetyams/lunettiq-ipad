@@ -167,7 +167,7 @@ export default function ProductDetailScreen() {
               {images.map((img, i) => (
                 <Pressable key={`${img.url}-${i}`} onPress={() => setPhoto(i)} accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1} of ${images.length}`} accessibilityState={{ selected: i === photo }}>
                   <View className={`w-[76px] h-[76px] rounded-md overflow-hidden bg-bg-subtle ${i === photo ? 'border-2 border-accent' : 'border border-border'}`}>
-                    <Image source={{ uri: sizedImage(img.url, 240) }} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+                    <Image source={{ uri: sizedImage(img.url, 240) }} contentFit="contain" style={{ width: '100%', height: '100%' }} />
                   </View>
                 </Pressable>
               ))}
@@ -303,7 +303,7 @@ function RelatedFrames({ handle, family, staff, onOpen }: { handle: string; fami
             {({ pressed }) => (
               <View className={`rounded-lg overflow-hidden border ${pressed ? 'border-text-tertiary' : 'border-border'}`}>
                 <View className="bg-bg-subtle" style={{ aspectRatio: 1 }}>
-                  {r.image ? <Image source={{ uri: sizedImage(r.image, 300) }} contentFit="cover" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors /> : null}
+                  {r.image ? <Image source={{ uri: sizedImage(r.image, 300) }} contentFit="contain" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors /> : null}
                 </View>
                 <View className="px-[10px] py-[8px] border-t border-border gap-[2px]">
                   <Text className="text-body-sm font-medium text-text-primary" numberOfLines={1}>{text(r.title)}</Text>

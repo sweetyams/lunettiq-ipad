@@ -16,10 +16,11 @@ import { productKey, type ProductListParams } from '@/src/api/products.types';
 import { groupByFamily, eyewearType, type EyewearType, type FrameFamily } from '@/src/features/products/families';
 import { usePromotion, promotionApplies } from '@/src/api/usePromotion';
 import { searchProducts } from '@/src/features/products/search';
+import { metaValue } from '@/src/features/products/specs';
 import { FrameRows, FrameFlip } from '@/src/features/products/FrameViews';
 import { useLangStore } from '@/src/i18n';
 
-type Sort = 'newest' | 'best-match' | 'price-asc' | 'price-desc';
+
 type Kind = 'all' | EyewearType;
 /** How the catalogue is laid out: the grid, rows by a filter group (shape, colour…), or one at a time. */
 type Layout = 'grid' | 'flip' | `by:${string}`;
@@ -43,7 +44,8 @@ export default function FramesScreen() {
 
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [sort, setSort] = useState<Sort>(inVisit ? 'best-match' : 'newest');
+  // Every frame is the same price, so there is no price sort: best matches first in a visit, newest otherwise.
+  const sort = inVisit ? 'best-match' : 'newest';
   const [stock, setStock] = useState<string[]>([]);
   const [facets, setFacets] = useState<Record<string, string[]>>({});
   const [showFilters, setShowFilters] = useState(false);
@@ -57,7 +59,6 @@ export default function FramesScreen() {
     const t = setTimeout(() => { setDebounced(query.trim()); setLimit(PAGE); }, 250);
     return () => clearTimeout(t);
   }, [query]);
-  useEffect(() => { setSort((s) => (inVisit ? (s === 'newest' ? 'best-match' : s) : s === 'best-match' ? 'newest' : s)); }, [inVisit]);
 
   // Search and stock run on the device: Foundry's storefront products endpoint ignores `q` and
   // `stock` (every search returned the whole catalogue), and the whole catalogue is loaded anyway.
@@ -80,12 +81,10 @@ export default function FramesScreen() {
         return !!map && active.every(([g, vals]) => vals.some((v) => (map[g] ?? []).includes(v)));
       });
     }
-    // A search ranks by how well each frame matches; a price sort still wins when chosen.
+    // A search ranks by how well each frame matches.
     const searched = debounced ? searchProducts(list, debounced) : list;
     const sorted = [...searched];
     if (sort === 'best-match' && !debounced) sorted.sort((a, b) => (scores.get(productKey(b))?.score ?? 0) - (scores.get(productKey(a))?.score ?? 0));
-    if (sort === 'price-asc') sorted.sort((a, b) => parseFloat(a.priceMin ?? '0') - parseFloat(b.priceMin ?? '0'));
-    if (sort === 'price-desc') sorted.sort((a, b) => parseFloat(b.priceMin ?? '0') - parseFloat(a.priceMin ?? '0'));
     return sorted;
   }, [data, stock, facets, filterData, sort, scores, kind, debounced]);
 
@@ -94,6 +93,21 @@ export default function FramesScreen() {
 
   // Rows can be organised by any filter group that sorts frames into a handful of values.
   const groupable = useMemo(() => (filterData?.groups ?? []).filter((g) => g.displayType !== 'range' && g.values.length > 1).slice(0, 4), [filterData]);
+  // Shape and colour come first: they are how people choose. From the store's filters when it
+  // has them, else from the frames themselves (the shape metafield, the colour in the name).
+  const layouts = useMemo(() => {
+    const label = (g: (typeof groupable)[number]) => `By ${(g.label?.[lang] ?? g.label?.en ?? g.code).toLowerCase()}`;
+    const shape = groupable.find((g) => /shape|forme/i.test(g.code));
+    const colour = groupable.find((g) => /colou?r|couleur/i.test(g.code));
+    const hasShape = !!shape || products.some((p) => metaValue(p.metafields as Record<string, unknown> | undefined, 'frame_shape'));
+    return [
+      { key: 'grid' as Layout, label: 'Grid' },
+      ...(hasShape ? [{ key: (shape ? `by:${shape.code}` : 'by:~shape') as Layout, label: 'By shape' }] : []),
+      { key: (colour ? `by:${colour.code}` : 'by:~colour') as Layout, label: 'By colour' },
+      ...groupable.filter((g) => g !== shape && g !== colour).map((g) => ({ key: `by:${g.code}` as Layout, label: label(g) })),
+      { key: 'flip' as Layout, label: 'One at a time' },
+    ];
+  }, [groupable, products, lang]);
   const rowGroup = view.startsWith('by:') ? groupable.find((g) => `by:${g.code}` === view) : undefined;
   const open = useCallback((f: FrameFamily, member?: Parameters<typeof productKey>[0]) => router.push(`/products/${productKey(member ?? f.lead)}`), [router]);
 
@@ -160,23 +174,7 @@ export default function FramesScreen() {
         <FilterChips<Layout>
           value={view}
           onChange={setView}
-          options={[
-            { key: 'grid', label: 'Grid' },
-            ...groupable.map((g) => ({ key: `by:${g.code}` as const, label: `By ${(g.label?.[lang] ?? g.label?.en ?? g.code).toLowerCase()}` })),
-            // No colour group in the store's filters: group by the colours in the frame names.
-            ...(groupable.some((g) => /colou?r/i.test(g.code)) ? [] : [{ key: 'by:~colour' as const, label: 'By colour' }]),
-            { key: 'flip', label: 'One at a time' },
-          ]}
-        />
-        <FilterChips<Sort>
-          value={sort}
-          onChange={setSort}
-          options={[
-            ...(inVisit ? [{ key: 'best-match' as const, label: 'Best match' }] : []),
-            { key: 'newest', label: 'Newest' },
-            { key: 'price-asc', label: 'Price: low to high' },
-            { key: 'price-desc', label: 'Price: high to low' },
-          ]}
+          options={layouts}
         />
       </View>
 
@@ -189,7 +187,7 @@ export default function FramesScreen() {
       {isLoading && !data ? <LoadingState /> : error && !data ? <ErrorState error={error} onRetry={refetch} /> : families.length === 0 ? (
         <EmptyState message={debounced || activeFilters || kind !== 'all' ? 'No frames match. Try fewer filters.' : 'No frames in the catalogue yet.'} actionLabel={debounced || activeFilters || kind !== 'all' ? 'Clear search and filters' : undefined} onAction={debounced || activeFilters || kind !== 'all' ? clear : undefined} />
       ) : view.startsWith('by:') ? (
-        <FrameRows families={families} group={rowGroup} filterData={filterData} subtitle={familyLine} onOpen={open} />
+        <FrameRows families={families} group={rowGroup} meta={view === 'by:~shape' ? 'frame_shape' : undefined} filterData={filterData} subtitle={familyLine} onOpen={open} />
       ) : view === 'flip' ? (
         <FrameFlip families={families} subtitle={familyLine} onOpen={open} />
       ) : (

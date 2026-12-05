@@ -10,20 +10,23 @@ import { Image } from 'expo-image';
 import { ArrowUpRight } from 'lucide-react-native';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { ProductCard, formatPrice } from '@/src/ui/ProductCard';
-import { GlassPane } from '@/src/ui/glass';
+import { GlassPane, frame } from '@/src/ui/glass';
+import { FramePhoto } from '@/src/ui/FramePhoto';
 import { kitColors } from '@/src/ui/kit';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { useLangStore } from '@/src/i18n';
 import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
-import { rowsByColour, rowsByGroup } from './frameRows';
+import { rowsByColour, rowsByGroup, rowsByMeta } from './frameRows';
 import type { FrameFamily } from './families';
 import type { Product } from '@/src/api/products.types';
 
-export function FrameRows({ families, group, filterData, subtitle, onOpen }: {
-  families: FrameFamily[]; group?: FilterGroup; filterData?: FiltersResponse; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily, member?: Product) => void;
+export function FrameRows({ families, group, meta, filterData, subtitle, onOpen }: {
+  families: FrameFamily[]; group?: FilterGroup;
+  /** No filter group for it: rows from this product metafield instead (e.g. `frame_shape`). */
+  meta?: string; filterData?: FiltersResponse; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily, member?: Product) => void;
 }) {
   const lang = useLangStore((st) => st.uiLang);
-  const rows = useMemo(() => (group && filterData ? rowsByGroup(families, group, filterData.products, lang) : rowsByColour(families)), [families, group, filterData, lang]);
+  const rows = useMemo(() => (group && filterData ? rowsByGroup(families, group, filterData.products, lang) : meta ? rowsByMeta(families, meta) : rowsByColour(families)), [families, group, meta, filterData, lang]);
   return (
     <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 20, paddingBottom: 160, gap: 36 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag">
       {rows.map((row) => (
@@ -88,8 +91,8 @@ export function FrameFlip({ families, subtitle, onOpen }: { families: FrameFamil
                   <Text className="text-body-md text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{String(i + 1).padStart(2, '0')} / {String(families.length).padStart(2, '0')}</Text>
                   {price ? <Text className="text-body-lg text-text-primary">{price}</Text> : null}
                 </View>
-                <View className="self-center rounded-[28px] overflow-hidden bg-bg-surface" style={{ width: photo, height: photo }}>
-                  {image ? <Image source={{ uri: sizedImage(image.url, 1200) }} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors /> : null}
+                <View className="self-center rounded-[28px] overflow-hidden" style={{ width: photo, height: photo, backgroundColor: frame.photo }}>
+                  {image ? <FramePhoto url={image.url} width={1200} /> : null}
                 </View>
                 <View className="flex-row items-end justify-between gap-[16px]">
                   <View className="flex-1 gap-[6px]">

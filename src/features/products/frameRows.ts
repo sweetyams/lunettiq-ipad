@@ -3,6 +3,7 @@ import { productKey } from '@/src/api/products.types';
 import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
 import { parseFrameTitle, type FrameFamily } from './families';
 import type { Product } from '@/src/api/products.types';
+import { humanise, metaValue } from './specs';
 
 export interface FrameRow {
   key: string; label: string; swatch: string | null; families: FrameFamily[];
@@ -46,3 +47,21 @@ export function rowsByColour(families: FrameFamily[]): FrameRow[] {
     });
 }
 
+
+/**
+ * Families under each value of one product metafield (e.g. `frame_shape`), most common first.
+ * For stores whose filters carry no such group. Frames without the value are left out. Pure, tested.
+ */
+export function rowsByMeta(families: FrameFamily[], key: string): FrameRow[] {
+  const map = new Map<string, FrameFamily[]>();
+  for (const f of families) for (const m of f.members) {
+    const k = metaValue(m.metafields as Record<string, unknown> | undefined, key).trim().toLowerCase();
+    if (!k) continue;
+    const list = map.get(k) ?? [];
+    if (!list.includes(f)) list.push(f);
+    map.set(k, list);
+  }
+  return [...map.entries()]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .map(([k, list]) => ({ key: k, label: humanise(k), swatch: null, families: list }));
+}

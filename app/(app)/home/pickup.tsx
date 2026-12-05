@@ -11,7 +11,8 @@ import { OrderDetailSheet } from '@/src/features/orders/OrderDetailSheet';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { kitColors } from '@/src/ui/kit';
-import { GlassPane, PressCard, Rise } from '@/src/ui/glass';
+import { GlassPane, PressCard, Rise, glass } from '@/src/ui/glass';
+import { FramePhoto } from '@/src/ui/FramePhoto';
 import { useKeyboard } from '@/src/ui/layout';
 import { useT } from '@/src/i18n';
 
@@ -80,8 +81,8 @@ export default function PickupScreen() {
               <Rise key={o.id} order={Math.min(i + 2, 8)} style={{ width: cardW }}>
                 <PressCard onPress={() => setOpen(o)} accessibilityLabel={`${o.clientName}, ${o.description}`}>
                   <GlassPane radius={32} frost className="p-[16px] gap-[16px]">
-                    <View className="rounded-[20px] overflow-hidden bg-bg-surface items-center justify-center" style={{ width: cardW - 32, height: Math.round((cardW - 32) * 0.72) }}>
-                      {image ? <Image source={{ uri: sizedImage(image.url, 800) }} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+                    <View className="rounded-[20px] overflow-hidden items-center justify-center" style={{ width: cardW - 32, height: Math.round((cardW - 32) * 0.72), backgroundColor: glass.row }}>
+                      {image ? <FramePhoto url={image.url} width={800} />
                         : <Glasses size={40} color={kitColors.iconMuted} strokeWidth={1.2} />}
                     </View>
                     <View className="px-[8px] pb-[8px] gap-[4px]">

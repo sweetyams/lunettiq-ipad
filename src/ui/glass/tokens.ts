@@ -78,6 +78,8 @@ export const frame = {
   radius: 36,
   /** The page card. */
   card: '#FFFFFF',
+  /** Behind a frame photo: the studio backdrop's own light grey. */
+  photo: '#F0F0EF',
 } as const;
 
 export const motion = {

@@ -63,6 +63,7 @@ The same filtered catalogue, laid out three ways (chips beside the type filter):
 - Pickup: frame photo cards (order SKU matched to the catalogue), search by name, frame or lens.
 - Ground: wider colour pools with film grain; cards are frosted glass with a lit rim.
 - Sheets are nearly solid on a dark veil, no rules; choice rows are filled, not outlined. Toasts are solid pills at the foot, above the tab bar or keyboard.
+- Frames: no price sorts (every frame is one price). Shape and colour rows lead the views; shape comes from the store's filters or the `frame_shape` metafield, colour from the filters or the frame names. Photos are shown whole, never cropped (wide close-ups were cut at both temples).
 - Transitions: every stack and the tabs cross-fade (240 ms). Pages are see-through, so a slide showed two at once. Content rises in 420 ms.
 - Frames: the three layouts above.
 

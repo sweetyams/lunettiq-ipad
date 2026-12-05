@@ -38,7 +38,6 @@ import { joinFrames } from '@/src/features/messages/templates';
 import { useLangStore } from '@/src/i18n';
 import { VisitStepRail, StepFooter, WelcomeStep, FileStep, LifestyleStep, QuoteStep, CloseStep, useStepFacts } from '@/src/features/visit/VisitSteps';
 
-type SortOption = 'best-match' | 'price-asc' | 'price-desc';
 
 function HeaderIcon({ icon: Icon, label, onPress }: { icon: typeof Camera; label: string; onPress: () => void }) {
   return (
@@ -73,7 +72,6 @@ export default function SessionWorkspaceScreen() {
   const facts = useStepFacts(id, client);
 
   const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<SortOption>('best-match');
   // The whole catalogue (Frames loads the same, so it's one cached request); search runs on the
   // device because Foundry's products endpoint ignores `q`. It used to show only the first 50 frames.
   const queryParams: ProductListParams = { limit: 300, offset: 0 };
@@ -98,12 +96,10 @@ export default function SessionWorkspaceScreen() {
     // Style finder answers: matches first (store rules, then keywords), the rest after.
     ? (() => { const ranked = rankProducts(products, style).map((r) => r.product); const set = new Set(ranked); return [...ranked, ...products.filter((p) => !set.has(p))]; })()
     : [...products].sort((a, b) => {
-    if (sortBy === 'price-asc') return parseFloat(a.priceMin ?? '0') - parseFloat(b.priceMin ?? '0');
-    if (sortBy === 'price-desc') return parseFloat(b.priceMax ?? '0') - parseFloat(a.priceMax ?? '0');
     // While searching, keep the search's ranking; otherwise suggested frames first.
     if (search.trim()) return 0;
     return Number(suggested.has(productKey(b))) - Number(suggested.has(productKey(a)));
-  }), [products, sortBy, suggested, style, styleActive, search]);
+  }), [products, suggested, style, styleActive, search]);
 
   const addToTray = useCallback((key: string) => {
     const product = allProducts.find((p) => productKey(p) === key || p.id === key);
@@ -211,17 +207,6 @@ export default function SessionWorkspaceScreen() {
               />
             </View>
             <View className="flex-row items-center gap-[12px] mt-[12px]">
-              <View className="flex-shrink">
-                <FilterChips<SortOption>
-                  value={sortBy}
-                  onChange={setSortBy}
-                  options={[
-                    { key: 'best-match', label: 'Best match' },
-                    { key: 'price-asc', label: 'Price: low to high' },
-                    { key: 'price-desc', label: 'Price: high to low' },
-                  ]}
-                />
-              </View>
               <View className="flex-1" />
               {fitRange ? <Badge tone="info">{`Fits ${fitRange}`}</Badge> : null}
               <Button label={styleActive ? (fr ? 'Style ✓' : 'Style ✓') : (fr ? 'Trouver leur style' : 'Find their style')} icon={Sparkles} size="sm" variant={styleActive ? 'primary' : 'secondary'} onPress={() => setPanel('style')} />
@@ -285,7 +270,7 @@ export default function SessionWorkspaceScreen() {
                     <View key={frame.id} className={`px-[16px] py-[12px] gap-[10px] ${i > 0 ? 'border-t border-border' : ''}`}>
                       <View className="flex-row items-center gap-[12px]">
                         <View className="w-[56px] h-[40px] rounded-sm border border-border overflow-hidden items-center justify-center">
-                          {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 256) }} contentFit="cover" style={{ width: '100%', height: '100%' }} /> : null}
+                          {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 256) }} contentFit="contain" style={{ width: '100%', height: '100%' }} /> : null}
                         </View>
                         <Text className="flex-1 text-body-md font-medium text-text-primary" numberOfLines={2}>{frame.productName}</Text>
                         {isLoved ? <Button label="Order" size="sm" onPress={() => startOrder(frame)} /> : null}

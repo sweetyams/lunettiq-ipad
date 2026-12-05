@@ -87,7 +87,7 @@ function ColourCard({ sibling, isCurrent, onPress }: ColourCardProps) {
         <View className={`rounded-lg overflow-hidden bg-bg-page ${isCurrent ? 'border-2 border-accent' : `border ${pressed ? 'border-text-tertiary' : 'border-border'}`}`} style={isCurrent ? undefined : { margin: 1 }}>
           <View className="bg-bg-subtle items-center justify-center" style={{ aspectRatio: 1 }}>
             {sibling.image ? (
-              <Image source={{ uri: sizedImage(sibling.image, 384) }} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityIgnoresInvertColors />
+              <Image source={{ uri: sizedImage(sibling.image, 384) }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityIgnoresInvertColors />
             ) : (
               <FrameSwatch sibling={sibling} size={36} />
             )}
