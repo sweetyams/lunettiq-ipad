@@ -117,6 +117,9 @@ export default function FramesScreen() {
 
   const total = data?.meta?.total ?? products.length;
   const activeFilters = stock.length + Object.values(facets).reduce((n, v) => n + v.length, 0);
+  const flip = view === 'flip';
+  // What is narrowing the list while the search and type chips are out of sight.
+  const narrowed = activeFilters + (kind !== 'all' ? 1 : 0) + (debounced ? 1 : 0);
   const clear = useCallback(() => { setQuery(''); setStock([]); setFacets({}); setKind('all'); }, []);
 
   const toggleFacet = useCallback((group: string, value: string) => {
@@ -144,6 +147,8 @@ export default function FramesScreen() {
       </View>
     );
   }, [scores, numColumns, router, inVisit]);
+
+  const viewChips = <FilterChips<Layout> value={view} onChange={setView} options={layouts} />;
 
   return (
     <View className="flex-1 bg-bg-page">
@@ -184,7 +189,8 @@ export default function FramesScreen() {
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 24, right: 24 }}>
           <GlassPane radius={32} frost className="p-[12px] gap-[12px]">
             <View onLayout={(e) => setBarH(Math.ceil(e.nativeEvent.layout.height) + 24)} className="gap-[12px]">
-            <View className="flex-row items-center gap-[12px]">
+            {/* One at a time: the photo is the point, so the bar shrinks to its row of views. */}
+            {flip ? null : <View className="flex-row items-center gap-[12px]">
               <View className="flex-1 flex-row items-center gap-[10px] bg-bg-elevated rounded-full px-[18px] min-h-[48px]">
                 <Search size={18} color={kitColors.iconMuted} />
                 <TextInput
@@ -199,18 +205,15 @@ export default function FramesScreen() {
                 />
               </View>
               <Button label={activeFilters ? `Filters · ${activeFilters}` : 'Filters'} icon={SlidersHorizontal} variant={activeFilters ? 'primary' : 'secondary'} onPress={() => setShowFilters(true)} />
-            </View>
-            <View className="flex-row items-center gap-[16px] flex-wrap">
-              <FilterChips<Kind>
+            </View>}
+            <View className={`flex-row items-center ${flip ? 'gap-[12px]' : 'gap-[16px] flex-wrap'}`}>
+              {flip ? null : <FilterChips<Kind>
                 value={kind}
                 onChange={setKind}
                 options={[{ key: 'all', label: 'All' }, { key: 'optical', label: 'Optical' }, { key: 'sun', label: 'Sun' }]}
-              />
-              <FilterChips<Layout>
-                value={view}
-                onChange={setView}
-                options={layouts}
-              />
+              />}
+              {flip ? <View className="flex-1">{viewChips}</View> : viewChips}
+              {flip ? <Button size="sm" label={narrowed ? `Filters · ${narrowed}` : 'Filters'} icon={SlidersHorizontal} variant={narrowed ? 'primary' : 'ghost'} onPress={() => setShowFilters(true)} /> : null}
             </View>
 
             {promotionApplies(promo, undefined) && promo?.messages?.banner?.en ? (

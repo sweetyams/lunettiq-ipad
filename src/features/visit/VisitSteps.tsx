@@ -15,7 +15,7 @@ import { ContactEditSheet } from '@/src/features/client-profile/ContactEditSheet
 import { FitProfileEditSheet } from '@/src/features/client-profile/FitProfileEditSheet';
 import { LifestyleQuestionnaireSheet, useLifestyleQuiz } from '@/src/features/client-profile/LifestyleQuestionnaireSheet';
 import { answerLabel } from '@/src/features/quiz';
-import { GlassPane, PressCard, glass } from '@/src/ui/glass';
+import { GlassPane, PressCard, glass, pageEdge } from '@/src/ui/glass';
 import { Badge, Button, ChoiceChips, ListRow, Section, TextField, VerdictPicker, formatDate, formatDollars, formatPhone, kitColors } from '@/src/ui/kit';
 import { useT, type TKey } from '@/src/i18n';
 import type { Client, ClientProfile } from '@/src/api/clients.types';
@@ -52,15 +52,17 @@ export function useStepFacts(clientId: string, client: Client | undefined): Step
 export function VisitStepRail({ facts }: { facts: StepFacts }) {
   const tr = useT();
   const { step, setStep } = useSessionStore();
+  // The step numbers sit on the page's left edge, in line with the avatar above and the title below.
+  const edge = pageEdge(useWindowDimensions().width);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-grow-0 border-b border-border"
-      contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 10, gap: 6 }}>
+      contentContainerStyle={{ paddingHorizontal: edge - 9, paddingVertical: 10, gap: 6 }}>
       {VISIT_STEPS.map((s, i) => {
         const active = s === step;
         const done = stepDone(s, facts);
         return (
           <Pressable key={s} onPress={() => setStep(s)} accessibilityRole="tab" accessibilityState={{ selected: active }}
-            className={`flex-row items-center gap-[8px] rounded-full px-[14px] min-h-[40px] ${active ? 'bg-bg-inverse' : ''}`}>
+            className={`flex-row items-center gap-[8px] rounded-full pl-[9px] pr-[16px] min-h-[40px] ${active ? 'bg-bg-inverse' : ''}`}>
             <View className={`w-[22px] h-[22px] rounded-full items-center justify-center border ${active ? 'border-text-inverse' : done ? 'bg-success border-success' : 'border-border-strong'}`}>
               {done && !active ? <Check size={13} color={kitColors.inverse} strokeWidth={3} />
                 : <Text className={`text-body-sm font-medium ${active ? 'text-text-inverse' : 'text-text-tertiary'}`}>{i + 1}</Text>}
@@ -90,7 +92,7 @@ export function StepFooter({ onEnd }: { onEnd: () => void }) {
   const BAR_H = width < 900 ? 68 : 76;
   const paddingBottom = width >= 1000 ? barBottom + (BAR_H - 44) / 2 : barBottom + BAR_H + 10;
   return (
-    <View className="flex-row items-center gap-[8px] pt-[12px]" style={{ paddingBottom, paddingHorizontal: width < 900 ? 20 : 32 }}>
+    <View className="flex-row items-center gap-[8px] pt-[12px]" style={{ paddingBottom, paddingHorizontal: pageEdge(width) }}>
       {prev ? <Button label={tr('visit.back')} variant="ghost" onPress={() => setStep(prev)} /> : null}
       <View className="flex-1" />
       {next ? <Button label={tr('visit.next', { step: tr(`visit.steps.${next}` as TKey) })} variant="primary" onPress={() => setStep(next)} />

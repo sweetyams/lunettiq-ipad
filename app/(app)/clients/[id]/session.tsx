@@ -1,5 +1,5 @@
 import { View, Text, Pressable, TextInput, ScrollView, FlatList } from 'react-native';
-import { frame as frameTokens } from '@/src/ui/glass';
+import { frame as frameTokens, pageEdge } from '@/src/ui/glass';
 import { useVisitElapsed } from '@/src/features/session/elapsed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -170,7 +170,7 @@ export default function SessionWorkspaceScreen() {
   return (
     <View className="flex-1 bg-bg-page">
       {/* Header */}
-      <View className="flex-row flex-wrap items-center gap-x-[12px] gap-y-[8px] px-[32px] py-[16px] border-b border-border">
+      <View className="flex-row flex-wrap items-center gap-x-[12px] gap-y-[8px] py-[16px] border-b border-border" style={{ paddingHorizontal: pageEdge(layout.width) }}>
         <Pressable onPress={() => router.push(`/clients/${id}`)} accessibilityRole="button" accessibilityLabel={`Open ${name}'s profile`} className="flex-row items-center gap-[12px] flex-shrink">
           <Avatar firstName={client.firstName ?? ''} lastName={client.lastName ?? ''} size="md" />
           <View className="flex-shrink">
@@ -200,7 +200,7 @@ export default function SessionWorkspaceScreen() {
 
       <VisitStepRail facts={facts} />
       {isDraftClient(client) ? (
-        <View className="flex-row items-center gap-[12px] px-[32px] py-[10px] border-b border-border bg-bg-subtle">
+        <View className="flex-row items-center gap-[12px] py-[10px] border-b border-border bg-bg-subtle" style={{ paddingHorizontal: pageEdge(layout.width) }}>
           <Text className="flex-1 text-body-md text-text-secondary">{fr ? 'Visite sans nom : tout ce qu’ils essaient est gardé. Prenez leurs coordonnées quand ils sont prêts.' : 'Guest visit: everything they try is kept. Take their details when they’re ready.'}</Text>
           <Button label={fr ? 'Leur envoyer leur sélection' : 'Send them their choices'} size="sm" variant="primary" onPress={() => setPanel('contact')} />
         </View>

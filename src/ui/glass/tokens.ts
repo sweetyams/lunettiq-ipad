@@ -87,6 +87,9 @@ export const glass = {
   tileShadow: { shadowColor: '#000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 } },
 } as const;
 
+/** The one left and right edge of a full-width screen: header, rails and page content all start here. */
+export const pageEdge = (width: number): number => (width < 900 ? 20 : 32);
+
 export const frame = {
   /** Gap between the screen edge and the white page card. */
   gap: 12,
@@ -95,6 +98,10 @@ export const frame = {
   card: '#FFFFFF',
   /** Behind a frame photo: the studio backdrop's own light grey. */
   photo: '#F0F0EF',
+  /** On a frame photo (always light): the page dots and the small counter. */
+  dotOn: 'rgba(10,14,30,0.72)',
+  dotOff: 'rgba(10,14,30,0.22)',
+  onPhoto: 'rgba(10,14,30,0.55)',
 } as const;
 
 export const motion = {

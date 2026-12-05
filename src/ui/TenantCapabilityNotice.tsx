@@ -1,6 +1,6 @@
-import { View, Text, Pressable } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 import { AlertTriangle } from 'lucide-react-native';
+import { NoticeBar } from './NoticeBar';
 import { useTenantStore } from '@/src/features/tenant/useTenantStore';
 import { useOperatorStore } from '@/src/features/auth/useOperatorStore';
 
@@ -42,40 +42,15 @@ export function TenantCapabilityNotice() {
   };
 
   return (
-    <View className="bg-warning-soft border-b border-border px-lg py-md">
-      <View className="flex-row items-start gap-sm">
-        <AlertTriangle size={18} color="#B54708" />
-        <View className="flex-1">
-          <Text className="text-body-sm text-text-primary font-medium">
-            {name ?? 'This store'} isn't set up for the iPad app
-          </Text>
-          <Text className="text-caption-md text-text-muted mt-xs">
-            {canChangeStore
-              ? 'Some features are unavailable here. Switch to another store or sign out.'
-              : 'Some features are unavailable here. Contact your manager, or sign out.'}
-          </Text>
-          <View className="flex-row gap-md mt-sm">
-            {canChangeStore && (
-              <Pressable
-                onPress={handleChangeStore}
-                accessibilityRole="button"
-                accessibilityLabel="Change store"
-                className="min-h-[44px] justify-center"
-              >
-                <Text className="text-body-sm text-brand font-medium">Change store</Text>
-              </Pressable>
-            )}
-            <Pressable
-              onPress={handleSignOut}
-              accessibilityRole="button"
-              accessibilityLabel="Sign out"
-              className="min-h-[44px] justify-center"
-            >
-              <Text className="text-body-sm text-text-secondary font-medium">Sign out</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    </View>
+    <NoticeBar
+      icon={AlertTriangle}
+      tone="warning"
+      title={`${name ?? 'This store'} isn't set up for the iPad app`}
+      detail={canChangeStore ? 'Some features are unavailable here.' : 'Some features are unavailable. Ask your manager.'}
+      actions={[
+        ...(canChangeStore ? [{ label: 'Change store', onPress: handleChangeStore }] : []),
+        { label: 'Sign out', onPress: handleSignOut },
+      ]}
+    />
   );
 }

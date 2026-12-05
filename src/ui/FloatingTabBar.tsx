@@ -59,6 +59,12 @@ interface FloatingTabBarProps {
   hidden?: string[];
 }
 
+/**
+ * The bar's round buttons (lock, new client). The size sits on a plain View: a style function
+ * on the Pressable itself was dropped, so the button shrank to its icon and hugged the pill's edge.
+ */
+const roundButton = { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' } as const;
+
 export function FloatingTabBar({ state, descriptors, navigation, badges, hidden }: FloatingTabBarProps) {
   const { lock } = useAuthContext();
   const { colors } = useDesignTokens();
@@ -272,32 +278,24 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
             accessibilityRole="button"
             accessibilityLabel={translate(uiLang, 'tabs.newClient')}
             hitSlop={4}
-            style={({ pressed }) => ({
-              width: 52,
-              height: 52,
-              borderRadius: 26,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: pressed ? glass.tile : 'transparent',
-            })}
           >
-            <UserPlus size={24} color={kitColors.text} strokeWidth={1.6} />
+            {({ pressed }) => (
+              <View style={[roundButton, pressed ? { backgroundColor: glass.tile } : null]}>
+                <UserPlus size={24} color={kitColors.text} strokeWidth={1.6} />
+              </View>
+            )}
           </Pressable> : null}
           <Pressable
             onPress={lock}
             accessibilityRole="button"
             accessibilityLabel="Lock the iPad and switch user"
             hitSlop={4}
-            style={({ pressed }) => ({
-              width: 52,
-              height: 52,
-              borderRadius: 26,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: pressed ? glass.tile : 'transparent',
-            })}
           >
-            <Lock size={22} color={kitColors.icon} strokeWidth={1.6} />
+            {({ pressed }) => (
+              <View style={[roundButton, pressed ? { backgroundColor: glass.tile } : null]}>
+                <Lock size={22} color={kitColors.icon} strokeWidth={1.6} />
+              </View>
+            )}
           </Pressable>
         </View>
         </GlassPane>

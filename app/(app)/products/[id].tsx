@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { ScrollView, View, Text, Pressable, useWindowDimensions } from 'react-native';
+import { pageEdge } from '@/src/ui/glass';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Camera, Check, ChevronLeft, Glasses, Heart, Plus } from 'lucide-react-native';
@@ -149,9 +150,11 @@ export default function ProductDetailScreen() {
     }
   };
 
+  // A narrow iPad (mini, 11-inch upright) cannot fit four full labels beside Back: the last one ran off the screen.
+  const tight = width < 900;
   return (
     <View className="flex-1 bg-bg-page">
-      <View className="flex-row items-center gap-[12px] px-[32px] py-[12px] border-b border-border">
+      <View className="flex-row items-center gap-[12px] py-[12px] border-b border-border" style={{ paddingHorizontal: pageEdge(width) }}>
         {/* "Frames" goes to the list (it's underneath in the stack), not to whatever screen opened this one. */}
         <Pressable onPress={() => router.navigate('/products')} className="flex-row items-center gap-[4px] min-h-[44px] -ml-[6px]" accessibilityRole="button" accessibilityLabel="Back to Frames">
           <ChevronLeft size={20} color={kitColors.textTertiary} />
@@ -161,10 +164,10 @@ export default function ProductDetailScreen() {
         {inVisit ? (
           <>
             {staff ? (
-              <Button label={saved ? 'Saved' : 'Save to wishlist'} icon={Heart} variant="ghost" onPress={save} disabled={saved || !variant} loading={addToWishlist.isPending} />
+              <Button label={saved ? 'Saved' : tight ? 'Save' : 'Save to wishlist'} icon={Heart} variant="ghost" onPress={save} disabled={saved || !variant} loading={addToWishlist.isPending} />
             ) : null}
             <Button label="Photo" icon={Camera} onPress={takePhoto} />
-            <Button label="Choose lenses" icon={Glasses} onPress={() => setOrdering({})} />
+            <Button label={tight ? 'Lenses' : 'Choose lenses'} accessibilityLabel="Choose lenses" icon={Glasses} onPress={() => setOrdering({})} />
             <Button label={inTray ? 'In the tray' : 'Add to tray'} icon={Plus} variant="primary" onPress={addToTray} disabled={inTray} />
           </>
         ) : (
@@ -215,7 +218,6 @@ export default function ProductDetailScreen() {
               {productBadge ? <Badge>{productBadge}</Badge> : null}
               {fewLeft ? <Badge tone="warning">{`Only ${fewLeft} left`}</Badge> : null}
             </View>
-            {product.vendor ? <Text className="text-body-md text-text-tertiary">{product.vendor}</Text> : null}
           </View>
 
           {fit && fit.score >= 3 ? (
@@ -251,8 +253,8 @@ export default function ProductDetailScreen() {
             </View>
           ) : null}
 
-          {dims.length ? <Section title="Size"><KeyValue mono rows={dims} /></Section> : null}
-          {specs.length ? <Section title="Specs"><KeyValue rows={specs} /></Section> : null}
+          {dims.length ? <Section title="Size"><KeyValue mono dense rows={dims} /></Section> : null}
+          {specs.length ? <Section title="Specs"><KeyValue dense rows={specs} /></Section> : null}
           {onPromo && promo?.messages?.banner?.en ? (
             <Section title={promo.title?.en ?? 'Promotion'}><Text className="text-body-md text-text-primary">{promo.messages.banner.en}</Text></Section>
           ) : null}

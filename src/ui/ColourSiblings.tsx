@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { sizedImage } from '@/src/ui/imageUrl';
+import { FilterChips } from '@/src/ui/kit/FilterChips';
 import { useProductFamily } from '@/src/api/useProductFamily';
 import type { ProductSibling } from '@/src/api/families.types';
 
@@ -11,37 +12,6 @@ interface ColourSiblingsProps {
   currentHandle?: string;
   /** The frame's own type, used until the family loads. */
   type?: 'optical' | 'sun' | null;
-}
-
-// --- Type Toggle Button ---
-
-interface TypeButtonProps {
-  label: string;
-  active: boolean;
-  onPress?: () => void;
-}
-
-function TypeButton({ label, active, onPress }: TypeButtonProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={active}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={`${label}${active ? ', selected' : ''}`}
-      className={`min-h-[44px] px-lg py-sm items-center justify-center ${
-        active ? 'bg-accent' : 'bg-bg-page'
-      }`}
-    >
-      <Text
-        className={`text-body-md font-medium ${
-          active ? 'text-accent-text' : 'text-text-secondary'
-        }`}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
 }
 
 // --- Swatch ---
@@ -164,18 +134,11 @@ export function ColourSiblings({ productId, currentHandle, type }: ColourSibling
       {/* Optical / Sun toggle */}
       {hasBothTypes && (
         <View className="flex-row">
-          <View className="flex-row rounded-full overflow-hidden border border-border">
-            <TypeButton
-              label="Optical"
-              active={activeType === 'optical'}
-              onPress={() => handleTypeSwitch('optical')}
-            />
-            <TypeButton
-              label="Sun"
-              active={activeType === 'sun'}
-              onPress={() => handleTypeSwitch('sun')}
-            />
-          </View>
+          <FilterChips<Kind>
+            value={activeType}
+            onChange={handleTypeSwitch}
+            options={[{ key: 'optical', label: 'Optical' }, { key: 'sun', label: 'Sun' }]}
+          />
         </View>
       )}
 

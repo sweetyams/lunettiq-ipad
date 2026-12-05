@@ -5,17 +5,19 @@ import type { ReactNode } from 'react';
  * KeyValue — inspector-style label/value rows separated by space (Gallery: no rules) (Found UI
  * inspector fields). Missing values read as a quiet "Not set", never italics.
  */
-export function KeyValue({ rows, mono }: {
+export function KeyValue({ rows, mono, dense }: {
   rows: Array<{ label: string; value: ReactNode | null | undefined }>;
   /** Tabular figures for numbers and dates. */
   mono?: boolean;
+  /** Read-only facts (sizes, specs): rows sit closer, since nothing here is tapped. */
+  dense?: boolean;
 }) {
   return (
     <View>
       {rows.map((r, i) => {
         const empty = r.value == null || r.value === '';
         return (
-          <View key={r.label} className={`flex-row items-center justify-between gap-[16px] min-h-[44px] py-[8px]`}>
+          <View key={r.label} className={`flex-row items-center justify-between gap-[16px] ${dense ? 'min-h-[32px] py-[4px]' : 'min-h-[44px] py-[8px]'}`}>
             <Text className="text-body-sm text-text-tertiary">{r.label}</Text>
             {typeof r.value === 'string' || typeof r.value === 'number' || empty ? (
               <Text
