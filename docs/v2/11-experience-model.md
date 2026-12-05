@@ -73,7 +73,7 @@ The same filtered catalogue, laid out three ways (chips beside the type filter):
 | Piece | Needs |
 |---|---|
 | The deck (visit screen as cards, missing-card outlines, recap) | Design pass on the visit screen; no new API |
-| Frames first, person later | Frames opens without a visit; adding a loved frame to a person at the end is not built |
+| Frames first, person later | Built: with no visit open, Frames and each frame page carry a guest tray (frames, Love / Maybe / No, name, phone, email, notes; kept on the iPad). It looks for matching clients as details are typed; "This is them" links the tray to that client, "Save as new client" creates one, and either way the tray becomes that client's visit at the Frames step. Not built: adding from the grid or the one-at-a-time card without opening the frame |
 | Search by more | Client search is whatever Foundry's `/api/clients?q=` matches; pickup rows carry no phone or order number. Finding a person by a frame they own, and scanning a QR from an email, need Foundry work |
 | Pickup hand-over | The card opens the existing order sheet; a hand-over flow (confirm → adjust → receipt) is not built |
 | NFC frame tags | A native NFC module in the dev build, tags written with a frame id, and a decision on tag format |

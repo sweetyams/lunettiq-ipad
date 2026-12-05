@@ -171,6 +171,15 @@ export const en = {
     work: 'Where do they work?', screens: 'How long on screens a day?', outdoors: 'How much time outdoors?', driving: 'How much do they drive?',
     glare: 'Does bright light bother them?', sports: 'Any sports?', hobbies: 'What do they love doing?', concern: 'What matters most in their glasses?', pairs: 'How many pairs do they wear today?',
   },
+  tray: {
+    button: 'Tray', buttonCount: 'Tray · {count}', title: 'Tray', subtitle: 'No client yet. Nothing is saved until you choose who this is.',
+    frames: '{count} in the tray', empty: 'No frames yet. Open a frame and add it to the tray.', remove: 'Remove {name}',
+    who: 'Who is this for?', whoHint: 'Fill in what you learn as you go. It stays on this iPad until you save.',
+    notes: 'Notes', notesHint: 'What they’re after, budget, who it’s for',
+    onFile: 'Already a client?', noneOnFile: 'No one on file matches “{q}”.', link: 'This is them',
+    saveNew: 'Save as new client', keep: 'Keep browsing', clear: 'Empty the tray', needName: 'A first and last name to save as a new client.',
+    add: 'Add to tray', inTray: 'In the tray', added: 'Added to the tray', addedBody: '{name} · no client yet',
+  },
   find: {
     eyebrow: 'Find someone',
     askLead: 'Who’s',

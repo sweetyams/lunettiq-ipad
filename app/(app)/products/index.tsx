@@ -19,6 +19,7 @@ import { searchProducts } from '@/src/features/products/search';
 import { metaValue } from '@/src/features/products/specs';
 import { FrameRows, FrameFlip } from '@/src/features/products/FrameViews';
 import { useLangStore } from '@/src/i18n';
+import { GuestTrayButton } from '@/src/features/tray/GuestTray';
 
 
 type Kind = 'all' | EyewearType;
@@ -147,7 +148,7 @@ export default function FramesScreen() {
         title={inVisit ? `Frames for ${activeClientName?.split(' ')[0] ?? 'the client'}` : 'Frames'}
         subtitle={`${families.length} ${families.length === 1 ? 'frame' : 'frames'} · ${products.length} ${products.length === 1 ? 'colourway' : 'colourways'}${inVisit && !debounced ? ' · best matches first' : ''}`}
         meta={inVisit ? <Badge tone="success" dot>Visit open</Badge> : undefined}
-        actions={<Button label="Scan" icon={ScanLine} onPress={() => router.push('/products/scanner')} />}
+        actions={<>{inVisit ? null : <GuestTrayButton />}<Button label="Scan" icon={ScanLine} onPress={() => router.push('/products/scanner')} /></>}
       />
       <View className="flex-row items-center gap-[12px] px-[32px] pt-[16px]">
         <View className="flex-1 flex-row items-center gap-[10px] bg-bg-elevated rounded-full px-[18px] min-h-[48px]">

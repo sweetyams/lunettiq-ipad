@@ -4,7 +4,8 @@
  * this adds structure, not new data paths.
  */
 import { useState, type ReactNode } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { useClientEnrichment } from '@/src/api/useClients';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
@@ -81,8 +82,16 @@ export function StepFooter({ onEnd }: { onEnd: () => void }) {
   const { step, setStep } = useSessionStore();
   const prev = prevStep(step);
   const next = nextStep(step);
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The floating tab bar sits at the foot, centred, and the iPad's home bar under it. On a
+  // wide screen Back and Next flank the tab bar on its own row; on a narrow one there is
+  // no room beside it, so they sit just above it. Never under either.
+  const barBottom = Math.max(insets.bottom, 12) + 20;
+  const BAR_H = 76;
+  const paddingBottom = width >= 1000 ? barBottom + (BAR_H - 44) / 2 : barBottom + BAR_H + 10;
   return (
-    <View className="flex-row items-center gap-[8px] px-[24px] py-[12px] border-t border-border bg-bg-page">
+    <View className="flex-row items-center gap-[8px] px-[32px] pt-[12px]" style={{ paddingBottom }}>
       {prev ? <Button label={tr('visit.back')} variant="ghost" onPress={() => setStep(prev)} /> : null}
       <View className="flex-1" />
       {next ? <Button label={tr('visit.next', { step: tr(`visit.steps.${next}` as TKey) })} variant="primary" onPress={() => setStep(next)} />

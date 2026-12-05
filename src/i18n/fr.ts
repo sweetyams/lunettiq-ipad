@@ -169,6 +169,15 @@ export const fr: Dictionary = {
     work: 'Où travaillent-ils ?', screens: 'Combien de temps devant un écran par jour ?', outdoors: 'Combien de temps dehors ?', driving: 'Conduisent-ils beaucoup ?',
     glare: 'La lumière vive les dérange-t-elle ?', sports: 'Des sports ?', hobbies: 'Qu’aiment-ils faire ?', concern: 'Qu’est-ce qui compte le plus dans leurs lunettes ?', pairs: 'Combien de paires portent-ils aujourd’hui ?',
   },
+  tray: {
+    button: 'Plateau', buttonCount: 'Plateau · {count}', title: 'Plateau', subtitle: 'Pas encore de client. Rien n’est enregistré avant de choisir la personne.',
+    frames: '{count} dans le plateau', empty: 'Aucune monture. Ouvrez une monture et ajoutez-la au plateau.', remove: 'Retirer {name}',
+    who: 'Pour qui?', whoHint: 'Notez ce que vous apprenez au fil de la visite. Tout reste sur cet iPad jusqu’à l’enregistrement.',
+    notes: 'Notes', notesHint: 'Ce qu’ils cherchent, budget, pour qui',
+    onFile: 'Déjà client?', noneOnFile: 'Personne au dossier ne correspond à « {q} ».', link: 'C’est cette personne',
+    saveNew: 'Enregistrer comme nouveau client', keep: 'Continuer', clear: 'Vider le plateau', needName: 'Un prénom et un nom pour enregistrer un nouveau client.',
+    add: 'Ajouter au plateau', inTray: 'Dans le plateau', added: 'Ajouté au plateau', addedBody: '{name} · pas encore de client',
+  },
   find: {
     eyebrow: 'Trouver quelqu’un',
     askLead: 'Qui est',

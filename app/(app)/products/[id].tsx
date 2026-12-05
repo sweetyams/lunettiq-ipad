@@ -24,6 +24,9 @@ import { Badge, Button, ChoiceChips, KeyValue, Section, kitColors } from '@/src/
 import { ConfiguratorSheet } from '@/src/features/configurator/ConfiguratorSheet';
 import { OrderSummarySheet } from '@/src/features/configurator/OrderSummarySheet';
 import { toast } from '@/src/ui/useToastStore';
+import { useT } from '@/src/i18n';
+import { GuestTrayButton } from '@/src/features/tray/GuestTray';
+import { useGuestTrayStore } from '@/src/features/tray/useGuestTrayStore';
 import { sizedImage } from '@/src/ui/imageUrl';
 import type { CartResult, ConfiguratorPriceSummary } from '@/src/api/configurator.types';
 import { productKey, type ProductVariant } from '@/src/api/products.types';
@@ -46,6 +49,8 @@ export default function ProductDetailScreen() {
   const staff = usePrivacyStore((s) => s.mode) === 'staff';
   const { activeClientId, activeClientName, sessionId, mode, framesTried, addFrameTried } = useSessionStore();
   const inVisit = mode !== 'idle' && !!activeClientId;
+  const tr = useT();
+  const guestFrames = useGuestTrayStore((g) => g.frames);
 
   const { data: product, isLoading, error, refetch } = useProduct(id ?? '');
   const { data: suggestions } = useSuggestions(inVisit ? activeClientId : null, { limit: 50 });
@@ -89,6 +94,7 @@ export default function ProductDetailScreen() {
   const variant = (realOptions ? product.variants?.find((v) => v.shopifyId === variantId) : undefined) ?? pickFrameVariant(product.variants);
   const key = productKey(product);
   const inTray = framesTried.some((f) => f.productId === key);
+  const inGuestTray = guestFrames.some((f) => f.productId === key);
   const fit = inVisit ? suggestions?.find((s) => s.productId === key || s.productId === product.id) : undefined;
   const dims = frameSizes(product.metafields as Record<string, unknown> | undefined);
   const composition = metaText(product.metafields as Record<string, unknown> | undefined, 'composition')
@@ -114,6 +120,15 @@ export default function ProductDetailScreen() {
       imageUrl: images[0]?.url, verdict: undefined, notes: '', photoIds: [], triedAt: Date.now(),
     });
     toast.success('Added to the tray', `${title} · ${activeClientName ?? 'visit'}`);
+  };
+
+  // No visit open: the frame goes in the guest tray, to be given to a client later.
+  const addToGuestTray = () => {
+    const added = useGuestTrayStore.getState().add({
+      id: `${key}-${Date.now()}`, productId: key, productName: title, variantId: variant?.shopifyId,
+      imageUrl: images[0]?.url, verdict: undefined, notes: '', photoIds: [], triedAt: Date.now(),
+    });
+    if (added) toast.success(tr('tray.added'), tr('tray.addedBody', { name: title }));
   };
 
   const save = async () => {
@@ -146,7 +161,9 @@ export default function ProductDetailScreen() {
           </>
         ) : (
           <>
+            <GuestTrayButton />
             <Button label="Choose lenses" icon={Glasses} onPress={() => setOrdering({})} />
+            <Button label={inGuestTray ? tr('tray.inTray') : tr('tray.add')} icon={Plus} variant="primary" onPress={addToGuestTray} disabled={inGuestTray} />
           </>
         )}
       </View>
