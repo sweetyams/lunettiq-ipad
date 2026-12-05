@@ -6,7 +6,12 @@ import { Modal } from '@/src/ui/Modal';
 import { Button } from './Button';
 import { kitColors } from './colors';
 import { GlassPane, frame, glass } from '@/src/ui/glass';
+import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
+import { motion } from '@/src/ui/glass';
 import { useLayout, useKeyboard } from '../layout';
+
+/** Forms stay readable on a 13-inch screen: the card is full width, its content is not. */
+const COLUMN = 960;
 
 interface SheetAction {
   label: string;
@@ -16,15 +21,15 @@ interface SheetAction {
 }
 
 /**
- * Sheet — Found UI dialog: white panel on a dim overlay, title + quiet
- * subtitle + close, scrolling body, footer with actions on the right
- * (Cancel, then the one primary). Pass `primary` for the standard footer,
- * or `footer` for anything custom.
+ * Sheet — the one dialog of the app (owner, Dec 5): a glass card that comes down from the
+ * top of the screen, full width, over a dim veil. Title + quiet subtitle + close, scrolling
+ * body, footer with actions on the right (Cancel, then the one primary). Pass `primary`
+ * for the standard footer, or `footer` for anything custom.
  *
- * Sizes itself from the screen, not 13"-landscape constants: width fits portrait 11",
- * height is the room above the keyboard, and the header compacts while typing so a
- * search field and its results stay visible. Search sheets pass `fill` (take all the
- * room) and `scroll={false}` (they host their own FlatList).
+ * Every sheet has the same place and width; only the height follows the content. It hangs
+ * from the top so the keyboard never covers it: the height is the room above the keys, and
+ * the header compacts while typing. Search sheets pass `fill` (take all the room) and
+ * `scroll={false}` (they host their own FlatList). `wide` is kept for callers and ignored.
  */
 export function Sheet({
   visible, onClose, title, subtitle, wide, children, primary, secondary, danger, footer, footerNote, fill, scroll = true,
@@ -57,14 +62,22 @@ export function Sheet({
   const insets = useSafeAreaInsets();
 
   const typing = keyboard.visible;
-  const top = Math.max(insets.top, 8) + (typing ? 8 : layout.isPortrait ? 72 : 36);
+  void wide;
+  const top = Math.max(insets.top, 8) + 8;
   const bottom = (typing ? keyboard.height : insets.bottom) + 16;
-  const width = Math.min(wide ? 880 : 640, layout.width - 32);
-  const maxHeight = Math.max(240, Math.min(fill ? 2000 : 840, layout.height - top - bottom));
+  const width = layout.width - frame.gap * 2;
+  const maxHeight = Math.max(240, layout.height - top - bottom);
+  // Content sits in a centred column on wide screens; the card itself spans the screen.
+  const side = Math.max(28, Math.round((width - COLUMN) / 2));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/* A dark veil and a nearly solid panel: the form is the only thing to read. */}
       <View className="flex-1 items-center" style={{ paddingTop: top, paddingBottom: bottom, backgroundColor: glass.veil }}>
+        <Animated.View
+          className="flex-shrink"
+          entering={FadeInUp.duration(motion.riseMs).reduceMotion(ReduceMotion.System)}
+          style={[{ width, maxHeight }, fill ? { height: maxHeight } : null]}
+        >
         <GlassPane
           strong
           radius={frame.radius}
@@ -72,7 +85,7 @@ export function Sheet({
           style={[{ width, maxHeight }, fill ? { height: maxHeight } : null]}
         >
         <View className="flex-shrink" style={[{ borderRadius: frame.radius, overflow: 'hidden' }, fill ? { flex: 1 } : null]}>
-          <View className={`flex-row items-start justify-between gap-[16px] pl-[28px] pr-[14px] ${typing ? 'pt-[8px] pb-[4px]' : 'pt-[22px] pb-[4px]'}`}>
+          <View className={`flex-row items-start justify-between gap-[16px] ${typing ? 'pt-[8px] pb-[4px]' : 'pt-[22px] pb-[4px]'}`} style={{ paddingLeft: side, paddingRight: side - 14 }}>
             <View className="flex-1 pt-[2px]">
               <Text className="text-heading-lg text-text-primary" style={{ fontWeight: '500', letterSpacing: -0.2 }}>{title}</Text>
               {subtitle && !typing ? <Text className="text-body-sm text-text-tertiary mt-[4px]">{subtitle}</Text> : null}
@@ -95,7 +108,7 @@ export function Sheet({
           {scroll ? (
             <ScrollView
               className={fill ? 'flex-1' : 'flex-shrink'}
-              contentContainerStyle={{ paddingHorizontal: 28, paddingTop: 16, paddingBottom: 20 }}
+              contentContainerStyle={{ paddingHorizontal: side, paddingTop: 16, paddingBottom: 20 }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
               showsVerticalScrollIndicator={false}
@@ -103,11 +116,11 @@ export function Sheet({
               {children}
             </ScrollView>
           ) : (
-            <View className={fill ? 'flex-1' : 'flex-shrink'}>{children}</View>
+            <View className={fill ? 'flex-1' : 'flex-shrink'} style={{ paddingHorizontal: side - 28 }}>{children}</View>
           )}
 
           {showFooter ? (
-            <View className={`flex-row items-center gap-[8px] px-[24px] ${typing ? 'py-[8px]' : 'pt-[8px] pb-[20px]'}`}>
+            <View className={`flex-row items-center gap-[8px] ${typing ? 'py-[8px]' : 'pt-[8px] pb-[20px]'}`} style={{ paddingHorizontal: side - 4 }}>
               {footer ?? (
                 <>
                   {danger ? <Button variant="danger" {...danger} /> : null}
@@ -122,6 +135,7 @@ export function Sheet({
           ) : null}
         </View>
         </GlassPane>
+        </Animated.View>
       </View>
     </Modal>
   );

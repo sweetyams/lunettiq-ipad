@@ -12,7 +12,6 @@ import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useMultiPairQuestionnaire } from '@/src/api/useMultiPair';
 import { useSessionStore, type FrameTried } from '@/src/features/session/useSessionStore';
 import { ContactEditSheet } from '@/src/features/client-profile/ContactEditSheet';
-import { PrescriptionSheet } from '@/src/features/client-profile/PrescriptionSheet';
 import { FitProfileEditSheet } from '@/src/features/client-profile/FitProfileEditSheet';
 import { LifestyleQuestionnaireSheet, useLifestyleQuiz } from '@/src/features/client-profile/LifestyleQuestionnaireSheet';
 import { answerLabel } from '@/src/features/quiz';
@@ -185,7 +184,7 @@ export function FileStep({ client }: { client: Client }) {
       ) : null}
       {sun ? <Text className="text-body-sm text-text-tertiary">{fr ? 'Solaires seulement : l’ordonnance est facultative.' : 'Sunglasses only: a prescription is optional.'}</Text> : null}
       {sheet === 'contact' ? <ContactEditSheet clientId={client.id} client={client} visible onClose={() => setSheet(null)} /> : null}
-      {sheet === 'rx' ? <PrescriptionSheet clientId={client.id} visible onClose={() => setSheet(null)} /> : null}
+      {sheet === 'rx' ? <RxCaptureSheet customerId={client.id} visible onClose={() => setSheet(null)} /> : null}
       {sheet === 'fit' ? <FitProfileEditSheet clientId={client.id} visible onClose={() => setSheet(null)} /> : null}
       {sheet === 'rxPhoto' ? (
         <RxCaptureSheet customerId={client.id} visible onClose={() => setSheet(null)}

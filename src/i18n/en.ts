@@ -42,6 +42,7 @@ export const en = {
     maybe: 'Maybe',
     no: 'No',
     closePhoto: 'Close photo',
+    done: 'I’m done',
   },
   timeout: {
     thanks: 'Thank you!',
@@ -142,7 +143,7 @@ export const en = {
     openVisit: 'Open visit',
   },
   search: {
-    placeholder: 'Name, email or phone',
+    placeholder: 'Search by name, email or phone',
     a11y: 'Search clients',
     clear: 'Clear search',
     matchOne: '{count} match',
@@ -178,7 +179,7 @@ export const en = {
     frames: '{count} in the tray', empty: 'No frames yet. Open a frame and add it to the tray.', remove: 'Remove {name}',
     who: 'Or a new client', whoHint: 'Fill in what you learn as you go. It stays on this iPad until you save.',
     notes: 'Notes', notesHint: 'What they’re after, budget, who it’s for',
-    onFile: 'Attach to a client', onFileHint: 'The frames and reactions move into their visit.', findLabel: 'Find a client', findHint: 'Name, phone or email', noneOnFile: 'No one on file matches “{q}”.', link: 'Attach',
+    onFile: 'Attach to a client', onFileHint: 'The frames and reactions move into their visit.', findLabel: 'Find a client', findHint: 'Search by name, email or phone', noneOnFile: 'No one on file matches “{q}”.', link: 'Attach',
     saveNew: 'Save as new client', keep: 'Keep browsing', clear: 'Empty the tray', needName: 'A first and last name to save as a new client.',
     add: 'Add to tray', inTray: 'In the tray', added: 'Added to the tray', addedBody: '{name} · no client yet',
   },

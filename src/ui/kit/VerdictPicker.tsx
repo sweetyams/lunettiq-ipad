@@ -28,7 +28,7 @@ export function VerdictPicker({ value, onChange, size = 'md', label, labels }: {
   const current = value === 'liked' ? 'loved' : value;
   const lg = size === 'lg';
   return (
-    <View className="flex-row gap-[6px]" accessibilityRole="radiogroup" accessibilityLabel={`Reaction to ${label}`}>
+    <View className="flex-row gap-[6px] flex-shrink" accessibilityRole="radiogroup" accessibilityLabel={`Reaction to ${label}`}>
       {CHOICES.map(({ key, label: fallback, Icon }) => {
         const text = labels?.[key] ?? fallback;
         const on = current === key;
@@ -40,11 +40,12 @@ export function VerdictPicker({ value, onChange, size = 'md', label, labels }: {
             accessibilityState={{ selected: on }}
             accessibilityLabel={text}
             hitSlop={4}
+            style={{ flexShrink: 1 }}
           >
             {({ pressed }) => (
-              <View className={`flex-row items-center justify-center gap-[6px] rounded-full border ${lg ? 'min-h-[56px] px-[22px]' : 'min-h-[40px] px-[12px]'} ${on ? 'bg-accent border-accent' : pressed ? 'bg-bg-subtle border-border' : 'bg-bg-page border-border'}`}>
+              <View className={`flex-row items-center justify-center gap-[6px] rounded-full border ${lg ? 'min-h-[56px] px-[18px]' : 'min-h-[40px] px-[10px]'} ${on ? 'bg-accent border-accent' : pressed ? 'bg-bg-subtle border-border' : 'bg-bg-page border-border'}`}>
                 <Icon size={lg ? 20 : 16} color={on ? kitColors.inverse : kitColors.icon} fill={on && key === 'loved' ? kitColors.inverse : 'none'} />
-                <Text className={`${lg ? 'text-body-lg' : 'text-body-sm'} font-medium ${on ? 'text-accent-text' : 'text-text-primary'}`}>{text}</Text>
+                <Text className={`${lg ? 'text-body-lg' : 'text-body-sm'} font-medium ${on ? 'text-accent-text' : 'text-text-primary'}`} numberOfLines={1}>{text}</Text>
               </View>
             )}
           </Pressable>

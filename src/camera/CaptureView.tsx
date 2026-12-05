@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, Text, Pressable, Animated } from 'react-native';
+import { View, Text, Pressable, Animated, StyleSheet } from 'react-native';
 import { CameraView, useCameraPermissions, CameraCapturedPicture } from 'expo-camera';
 import { Camera, CameraOff, RotateCcw, Image as ImageIcon } from 'lucide-react-native';
 
@@ -10,6 +10,10 @@ interface CaptureViewProps {
   disabled?: boolean;
   showMirrorToggle?: boolean;
   onClose?: () => void;
+  /** Called when the camera could not take the picture. */
+  onError?: () => void;
+  /** Room to keep clear at the bottom (a photo strip drawn over the viewfinder). */
+  bottomInset?: number;
 }
 
 export function CaptureView({
@@ -19,6 +23,8 @@ export function CaptureView({
   disabled = false,
   showMirrorToggle = true,
   onClose,
+  onError,
+  bottomInset = 0,
 }: CaptureViewProps) {
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -70,37 +76,13 @@ export function CaptureView({
         }),
       ]).start();
 
-      // Burst mode: capture 3 frames rapidly
-      const burstPhotos: CameraCapturedPicture[] = [];
-      
-      for (let i = 0; i < 3; i++) {
-        const photo = await cameraRef.current.takePictureAsync({
-          quality: 0.8,
-          base64: false,
-          exif: false, // Skip EXIF for performance
-        });
-        
-        if (photo) {
-          burstPhotos.push(photo);
-        }
-        
-        // Small delay between burst shots
-        if (i < 2) {
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-      }
-
-      if (burstPhotos.length > 0) {
-        // Pick the sharpest photo (use middle frame as heuristic)
-        const primaryPhoto = burstPhotos[Math.floor(burstPhotos.length / 2)];
-        
-        if (primaryPhoto) {
-          // Call onCapture with primary photo
-          onCapture(primaryPhoto);
-        }
-      }
+      // One picture per press (the burst fired the shutter three times and kept one).
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.8, base64: false, exif: false });
+      if (photo?.uri) onCapture(photo);
+      else onError?.();
     } catch (error) {
       console.error('Error capturing photo:', error);
+      onError?.();
     } finally {
       setIsCapturing(false);
     }
@@ -146,10 +128,12 @@ export function CaptureView({
   return (
     <View className="flex-1 bg-black">
       {/* Camera viewfinder */}
+      {/* A plain style, not a class: the native camera view ignores class names, and with no
+          size it draws nothing (a black screen). */}
       <CameraView
         ref={cameraRef}
         facing={facing}
-        className="flex-1"
+        style={StyleSheet.absoluteFill}
       />
       
       {/* Face guide overlay */}
@@ -201,8 +185,8 @@ export function CaptureView({
       </View>
 
       {/* Bottom controls */}
-      <View className="absolute bottom-0 left-0 right-0 pb-12 px-6">
-        <View className="flex-row justify-end items-center">
+      <View className="absolute left-0 right-0 px-6" style={{ bottom: bottomInset + 32 }}>
+        <View className="flex-row justify-center items-center">
           {/* Capture button */}
           <Animated.View style={{ transform: [{ scale: captureButtonScale }] }}>
             <Pressable

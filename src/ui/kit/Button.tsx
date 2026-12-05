@@ -51,7 +51,12 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!(disabled || loading) }}
-      className={`${block ? 'self-stretch' : 'self-start'} ${disabled ? 'opacity-40' : ''}`}
+      // No `self-start`: in a row it pinned every button to the top of the row, out of line with
+      // the text beside it. The button now follows its parent's alignment (centred in an
+      // `items-center` row); in a plain column it still hugs the left, and only the pill is
+      // touchable (box-none), not the empty space beside it.
+      pointerEvents="box-none"
+      className={`${block ? 'self-stretch' : 'flex-row items-center'} ${disabled ? 'opacity-40' : ''}`}
     >
       {({ pressed }) => (
         <View className={`flex-row items-center justify-center rounded-full ${s.box} ${v.box} ${pressed ? v.pressed : ''}`} style={variant === 'secondary' || variant === 'primary' ? elevation.raised : undefined}>

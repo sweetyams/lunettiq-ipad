@@ -75,8 +75,10 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
   const enter = (forward ? FadeInRight : FadeInLeft).duration(motion.riseMs).reduceMotion(ReduceMotion.System);
   const exit = (forward ? FadeOutLeft : FadeOutRight).duration(160).reduceMotion(ReduceMotion.System);
 
+  // Over the page, not instead of it: a full-screen modal removes the page under it, and the
+  // empty (white) window shows through while this fades out.
   return (
-    <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent statusBarTranslucent onRequestClose={onClose}>
       <View className="flex-1" style={{ backgroundColor: glass.solid }}>
         <Backdrop />
         <View className="flex-1" style={{ paddingTop: Math.max(insets.top, 12) + 12, paddingBottom: Math.max(insets.bottom, 12) + 16, paddingHorizontal: pad }}>

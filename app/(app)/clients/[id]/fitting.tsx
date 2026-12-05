@@ -217,6 +217,8 @@ export default function FittingScreen() {
             disabled={photos.length >= maxPhotos}
             showMirrorToggle={true}
             onClose={handleExit}
+            onError={() => toast.error(fr ? 'Photo non prise' : 'Couldn’t take the photo', fr ? 'Réessayez. Sur un simulateur, il n’y a pas d’appareil photo.' : 'Try again. A simulator has no camera.')}
+            bottomInset={photos.length > 0 ? 132 : 0}
           />
         )}
 

@@ -3,7 +3,8 @@ import { View, Text, TextInput, Pressable, FlatList } from 'react-native';
 import { Search, X } from 'lucide-react-native';
 import { useClients } from '@/src/api/useClients';
 import { Avatar } from '@/src/ui/Avatar';
-import { ListRow, kitColors } from '@/src/ui/kit';
+import { kitColors } from '@/src/ui/kit';
+import { GlassPane, PressCard } from '@/src/ui/glass';
 import { formatPhone } from '@/src/ui/kit/format';
 import type { Client } from '@/src/api/clients.types';
 import { useT } from '@/src/i18n';
@@ -21,7 +22,8 @@ export function useDebounced<T>(value: T, ms = 250): T {
 }
 
 /**
- * Find a client — the one search pattern for Clients, Walk-in, Link client and booking.
+ * Find a client — the one search for Walk-in, Link client, booking and the tray. It looks and
+ * reads like Who's here (FindClient): the same glass field, the same wording, the same rows.
  *
  * Built for the on-screen keyboard: the field stays at the top, results fill the space
  * down to the keyboard (give this a flex-1 parent, e.g. a `fill` Sheet with
@@ -54,18 +56,19 @@ export function ClientSearch({
 
   return (
     <View className="flex-1">
-      <View className="px-[20px] pt-[12px] pb-[10px] border-b border-border">
-        <View className="flex-row items-center bg-bg-page border border-border-strong rounded-md px-[12px] min-h-[48px] gap-[8px]">
-          <Search size={18} color={kitColors.iconMuted} />
+      <View className="px-[20px] pt-[8px] pb-[10px]">
+        <GlassPane radius={30} frost flat className="flex-row items-center gap-[12px] pl-[22px] pr-[10px] h-[60px]">
+          <Search size={20} color={kitColors.icon} strokeWidth={1.6} />
           <TextInput
             ref={input}
             value={query}
             onChangeText={setQuery}
-            placeholder={placeholder ?? tr('search.placeholder')}
-            placeholderTextColor={kitColors.iconMuted}
-            className="flex-1 text-body-lg text-text-primary py-[10px]"
+            placeholder={placeholder ?? tr('find.placeholder')}
+            placeholderTextColor={kitColors.textTertiary}
+            className="text-text-primary"
+            style={{ flex: 1, fontSize: 17, paddingVertical: 0, height: '100%' }}
             autoFocus={autoFocus}
-            autoCapitalize="none"
+            autoCapitalize="words"
             autoCorrect={false}
             spellCheck={false}
             returnKeyType="search"
@@ -75,13 +78,14 @@ export function ClientSearch({
             accessibilityLabel={tr('search.a11y')}
           />
           {query ? (
-            <Pressable onPress={() => { setQuery(''); input.current?.focus(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('search.clear')}>
-              <X size={18} color={kitColors.iconMuted} />
+            <Pressable onPress={() => { setQuery(''); input.current?.focus(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr('search.clear')}
+              className="w-[40px] h-[40px] rounded-full items-center justify-center bg-bg-elevated">
+              <X size={18} color={kitColors.icon} strokeWidth={1.75} />
             </Pressable>
           ) : null}
-        </View>
+        </GlassPane>
         {active && results.length > 0 ? (
-          <Text className="text-body-sm text-text-tertiary mt-[6px]">
+          <Text className="text-body-sm text-text-tertiary mt-[8px] px-[8px]">
             {tr(results.length === 1 ? 'search.matchOne' : 'search.matchMany', { count: results.length })} · {waiting ? tr('search.searching') : tr('search.returnOpens')}
           </Text>
         ) : null}
@@ -93,19 +97,22 @@ export function ClientSearch({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets={false}
-        renderItem={({ item, index }) => (
-          <ListRow
-            divider={index > 0}
-            selected={item.id === selectedId || index === 0}
-            onPress={() => onPick(item)}
-            leading={<Avatar size="sm" firstName={item.firstName ?? ''} lastName={item.lastName ?? ''} />}
-            title={clientName(item)}
-            subtitle={[item.email, item.phone ? formatPhone(item.phone) : null].filter(Boolean).join(' · ') || undefined}
-            trailing={trailing?.(item)}
-          />
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16, gap: 10 }}
+        renderItem={({ item }) => (
+          <PressCard onPress={() => onPick(item)} accessibilityLabel={clientName(item)}>
+            <GlassPane radius={26} frost flat className="flex-row items-center gap-[14px] pl-[16px] pr-[14px] py-[12px]"
+              style={item.id === selectedId ? { borderWidth: 1, borderColor: kitColors.text } : undefined}>
+              <Avatar size="sm" firstName={item.firstName ?? ''} lastName={item.lastName ?? ''} />
+              <View className="flex-1">
+                <Text className="text-body-lg text-text-primary" numberOfLines={1}>{clientName(item)}</Text>
+                {item.email || item.phone ? <Text className="text-body-sm text-text-secondary" numberOfLines={1}>{[item.email, item.phone ? formatPhone(item.phone) : null].filter(Boolean).join(' · ')}</Text> : null}
+              </View>
+              {trailing?.(item)}
+            </GlassPane>
+          </PressCard>
         )}
         ListEmptyComponent={
-          <View className="px-[20px] py-[16px]">
+          <View className="px-[8px] py-[8px]">
             {!active ? (header ?? <Text className="text-body-sm text-text-tertiary">{tr('search.typeMore')}</Text>)
               : waiting ? <Text className="text-body-sm text-text-tertiary">{tr('search.searchingLong')}</Text>
               : <Text className="text-body-sm text-text-tertiary">{emptyHint ?? tr('search.none', { q })}</Text>}

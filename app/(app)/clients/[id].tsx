@@ -17,7 +17,7 @@ import {
   Badge, Button, KeyValue, Section, Tabs, kitColors, formatDate, formatDollars, formatPhone,
 } from '@/src/ui/kit';
 import {
-  InsuranceFormSheet, LifestyleQuestionnaireSheet, MultiPairResultsSheet, PrescriptionSheet, ContactEditSheet,
+  InsuranceFormSheet, LifestyleQuestionnaireSheet, MultiPairResultsSheet, ContactEditSheet,
   NotesEditSheet, FitProfileEditSheet, ClinicalNotesSheet, AddNoteSheet, PreferencesSheet, TagManagementSheet,
   LinkClientSheet,
 } from '@/src/features/client-profile';
@@ -29,6 +29,8 @@ import { rxStatus, rxTypeLabel } from '@/src/features/client-profile/tabs/rxForm
 import { useLayout } from '@/src/ui/layout';
 import { handoffLine, readHandoff } from '@/src/features/client-profile/clientFile';
 import { useLangStore } from '@/src/i18n';
+import { RxCaptureSheet } from '@/src/features/rx/RxCaptureSheet';
+import { CreateAppointmentSheet } from '@/src/features/appointments';
 
 type TabType = 'overview' | 'clinical' | 'history' | 'relationships';
 
@@ -49,6 +51,7 @@ export default function ClientProfileScreen() {
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [booking, setBooking] = useState(false);
   const close = useCallback(() => setSheet(null), []);
   const layout = useLayout();
   const lang = useLangStore((st) => st.uiLang);
@@ -141,7 +144,7 @@ export default function ClientProfileScreen() {
           )}
         </Section>
 
-        <Section title="Next visit" action={{ label: 'Book', onPress: () => router.push(`/appointments?book=${client.id}`) }}>
+        <Section title="Next visit" action={{ label: 'Book', onPress: () => setBooking(true) }}>
           {nextVisit ? (
             <View className="gap-[4px]">
               <Text className="text-body-md font-medium text-text-primary">{nextVisit.type}</Text>
@@ -171,9 +174,10 @@ export default function ClientProfileScreen() {
           <ChevronLeft size={20} color={kitColors.textTertiary} />
           <Text className="text-body-md text-text-tertiary">Clients</Text>
         </Pressable>
-        <View className="flex-row items-center gap-[20px] mt-[8px]">
+        {/* On a small iPad the name keeps its room and the actions drop to their own line. */}
+        <View className="flex-row flex-wrap items-center gap-x-[20px] gap-y-[12px] mt-[8px]">
           <Avatar firstName={client.firstName ?? ''} lastName={client.lastName ?? ''} size="lg" />
-          <View className="flex-1">
+          <View className="flex-1" style={{ minWidth: 280 }}>
             <View className="flex-row items-center gap-[12px]">
               <Text className="text-display-lg text-text-primary flex-shrink" numberOfLines={1}>{clientName}</Text>
               {tier ? <Badge tone="info">{tier}</Badge> : null}
@@ -185,7 +189,7 @@ export default function ClientProfileScreen() {
             ) : null}
           </View>
           <View className="flex-row items-center gap-[8px]">
-            {staff ? <Button label="Book" icon={CalendarPlus} variant="ghost" onPress={() => router.push(`/appointments?book=${client.id}`)} /> : null}
+            {staff ? <Button label="Book" icon={CalendarPlus} variant="ghost" onPress={() => setBooking(true)} /> : null}
             <Button label="Photo" icon={Camera} onPress={handlePhoto} />
             <Button label="Start visit" icon={Play} variant="primary" onPress={handleStartSession} />
           </View>
@@ -235,7 +239,9 @@ export default function ClientProfileScreen() {
       {sheet === 'insurance' && <InsuranceFormSheet visible onClose={close} clientId={client.id} />}
       {sheet === 'lifestyle' && <LifestyleQuestionnaireSheet visible onClose={close} clientId={client.id} />}
       {sheet === 'multipair' && <MultiPairResultsSheet visible onClose={close} clientId={client.id} />}
-      {sheet === 'prescription' && <PrescriptionSheet visible onClose={close} clientId={client.id} />}
+      {/* Booking opens here, over the profile: closing it leaves you where you were. */}
+      {booking ? <CreateAppointmentSheet visible onClose={() => setBooking(false)} preselectedClientId={client.id} /> : null}
+      {sheet === 'prescription' && <RxCaptureSheet visible onClose={close} customerId={client.id} />}
       {sheet === 'preferences' && <PreferencesSheet visible onClose={close} clientId={client.id} />}
       {sheet === 'tags' && <TagManagementSheet visible onClose={close} clientId={client.id} currentTags={client.tags ?? []} />}
       {sheet === 'contact' && <ContactEditSheet clientId={client.id} client={client} visible onClose={close} />}

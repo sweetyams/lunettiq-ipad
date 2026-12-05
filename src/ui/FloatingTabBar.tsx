@@ -126,6 +126,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
       >
         <GlassPane
           radius={38}
+          interactive
           style={{
             paddingHorizontal: compact ? 8 : 12,
             paddingVertical: compact ? 8 : 12,

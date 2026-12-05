@@ -15,6 +15,7 @@ import { useLayout, useKeyboard } from '@/src/ui/layout';
 import { useT, type TKey } from '@/src/i18n';
 import { useAppSide } from '@/src/features/floor/useAppSide';
 import { FindClient } from '@/src/features/clients/FindClient';
+import { CreateAppointmentSheet } from '@/src/features/appointments';
 
 // --- Types ---
 type FilterType = 'all' | 'recent' | 'cult' | 'vault' | 'incomplete';
@@ -251,6 +252,7 @@ interface ClientPreviewProps {
 }
 
 function ClientPreview({ client }: ClientPreviewProps) {
+  const [booking, setBooking] = useState(false);
   const tr = useT();
   const router = useRouter();
   const { startSession } = useSessionStore();
@@ -326,8 +328,9 @@ function ClientPreview({ client }: ClientPreviewProps) {
       <View className="flex-row gap-[12px]">
         <Button label={tr('clients.startVisit')} icon={Play} variant="primary" size="lg" onPress={handleStartSession} />
         <Button label={tr('clients.openProfile')} size="lg" onPress={() => router.push(`/clients/${client.id}`)} />
-        <Button label={tr('clients.bookAppointment')} icon={CalendarPlus} variant="ghost" size="lg" onPress={() => router.push(`/appointments?book=${client.id}`)} />
+        <Button label={tr('clients.bookAppointment')} icon={CalendarPlus} variant="ghost" size="lg" onPress={() => setBooking(true)} />
       </View>
+      {booking ? <CreateAppointmentSheet visible onClose={() => setBooking(false)} preselectedClientId={client.id} /> : null}
     </ScrollView>
   );
 }

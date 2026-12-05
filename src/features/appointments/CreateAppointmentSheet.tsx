@@ -1,7 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useCreateAppointment, useAppointmentServices, useSchedulingStaff, useAvailableSlots } from '@/src/api/useAppointments';
+import { useQueries } from '@tanstack/react-query';
+import { api } from '@/src/api/client';
+import { useCreateAppointment, useAppointmentServices, useSchedulingStaff } from '@/src/api/useAppointments';
 import { useClient } from '@/src/api/useClients';
 import { ClientSearch } from '@/src/features/clients/ClientSearch';
 import type { AppointmentService, CreateAppointmentPayload, TimeSlot } from '@/src/api/appointments.types';
@@ -50,7 +52,26 @@ export function CreateAppointmentSheet({
   const { data: services } = useAppointmentServices();
   const { data: staffList } = useSchedulingStaff();
   const { data: preselected } = useClient(preselectedClientId ?? '');
-  const { data: slots, isLoading: slotsLoading } = useAvailableSlots({ date: service ? ymd(date) : '', typeId: service?.id, staffId: staffId ?? undefined });
+  const days = useMemo(() => Array.from({ length: 21 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; }), []);
+  // Open times for the next three weeks at once, so each day says how many it has and the
+  // sheet can open on the first day with room. Same key as useAvailableSlots (shared cache).
+  const fortnight = useQueries({
+    queries: days.map((d) => {
+      const params = { date: ymd(d), typeId: service?.id, staffId: staffId ?? undefined };
+      return {
+        queryKey: ['available-slots', params],
+        queryFn: () => api.get<TimeSlot[]>('/api/scheduling/slots', { params: { date: params.date, ...(params.typeId ? { typeId: params.typeId } : {}), ...(params.staffId ? { staffId: params.staffId } : {}) } }),
+        enabled: !!service,
+        staleTime: 2 * 60 * 1000,
+      };
+    }),
+  });
+  const openTimes = (list: TimeSlot[] | undefined) => {
+    const byStart = new Map<string, TimeSlot>();
+    for (const s of list ?? []) if (s.available && !byStart.has(s.startsAt) && Date.parse(s.startsAt) > Date.now()) byStart.set(s.startsAt, s);
+    return [...byStart.values()].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  };
+  const openByDay = fortnight.map((q) => (q.data ? openTimes(q.data).length : null));
   const create = useCreateAppointment();
 
   // The client we were opened for (profile, end of visit).
@@ -65,15 +86,30 @@ export function CreateAppointmentSheet({
     if (match) setService(match);
   }, [preselectedServiceType, services, service]);
 
-  // One chip per start time; "Anyone" takes the first free staff member.
-  const times = useMemo(() => {
-    const byStart = new Map<string, TimeSlot>();
-    for (const s of slots ?? []) if (s.available && !byStart.has(s.startsAt) && Date.parse(s.startsAt) > Date.now()) byStart.set(s.startsAt, s);
-    return [...byStart.values()].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-  }, [slots]);
+  // With no service asked for, start on the first one: times show without a tap.
+  useEffect(() => {
+    if (service || preselectedServiceType || !services?.length) return;
+    const first = services.find((s) => s.active !== false);
+    if (first) setService(first);
+  }, [services, service, preselectedServiceType]);
 
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; }), []);
   const dayKey = ymd(date);
+  const dayIndex = days.findIndex((d) => ymd(d) === dayKey);
+  const dayQuery = dayIndex >= 0 ? fortnight[dayIndex] : undefined;
+  const slotsLoading = !!dayQuery?.isLoading;
+  const slotsFailed = !!dayQuery?.isError;
+  // One chip per start time; "Anyone" takes the first free staff member.
+  const times = openTimes(dayQuery?.data);
+
+  // The day opened on has nothing left (late in the day, a day off): move to the first that has.
+  const [dayTouched, setDayTouched] = useState(false);
+  const firstOpen = openByDay.findIndex((n) => (n ?? 0) > 0);
+  const settled = openByDay.slice(0, Math.max(dayIndex, 0) + 1).every((n) => n != null);
+  useEffect(() => {
+    if (dayTouched || preselectedDate || !settled || dayIndex < 0 || (openByDay[dayIndex] ?? 0) > 0 || firstOpen < 0) return;
+    const next = days[firstOpen];
+    if (next) { setDate(next); setSlot(null); }
+  }, [dayTouched, preselectedDate, settled, dayIndex, firstOpen, openByDay, days]);
 
   const submit = () => {
     if (!service || !slot) return;
@@ -157,24 +193,32 @@ export function CreateAppointmentSheet({
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} className="flex-1">
               {days.map((d, i) => {
                 const on = ymd(d) === dayKey;
+                const open = openByDay[i];
+                const none = open === 0;
                 return (
-                  <Pressable key={ymd(d)} onPress={() => { setDate(d); setSlot(null); }} accessibilityRole="radio" accessibilityState={{ checked: on }}>
-                    <View className={`w-[64px] h-[64px] rounded-md border items-center justify-center ${on ? 'bg-accent border-accent' : 'bg-bg-page border-border'}`}>
+                  <Pressable key={ymd(d)} onPress={() => { setDayTouched(true); setDate(d); setSlot(null); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    accessibilityLabel={`${d.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}${open != null ? `, ${open} open` : ''}`}>
+                    <View className={`w-[72px] h-[80px] rounded-md border items-center justify-center ${on ? 'bg-accent border-accent' : 'bg-bg-page border-border'}`} style={none && !on ? { opacity: 0.45 } : undefined}>
                       <Text className={`text-body-sm ${on ? 'text-accent-text' : 'text-text-tertiary'}`}>{i === 0 ? 'Today' : d.toLocaleDateString('en-CA', { weekday: 'short' })}</Text>
                       <Text className={`text-heading-lg ${on ? 'text-accent-text' : 'text-text-primary'}`}>{d.getDate()}</Text>
+                      <Text className={`text-body-sm ${on ? 'text-accent-text' : 'text-text-tertiary'}`} style={{ fontVariant: ['tabular-nums'] }}>{open == null ? ' ' : none ? 'Full' : `${open} open`}</Text>
                     </View>
                   </Pressable>
                 );
               })}
             </ScrollView>
-            <DateTimePicker value={date} mode="date" display="compact" minimumDate={new Date()} onChange={(_e, d) => { if (d) { setDate(d); setSlot(null); } }} accentColor={kitColors.primary} />
+            <DateTimePicker value={date} mode="date" display="compact" themeVariant="dark" minimumDate={new Date()} maximumDate={days[days.length - 1]} onChange={(_e, d) => { if (d) { setDayTouched(true); setDate(d); setSlot(null); } }} accentColor={kitColors.primary} />
           </View>
         </Field>
 
-        <Field label="Time" required hint={!service ? 'Pick a service first.' : undefined}>
+        <Field label={`Open times · ${date.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}`} required hint={!service ? 'Pick a service first.' : undefined}>
           {service ? (
             slotsLoading ? (
               <Text className="text-body-sm text-text-tertiary">Finding free times…</Text>
+            ) : slotsFailed ? (
+              <Text className="text-body-sm text-warning">Couldn’t load the times. Check the connection and pick the day again.</Text>
+            ) : dayIndex < 0 ? (
+              <Text className="text-body-sm text-text-tertiary">Times are shown for the next three weeks. Pick one of those days.</Text>
             ) : times.length === 0 ? (
               <Text className="text-body-sm text-text-tertiary">Nothing free that day. Try another day{staffId ? ' or “Anyone available”' : ''}.</Text>
             ) : (

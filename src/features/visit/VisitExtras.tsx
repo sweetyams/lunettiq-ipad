@@ -7,7 +7,9 @@
  * - ContactCaptureSheet: "Send you your choices" with a no-marketing promise.
  * - SecondPairPrompt: when the tray narrows to two favourites.
  */
-import { Backdrop } from '@/src/ui/glass';
+import { Backdrop, glass, frame as frameTokens } from '@/src/ui/glass';
+import { FrameSwatch } from '@/src/ui/ColourSiblings';
+import { useLayout } from '@/src/ui/layout';
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Share } from 'react-native';
 import { Modal } from '@/src/ui/Modal';
@@ -29,6 +31,7 @@ import { joinFrames } from '@/src/features/messages/templates';
 import { frameSizeOf, rxFitFlags } from './rxFit';
 import { STYLE_QUESTIONS, namedPicks, type StyleAnswers } from './styleFinder';
 
+const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const isLoved = (f: FrameTried) => f.verdict === 'loved' || f.verdict === 'liked';
 
 // ─── Tray ────────────────────────────────────────────────────────────────────
@@ -40,13 +43,24 @@ function TrayFrame({ frame, clientId, lang, onOrder, first }: { frame: FrameTrie
   const { data: family } = useProductFamily(frame.productId);
   const { data: rx } = usePrescriptions({ clientId });
   const flags = useMemo(() => (product ? rxFitFlags(rx?.[0], frameSizeOf(product)) : []), [product, rx]);
-  const colours = (family?.siblings ?? []).filter((s) => s.colour).slice(0, 8);
+  // One chip per colour (a colour often exists as optical and as sun), this frame's first.
+  const colours = useMemo(() => {
+    const seen = new Set<string>();
+    return (family?.siblings ?? []).filter((c) => {
+      const key = (c.colour ?? '').trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 8);
+  }, [family]);
   const features = (product?.tags ?? []).filter((t) => !/^(member-|_|draft)/.test(t)).slice(0, 6);
   const price = product?.priceMin ? `$${Number(product.priceMin).toFixed(0)}` : null;
+  const narrow = useLayout().width < 600;
   return (
-    <View className={`flex-row gap-[20px] py-[16px] ${first ? '' : 'border-t border-border'}`}>
-      <View className="w-[220px] h-[140px] rounded-lg border border-border overflow-hidden bg-bg-subtle items-center justify-center">
-        {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 640) }} accessibilityLabel={frame.productName} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : null}
+    <View className={`gap-[16px] py-[16px] ${first ? '' : 'border-t border-border'}`} style={{ flexDirection: narrow ? 'column' : 'row' }}>
+      {/* The studio photo fills its box (it is shot on this same light grey), so no bands either side. */}
+      <View className="rounded-lg overflow-hidden" style={{ width: narrow ? '100%' : 200, aspectRatio: narrow ? 2.2 : 200 / 140, backgroundColor: frameTokens.photo }}>
+        {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 750) }} accessibilityLabel={frame.productName} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
       </View>
       <View className="flex-1 gap-[10px]">
         <View className="flex-row items-center gap-[10px]">
@@ -56,9 +70,13 @@ function TrayFrame({ frame, clientId, lang, onOrder, first }: { frame: FrameTrie
         {colours.length ? (
           <View className="flex-row items-center gap-[6px] flex-wrap">
             {colours.map((c) => (
-              <View key={c.handle} accessibilityLabel={c.colour ?? ''} className="flex-row items-center gap-[4px] border border-border rounded-full pl-[4px] pr-[8px] py-[2px]">
-                {c.colourHex ? <View className="w-[14px] h-[14px] rounded-full border border-border" style={{ backgroundColor: c.colourHex }} /> : null}
-                <Text className="text-body-sm text-text-secondary">{c.colour}</Text>
+              <View key={c.handle} accessibilityLabel={c.colour ?? ''} className="flex-row items-center gap-[8px] border border-border rounded-full pl-[4px] pr-[12px] py-[4px]">
+                {/* The frame itself in that colour: a photo cannot be the wrong green. The swatch
+                    (the site's own dot) stands in only when there is no photo. */}
+                {c.image
+                  ? <Image source={{ uri: sizedImage(c.image, 128) }} style={{ width: 40, height: 28, borderRadius: 14, backgroundColor: frameTokens.photo }} contentFit="cover" accessibilityIgnoresInvertColors />
+                  : <FrameSwatch sibling={c} size={20} />}
+                <Text className="text-body-sm text-text-secondary">{titleCase(c.colour ?? '')}</Text>
               </View>
             ))}
           </View>
@@ -90,7 +108,7 @@ export function TraySheet({ visible, onClose, clientId, onOrder, onAddOn }: {
   const list = (filter === 'loved' ? framesTried.filter(isLoved) : framesTried).slice().reverse();
   const loved = framesTried.filter(isLoved).length;
   return (
-    <Sheet visible={visible} onClose={onClose} wide fill
+    <Sheet visible={visible} onClose={onClose}
       title={fr ? 'Plateau' : 'Tray'}
       subtitle={fr ? `${framesTried.length} essayées · ${loved} aimées` : `${framesTried.length} tried · ${loved} loved`}
       secondary={{ label: fr ? 'Fermer' : 'Close', onPress: onClose }}>
@@ -164,9 +182,12 @@ export function PresentationView({ visible, onClose, clientFirstName }: { visibl
       await Share.share({ message: fr ? `Ma sélection chez Lunettiq : ${names}` : `My selection from Lunettiq: ${names}` });
     } catch { /* dismissed */ }
   };
+  // Over the page, not instead of it: a full-screen modal removes the page under it, and the
+  // empty (white) window shows through while this fades out.
   return (
-    <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent statusBarTranslucent onRequestClose={onClose}>
       {/* A full-screen modal is its own window: it brings its own backdrop. */}
+      <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: glass.solid }} />
       <Backdrop />
       <View className="flex-1 bg-bg-page">
         <View className="flex-row items-center px-[40px] pt-[40px] pb-[16px]">

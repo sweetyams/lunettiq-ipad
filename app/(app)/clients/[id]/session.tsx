@@ -1,4 +1,5 @@
 import { View, Text, Pressable, TextInput, ScrollView, FlatList } from 'react-native';
+import { frame as frameTokens } from '@/src/ui/glass';
 import { useVisitElapsed } from '@/src/features/session/elapsed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -284,8 +285,8 @@ export default function SessionWorkspaceScreen() {
                   return (
                     <View key={frame.id} className={`px-[16px] py-[12px] gap-[10px] ${i > 0 ? 'border-t border-border' : ''}`}>
                       <View className="flex-row items-center gap-[12px]">
-                        <View className="w-[56px] h-[40px] rounded-sm border border-border overflow-hidden items-center justify-center">
-                          {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 256) }} contentFit="contain" style={{ width: '100%', height: '100%' }} /> : null}
+                        <View className="w-[64px] h-[44px] rounded-md overflow-hidden" style={{ backgroundColor: frameTokens.photo }}>
+                          {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 256) }} contentFit="cover" style={{ width: '100%', height: '100%' }} /> : null}
                         </View>
                         <Text className="flex-1 text-body-md font-medium text-text-primary" numberOfLines={2}>{frame.productName}</Text>
                       </View>

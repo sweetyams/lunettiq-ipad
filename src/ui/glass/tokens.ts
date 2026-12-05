@@ -62,8 +62,12 @@ export const glass = {
   rimTop: 'rgba(255,255,255,0.38)',
   sheen: '#FFFFFF',
   frostTint: 'systemUltraThinMaterialDark' as const,
-  /** Sheets and forms: nearly solid, so the page behind never competes with a form. */
-  fillStrong: 'rgba(12,16,28,0.96)',
+  /** Sheets and forms: smoked glass, dark enough that the page behind never competes with a form. */
+  fillStrong: 'rgba(12,16,28,0.8)',
+  /** Tints handed to the system's Liquid Glass (iOS 26+). The optics are Apple's; these only colour it. */
+  liquidSmoke: 'rgba(10,14,30,0.28)',
+  liquidFrost: 'rgba(255,255,255,0.04)',
+  liquidStrong: 'rgba(8,11,22,0.72)',
   /** Reduce Transparency: solid. */
   solid: '#0E1220',
   /** Toasts: solid, a shade lighter than a sheet so they read over one. */
