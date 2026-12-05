@@ -6,7 +6,7 @@
  * tryon-sessions, suggestions, and links.
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from './client';
+import { api, APIError } from './client';
 import { lookupClientNames } from './clientNames';
 import { toClientLink, type FoundryClientLinkRow } from './clientLinksMapping';
 import type {
@@ -293,9 +293,14 @@ export function useClientTryonSessions(clientId: string) {
 export function useClientSuggestions(clientId: string, limit = 12) {
   return useQuery({
     queryKey: ['clients', clientId, 'suggestions', { limit }],
+    // Foundry answers 404 for a client with no Shopify record (made in Foundry or on the iPad):
+    // that is "no suggestions", not an error to retry.
     queryFn: () =>
       api.get<ClientSuggestion[]>(`/api/clients/${clientId}/suggestions`, {
         params: { limit: String(limit) },
+      }).catch((e: unknown) => {
+        if (e instanceof APIError && e.status === 404) return [] as ClientSuggestion[];
+        throw e;
       }),
     enabled: !!clientId,
     staleTime: 2 * 60 * 1000,
