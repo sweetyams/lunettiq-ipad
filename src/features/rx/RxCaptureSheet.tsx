@@ -12,7 +12,8 @@ import { Camera, ImageUp, Sparkles } from 'lucide-react-native';
 import { Badge, Button, Field, Sheet, TextField, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore } from '@/src/i18n';
-import { scanRxPhoto, uploadRxPhoto, useCaptureRx, type RxCaptureResult, type RxScanResult } from '@/src/api/useOrderDetail';
+import { scanRxPhoto, uploadRxPhoto, useCaptureRx, RxScanUnread, type RxCaptureResult, type RxScanResult } from '@/src/api/useOrderDetail';
+import { compressPhoto } from '@/src/camera/photoProcessing';
 import { APIError } from '@/src/api/client';
 
 interface Props {
@@ -83,7 +84,8 @@ export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, visitR
       setUpload(uploadRxPhoto(customerId, uri));
       setScanning(true);
       try {
-        const r = await scanRxPhoto(uri);
+        // The reader takes a photo of 2048 px at most: a full-size iPad photo is too heavy for it.
+        const r = await scanRxPhoto(await compressPhoto(uri).catch(() => uri));
         setScan(r);
         const next = {} as Record<`${Eye}.${Col}`, string>;
         for (const eye of ['od', 'os'] as Eye[]) for (const c of COLS) next[`${eye}.${c}`] = str(r[eye]?.[c]);
@@ -91,8 +93,12 @@ export function RxCaptureSheet({ visible, onClose, customerId, rxOrderId, visitR
         setPdR(str(r.pdRight)); setPdL(str(r.pdLeft)); setPd(str(r.pd));
         setPrescriber([r.prescriberName, r.prescriberClinic].filter(Boolean).join(', '));
         setDate(r.prescriptionDate ?? '');
-      } catch {
-        toast.info(fr ? 'Lecture impossible' : 'Couldn’t read it', fr ? 'Entrez les valeurs à la main; la photo est gardée.' : 'Type the values in; the photo is kept.');
+      } catch (e) {
+        setScan(null);
+        // Not a prescription, or nothing legible: say so. Anything else is the reader being down.
+        if (e instanceof RxScanUnread) toast.info(fr ? 'Aucune valeur lue sur la photo' : 'No values read from the photo', fr ? 'Reprenez-la bien à plat et nette, ou entrez les valeurs à la main. La photo est gardée.' : 'Retake it flat and sharp, or type the values in. The photo is kept.');
+        else toast.warning(fr ? 'Lecture indisponible' : 'The reader didn’t answer', fr ? 'Entrez les valeurs à la main; la photo est gardée.' : 'Type the values in; the photo is kept.');
+        console.warn('[rx-scan]', e instanceof Error ? e.message : e);
       } finally {
         setScanning(false);
       }

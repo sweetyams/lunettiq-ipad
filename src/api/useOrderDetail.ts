@@ -5,6 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
+import { readRxScan, type RxScanEye, type RxScanResult } from './rxScan';
 
 export interface OrderEvent {
   id: string;
@@ -129,23 +130,7 @@ export function useRequestApproval() {
   });
 }
 
-/** What `/api/rx/scan` reads off a prescription photo. */
-export interface RxScanEye { sphere?: number | null; cylinder?: number | null; axis?: number | null; add?: number | null }
-export interface RxScanResult {
-  success?: boolean;
-  od?: RxScanEye;
-  os?: RxScanEye;
-  pd?: number | null;
-  pdRight?: number | null;
-  pdLeft?: number | null;
-  prescriptionDate?: string | null;
-  prescriberName?: string | null;
-  prescriberClinic?: string | null;
-  /** Not returned yet (Foundry ask): the patient's name, to start or match a profile. */
-  patientName?: string | null;
-  confidence?: number | null;
-  warnings?: string[];
-}
+export { RxScanUnread, type RxScanEye, type RxScanResult } from './rxScan';
 
 /** Multipart upload of the photo to `/api/rx/scan` (AI-read, staff confirm). */
 export async function scanRxPhoto(uri: string): Promise<RxScanResult> {
@@ -158,9 +143,10 @@ export async function scanRxPhoto(uri: string): Promise<RxScanResult> {
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-Found-Surface': 'tablet' },
     body: form,
   });
-  const json = await res.json().catch(() => null) as { data?: RxScanResult; error?: { message?: string } } | RxScanResult | null;
-  if (!res.ok || !json) throw new Error((json as { error?: { message?: string } } | null)?.error?.message ?? `Scan failed (${res.status})`);
-  return ('data' in json && json.data ? json.data : json) as RxScanResult;
+  const json = await res.json().catch(() => null) as { data?: unknown; error?: { message?: string } } | null;
+  if (!res.ok || !json) throw new Error(json?.error?.message ?? `Scan failed (${res.status})`);
+  // Throws RxScanUnread when the reader found no prescription in the photo.
+  return readRxScan('data' in json && json.data ? json.data : json);
 }
 
 export interface RxCaptureInput {
@@ -171,7 +157,7 @@ export interface RxCaptureInput {
   pd?: { single?: number | null; right?: number | null; left?: number | null };
   prescriber?: { name?: string | null; clinic?: string | null; date?: string | null };
   source: 'ocr' | 'manual';
-  confidence?: number | null;
+  confidence?: RxScanResult['confidence'];
   /** R2 key of the photo (from uploadRxPhoto), saved with the prescription. */
   fileKey?: string | null;
   /** Rx orders this prescription is for (each awaiting Rx); they move to rx_submitted. */
