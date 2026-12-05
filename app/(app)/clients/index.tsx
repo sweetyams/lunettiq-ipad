@@ -126,7 +126,7 @@ export default function ClientsScreen() {
       <View className="flex-1 flex-row">
         {/* List */}
         <View
-          className={twoPane ? 'ml-[24px] mb-[120px] bg-bg-surface border border-rim rounded-[28px] overflow-hidden' : 'flex-1'}
+          className={twoPane ? 'ml-[24px] mb-[120px] bg-bg-surface border border-rim rounded-[32px] overflow-hidden' : 'flex-1'}
           style={twoPane ? [{ width: layout.listWidth }, elevation.raised] : undefined}
         >
           <View className="px-[20px] pt-[16px] pb-[12px] gap-[12px]">

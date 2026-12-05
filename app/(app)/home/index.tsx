@@ -14,6 +14,7 @@ import { ErrorState } from '@/src/ui/ErrorState';
 import { toast } from '@/src/ui/useToastStore';
 import type { Appointment } from '@/src/api/appointments.types';
 import { useLayout } from '@/src/ui/layout';
+import { Rise } from '@/src/ui/glass';
 import { useT, useLangStore } from '@/src/i18n';
 
 export default function HomeScreen() {
@@ -91,7 +92,7 @@ export default function HomeScreen() {
 
         <View style={{ gap: 24, flexDirection: layout.twoPane ? 'row' : 'column', alignItems: layout.twoPane ? 'flex-start' : 'stretch' }}>
         {/* Appointments (side by side with the rail; stacked in portrait 11") */}
-        <View className={layout.twoPane ? 'flex-[3]' : ''}>
+        <Rise order={4} className={layout.twoPane ? 'flex-[3]' : ''}>
           <Section title={tr('floor.appointments')} count={list.length} padded={false}>
             {isLoading ? (
               <LoadingState />
@@ -117,13 +118,13 @@ export default function HomeScreen() {
               ))
             )}
           </Section>
-        </View>
+        </Rise>
 
         {/* Rail */}
         <View className={`gap-[24px] ${layout.twoPane ? 'flex-[2]' : ''}`}>
-          <TodayStatus />
-          <TrafficCounter />
-          <HoldsSection />
+          <Rise order={5}><TodayStatus /></Rise>
+          <Rise order={6}><TrafficCounter /></Rise>
+          <Rise order={7}><HoldsSection /></Rise>
         </View>
         </View>
       </ScrollView>

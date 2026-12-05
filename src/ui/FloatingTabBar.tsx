@@ -176,7 +176,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
                       tabItem.icon && (
                         <tabItem.icon
                           size={26}
-                          color={colors.textPrimary}
+                          color={kitColors.text}
                           strokeWidth={isFocused ? 2.4 : 1.6}
                         />
                       )
@@ -231,7 +231,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
               backgroundColor: pressed ? glass.tile : 'transparent',
             })}
           >
-            <UserPlus size={24} color={colors.textPrimary} strokeWidth={1.6} />
+            <UserPlus size={24} color={kitColors.text} strokeWidth={1.6} />
           </Pressable>
           <Pressable
             onPress={lock}

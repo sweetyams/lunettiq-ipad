@@ -30,6 +30,7 @@ This replaces "wait for Yann's frames" for the foundation. Yann's frames, when t
 | R6 | Display type lighter; screen headers on the card | `tailwind.config.js`, `PageHeader` |
 | R6b | Sign-in: wordmark on the backdrop, form on a glass card | `app/(auth)/login.tsx` |
 | R8 | The look goes app-wide through tokens: `bg-page` transparent, `bg-surface` frosted white (58%), `bg-elevated` 82% for controls, `border-rim` white edge, warm soft `elevation.raised`; the white page card is gone; titles 44 px light; buttons are pills | done |
+| R9 | Owner direction (Dec 4): darker, two colours only, glass cards with white text, bigger corners, stacked cards, quiet motion. Tokens flipped to light-on-dark (`text-*` white, `accent` white with ink text, status colours lightened); `glass.tint` dark; `Rise` and `PressCard` in `src/ui/glass/Motion.tsx` | done |
 | R7 | Visit, profile, catalogue polish (Yann's frames) | later |
 
 The Backdrop is drawn once at the root, behind every screen; the root gives navigators a transparent theme background (react-navigation's default `#F2F2F2` otherwise paints over it). Screens that need their own ground (lock, store picker) still set one.

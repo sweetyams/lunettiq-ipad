@@ -15,9 +15,9 @@ export function Section({ children, title, count, action, padded = true }: {
   padded?: boolean;
 }) {
   return (
-    <View className="bg-bg-surface border border-rim rounded-[24px] overflow-hidden" style={elevation.raised}>
+    <View className="bg-bg-surface border border-rim rounded-[32px] overflow-hidden" style={elevation.raised}>
       {title ? <SectionHeader title={title} count={count} action={action} /> : null}
-      <View className={padded ? 'px-[24px] pb-[24px]' : ''} style={!title && padded ? { paddingTop: 24 } : undefined}>
+      <View className={padded ? 'px-[28px] pb-[28px]' : ''} style={!title && padded ? { paddingTop: 28 } : undefined}>
         {children}
       </View>
     </View>
@@ -31,7 +31,7 @@ export function SectionHeader({ title, count, action }: {
   action?: { label: string; onPress: () => void };
 }) {
   return (
-    <View className="flex-row items-center justify-between px-[24px] pt-[20px] pb-[8px] min-h-[56px]">
+    <View className="flex-row items-center justify-between px-[28px] pt-[24px] pb-[8px] min-h-[60px]">
       <View className="flex-row items-center gap-[8px]">
         <Text className="text-caption-sm uppercase text-text-tertiary">{title}</Text>
         {typeof count === 'number' ? (

@@ -15,7 +15,7 @@ interface CardProps {
 export function Card({ children, editing = false, className = '' }: CardProps) {
   const editClasses = editing ? 'border-focus-ring' : 'border-rim';
   return (
-    <View className={`border rounded-[20px] bg-bg-surface overflow-hidden ${editClasses} ${className}`} style={elevation.raised}>
+    <View className={`border rounded-[28px] bg-bg-surface overflow-hidden ${editClasses} ${className}`} style={elevation.raised}>
       {children}
     </View>
   );

@@ -3,18 +3,19 @@
  * ActivityIndicator). Mirrors tailwind.config.js; use className tokens everywhere else.
  */
 export const kitColors = {
-  text: '#0A0A0A',
-  textSecondary: '#52525B',
-  textTertiary: '#71717A',
-  icon: '#52525B',
-  iconMuted: '#A1A1AA',
-  inverse: '#FFFFFF',
-  primary: '#171717',
-  border: '#E4E4E7',
-  subtle: '#F7F7F7',
-  success: '#008053',
-  warning: '#C76A18',
-  danger: '#E7000B',
-  info: '#0077BA',
+  text: '#FFFFFF',
+  textSecondary: 'rgba(255,255,255,0.78)',
+  textTertiary: 'rgba(255,255,255,0.6)',
+  icon: 'rgba(255,255,255,0.82)',
+  iconMuted: 'rgba(255,255,255,0.5)',
+  /** Icons on a white (primary) surface. */
+  inverse: '#0F1424',
+  primary: '#FFFFFF',
+  border: 'rgba(255,255,255,0.12)',
+  subtle: 'rgba(255,255,255,0.06)',
+  success: '#5EE0A6',
+  warning: '#F6BE7A',
+  danger: '#FF7A7A',
+  info: '#8CCBFF',
   brand: '#023891',
 } as const;

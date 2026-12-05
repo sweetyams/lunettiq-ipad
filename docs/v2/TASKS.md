@@ -104,7 +104,8 @@ Rules and references: [09-redesign-glass.md](09-redesign-glass.md). Surfaces onl
 | R6 | Display type lighter; headers on the card | ✅ | |
 | R6b | Sign-in on the backdrop, form on glass | ✅ | Checked on the 13" simulator, both orientations |
 | R8 | Glass through the signed-in app: no white page card, see-through pages, frosted panels with a white rim, pill buttons, gallery-size titles, Today's tiles, glass client list | ✅ | Seen signed in on the 13" simulator: Today, Clients, Orders. Visit, profile, catalogue not yet checked |
-| R7 | Visit, profile, catalogue polish | ⬜ | After R8; Yann's frames refine |
+| R9 | Dark glass: two-colour gradient (ink blue → cognac), white text, glass cards at 9% white, white primary actions; larger corners (32–36); Today hero as a stacked card with three slim tiles; content rises in on mount, cards sink on press (Reduce Motion respected) | ✅ | Today and the Walk-in sheet seen on the 13" simulator. Other screens follow the tokens, not yet looked at one by one (product photos on white, visit, profile, login) |
+| R7 | Visit, profile, catalogue polish | ⬜ | After R9; Yann's frames refine |
 
 ## Waiting on Foundry
 

@@ -50,43 +50,45 @@ module.exports = {
         // Backgrounds → bg-bg-{key}
         // Phase R8 (glass): pages are see-through to the drifting backdrop; panels are
         // frosted white over it; pressed/selected states are a faint warm tint, not grey.
+        // Phase R9 (dark glass): see-through pages over a dark two-colour gradient;
+        // panels are white glass at low opacity with white text on top.
         bg: {
           page:            'transparent',
-          surface:         'rgba(255, 255, 255, 0.58)', // glass panel
-          'surface-hover': 'rgba(28, 22, 16, 0.04)',
-          muted:           'rgba(28, 22, 16, 0.04)',    // accents only
-          subtle:          'rgba(28, 22, 16, 0.04)',    // accents only (alias)
-          inverse:         '#171717',
-          elevated:        'rgba(255, 255, 255, 0.82)', // controls on glass (secondary buttons, inputs)
-          solid:           '#FFFFFF',                   // where something must be opaque
-          overlay:         'rgba(10, 10, 10, 0.4)',
+          surface:         'rgba(255, 255, 255, 0.09)',  // glass card
+          'surface-hover': 'rgba(255, 255, 255, 0.06)',
+          muted:           'rgba(255, 255, 255, 0.06)',  // accents only
+          subtle:          'rgba(255, 255, 255, 0.06)',  // accents only (alias)
+          inverse:         '#FFFFFF',
+          elevated:        'rgba(255, 255, 255, 0.14)',  // controls on glass
+          solid:           'rgba(255, 255, 255, 0.24)',  // pressed control
+          overlay:         'rgba(0, 0, 0, 0.45)',
         },
 
         // Text → text-text-{key}
         text: {
-          primary:   '#0A0A0A',   // --foreground
-          secondary: '#52525B',
-          tertiary:  '#71717A',   // --muted-foreground
-          muted:     '#71717A',
-          dim:       'rgba(113, 113, 122, 0.6)', // --dim
-          inverse:   '#FFFFFF',
-          link:      '#0A0A0A',
-          error:     '#E7000B',
+          primary:   '#FFFFFF',
+          secondary: 'rgba(255, 255, 255, 0.78)',
+          tertiary:  'rgba(255, 255, 255, 0.6)',
+          muted:     'rgba(255, 255, 255, 0.6)',
+          dim:       'rgba(255, 255, 255, 0.4)',
+          inverse:   '#0F1424',   // text on a white surface
+          link:      '#FFFFFF',
+          error:     '#FF7A7A',
         },
 
         // Borders → border-border, border-border-{key}
         border: {
-          DEFAULT: 'rgba(28, 22, 16, 0.08)', // hairline on glass
-          hover:   'rgba(28, 22, 16, 0.14)',
-          strong:  'rgba(28, 22, 16, 0.14)',
-          inverse: 'rgba(255, 255, 255, 0.18)',
+          DEFAULT: 'rgba(255, 255, 255, 0.12)', // hairline on dark glass
+          hover:   'rgba(255, 255, 255, 0.22)',
+          strong:  'rgba(255, 255, 255, 0.22)',
+          inverse: 'rgba(15, 20, 36, 0.12)',
         },
 
         // Glass rim: the bright edge that makes a pane read as glass → border-rim
-        rim: 'rgba(255, 255, 255, 0.85)',
+        rim: 'rgba(255, 255, 255, 0.2)',
 
         // Focus ring → ring-focus-ring
-        'focus-ring': '#A1A1AA',  // --ring
+        'focus-ring': 'rgba(255, 255, 255, 0.5)',  // --ring
 
         // Brand (Lunettiq blue — identity moments only, from the storefront)
         brand: {
@@ -98,24 +100,24 @@ module.exports = {
 
         // Accent = Found UI --primary: the one primary action per view
         accent: {
-          DEFAULT: '#171717',
-          hover:   '#262626',
-          text:    '#FFFFFF',
+          DEFAULT: '#FFFFFF',
+          hover:   'rgba(255, 255, 255, 0.86)',
+          text:    '#0F1424',
         },
 
         // Status (Found UI): text colour, soft background, ring
-        error:          '#E7000B',
-        'error-soft':   'rgba(231, 0, 11, 0.08)',
-        'error-ring':   'rgba(231, 0, 11, 0.2)',
-        success:        '#008053',
-        'success-soft': '#E6F7EE',
-        'success-ring': '#B1E1C9',
-        warning:        '#C76A18',
-        'warning-soft': '#FCF3E2',
-        'warning-ring': '#EDD5A3',
-        info:           '#0077BA',
-        'info-soft':    '#E7F5FF',
-        'info-ring':    '#B2DAF9',
+        error:          '#FF7A7A',
+        'error-soft':   'rgba(255, 122, 122, 0.16)',
+        'error-ring':   'rgba(255, 122, 122, 0.4)',
+        success:        '#5EE0A6',
+        'success-soft': 'rgba(94, 224, 166, 0.16)',
+        'success-ring': 'rgba(94, 224, 166, 0.4)',
+        warning:        '#F6BE7A',
+        'warning-soft': 'rgba(246, 190, 122, 0.16)',
+        'warning-ring': 'rgba(246, 190, 122, 0.4)',
+        info:           '#8CCBFF',
+        'info-soft':    'rgba(140, 203, 255, 0.16)',
+        'info-ring':    'rgba(140, 203, 255, 0.4)',
 
         // Commerce
         sale:      '#E7000B',
@@ -124,8 +126,8 @@ module.exports = {
 
         // Skeleton → bg-skeleton-bg, bg-skeleton-shimmer
         skeleton: {
-          bg:      'rgba(28, 22, 16, 0.05)',
-          shimmer: 'rgba(28, 22, 16, 0.09)',
+          bg:      'rgba(255, 255, 255, 0.08)',
+          shimmer: 'rgba(255, 255, 255, 0.14)',
         },
 
         // ─── Legacy names (old navy/green palette) ─────────────────────────────
