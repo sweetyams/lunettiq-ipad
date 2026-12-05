@@ -65,9 +65,10 @@ export const glass = {
   /** Sheets and forms: smoked glass, dark enough that the page behind never competes with a form. */
   fillStrong: 'rgba(12,16,28,0.8)',
   /** Tints handed to the system's Liquid Glass (iOS 26+). The optics are Apple's; these only colour it. */
-  liquidSmoke: 'rgba(10,14,30,0.08)',
+  // Navy, not neutral: over white frame photos a neutral tint reads as grey.
+  liquidSmoke: 'rgba(1,28,77,0.5)',
   liquidFrost: 'rgba(255,255,255,0.12)',
-  liquidStrong: 'rgba(8,11,22,0.16)',
+  liquidStrong: 'rgba(1,22,62,0.62)',
   /** Reduce Transparency: solid. */
   solid: '#0E1220',
   /** Toasts: solid, a shade lighter than a sheet so they read over one. */
