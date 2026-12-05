@@ -64,7 +64,7 @@ export default function AppLayout() {
   const upcomingCount = todayAppointments?.filter(
     (a: { status: string }) => a.status === 'scheduled' || a.status === 'confirmed'
   ).length ?? 0;
-  if (upcomingCount > 0) badges.home = upcomingCount;
+  if (upcomingCount > 0) badges.manage = upcomingCount;
   if (rxCounts?.ready) badges.orders = rxCounts.ready;
   const callsDue = followUps?.filter((f) => f.due === 'call_now' || f.due === 'last_chance').length ?? 0;
   if (callsDue > 0) badges['follow-ups'] = callsDue;
@@ -93,10 +93,12 @@ export default function AppLayout() {
           sceneStyle: { backgroundColor: 'transparent', paddingTop: frame.gap },
         }}
       >
-        {/* V2 tabs (plan §4): Floor · Clients · Frames · Orders · Follow-ups · Review · Profile */}
+        {/* Floor side: Home (moments) · Find · Frames. Manage side: Today · Clients · Orders · Follow-ups · Review · Profile */}
         <Tabs.Screen name="home" options={{ title: 'Floor' }} />
         <Tabs.Screen name="clients" options={{ title: 'Clients' }} />
         <Tabs.Screen name="products" options={{ title: 'Frames' }} />
+        {/* Manage side (doc 11): the day's desk, then the queues */}
+        <Tabs.Screen name="manage" options={{ title: 'Today' }} />
         <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
         <Tabs.Screen name="follow-ups" options={{ title: 'Follow-ups' }} />
         <Tabs.Screen name="review" options={{ title: 'Approvals' }} />

@@ -29,6 +29,10 @@ Replaces R8/R9 (see doc 09). R9 put grey translucent boxes, hairlines and a fake
 | Corners | 32 lead cards and sheets, 28 plates, pills fully round. |
 | Motion | Rise: 12 pt, 600 ms, `cubic-bezier(0.22,1,0.36,1)`, 60 ms stagger. Press: scale 0.98 spring. Light drift 60 s. |
 
+## Amended by doc 11 (same day)
+
+The floor side's ground is now a drifting mauve / ember / dusk-blue field and its cards are frosted glass; aura (gradient) cards are retired from Home. Rule: light in the ground or in the cards, never both.
+
 ## What it is not
 
 No hairline borders around panels. No stacked fake layers. No uppercase micro-labels on every block. No more than one primary (white) action per screen. No two-colour gradients.

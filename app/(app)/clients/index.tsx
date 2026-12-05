@@ -13,6 +13,8 @@ import { Badge, Button, FilterChips, ListRow, PageHeader, Section, StatRow, elev
 import type { Client, ClientSearchParams } from '@/src/api/clients.types';
 import { useLayout, useKeyboard } from '@/src/ui/layout';
 import { useT, type TKey } from '@/src/i18n';
+import { useAppSide } from '@/src/features/floor/useAppSide';
+import { FindClient } from '@/src/features/clients/FindClient';
 
 // --- Types ---
 type FilterType = 'all' | 'recent' | 'cult' | 'vault' | 'incomplete';
@@ -26,7 +28,13 @@ const FILTERS: { key: FilterType; label: string }[] = [
 ];
 
 // --- Main Screen ---
+/** Floor side: find someone. Manage side: the client list. */
 export default function ClientsScreen() {
+  const side = useAppSide((st) => st.side);
+  return side === 'floor' ? <FindClient /> : <ClientList />;
+}
+
+function ClientList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);

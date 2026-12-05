@@ -1,6 +1,7 @@
 import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, Users, ClipboardList, PhoneCall, FileCheck, Lock, Glasses, UserPlus } from 'lucide-react-native';
+import { Home, Users, ClipboardList, PhoneCall, FileCheck, Lock, Glasses, UserPlus, LayoutDashboard, Search, Sparkles, SlidersHorizontal } from 'lucide-react-native';
+import { SIDE_TABS, sideOfRoute, useAppSide } from '@/src/features/floor/useAppSide';
 import { useQuickClient } from '@/src/features/clients/useQuickClient';
 import { useAuthContext } from '@/src/features/auth/AuthProvider';
 import { useUser } from '@clerk/clerk-expo';
@@ -31,6 +32,7 @@ interface TabItemConfig {
 /** V2 tabs (plan §4). Matched to routes by name; routes not listed here are not tabs. */
 const TAB_ITEMS: TabItemConfig[] = [
   { key: 'home', label: 'Floor', icon: Home },
+  { key: 'manage', label: 'Today', icon: LayoutDashboard },
   { key: 'clients', label: 'Clients', icon: Users },
   { key: 'products', label: 'Frames', icon: Glasses },
   { key: 'orders', label: 'Orders', icon: ClipboardList },
@@ -79,6 +81,22 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
   // x of each tab inside the pill, measured on layout; the tile glides to the focused one.
   const [tabX, setTabX] = useState<Record<string, number>>({});
   const focusedKey = state.routes[state.index]?.key;
+  const focusedName = state.routes[state.index]?.name ?? '';
+  // Two sides, one bar: the floor's few moments, or the desk's tabs. A route that lives on
+  // one side only (a deep link to Orders, say) pulls the bar to that side.
+  const side = useAppSide((st) => st.side);
+  const setSide = useAppSide((st) => st.setSide);
+  useEffect(() => {
+    const s = sideOfRoute(focusedName);
+    if (s) setSide(s);
+  }, [focusedName, setSide]);
+  const other = side === 'floor' ? 'manage' : 'floor';
+  const flip = () => {
+    setSide(other);
+    navigation.navigate(other === 'floor' ? 'home' : 'manage');
+  };
+  // What's waiting on the desk, shown on the flip control while on the floor.
+  const deskCount = side === 'floor' ? SIDE_TABS.manage.reduce((n, k) => n + (k === 'manage' ? 0 : badges?.[k] ?? 0), 0) : 0;
   const tileX = useSharedValue(-1);
   useEffect(() => {
     const x = focusedKey ? tabX[focusedKey] : undefined;
@@ -106,9 +124,13 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
         <View style={{ gap: 16 }} className="flex-row items-center">
           {/* The current tab's white tile, gliding under the icons */}
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 52, height: 52, borderRadius: 26, backgroundColor: glass.tile }, glass.tileShadow, tileStyle]} />
-          {state.routes.map((route, index) => {
-            const tabItem = TAB_ITEMS.find((t) => t.key === route.name);
-            if (!tabItem || hidden?.includes(tabItem.key)) return null;
+          {SIDE_TABS[side].map((name) => {
+            const index = state.routes.findIndex((r) => r.name === name);
+            const route = state.routes[index];
+            const tabItem = TAB_ITEMS.find((t) => t.key === name);
+            if (!route || !tabItem || hidden?.includes(tabItem.key)) return null;
+            // On the floor, Clients is "find someone".
+            const Icon = side === 'floor' && name === 'clients' ? Search : tabItem.icon;
 
             const descriptor = descriptors[route.key];
             const isFocused = state.index === index;
@@ -173,8 +195,8 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
                         </Text>
                       </View>
                     ) : (
-                      tabItem.icon && (
-                        <tabItem.icon
+                      Icon && (
+                        <Icon
                           size={26}
                           color={kitColors.text}
                           strokeWidth={isFocused ? 2.4 : 1.6}
@@ -216,8 +238,25 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
               grouping). It used to be an edge tab floating over content, where a tap
               near the right end of a row locked the iPad by accident. */}
           <View style={{ width: 1, height: 28, backgroundColor: glass.hairline }} />
-          {/* New client from any screen (gap checklist: "create customer reachable from any page"). */}
+          {/* Flip to the other side of the app. */}
           <Pressable
+            onPress={flip}
+            accessibilityRole="button"
+            accessibilityLabel={translate(uiLang, other === 'floor' ? 'tabs.flipFloorA11y' : 'tabs.flipManageA11y')}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <View style={{ height: 52, borderRadius: 26, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: glass.chip }}>
+            {other === 'floor' ? <Sparkles size={20} color={kitColors.text} strokeWidth={1.6} /> : <SlidersHorizontal size={20} color={kitColors.text} strokeWidth={1.6} />}
+            <Text style={{ color: kitColors.text, fontSize: 16, fontWeight: '500' }}>{translate(uiLang, other === 'floor' ? 'tabs.flipFloor' : 'tabs.flipManage')}</Text>
+            {deskCount > 0 ? (
+              <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: kitColors.primary }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: kitColors.inverse }}>{deskCount > 99 ? '99+' : deskCount}</Text>
+              </View>
+            ) : null}
+            </View>
+          </Pressable>
+          {/* New client from any desk screen (gap checklist: "create customer reachable from any page"). On the floor it is a moment on Home. */}
+          {side === 'manage' ? <Pressable
             onPress={() => showQuickClient()}
             accessibilityRole="button"
             accessibilityLabel={translate(uiLang, 'tabs.newClient')}
@@ -232,7 +271,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
             })}
           >
             <UserPlus size={24} color={kitColors.text} strokeWidth={1.6} />
-          </Pressable>
+          </Pressable> : null}
           <Pressable
             onPress={lock}
             accessibilityRole="button"

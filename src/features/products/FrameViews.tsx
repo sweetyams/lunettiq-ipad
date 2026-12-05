@@ -1,0 +1,110 @@
+/**
+ * Other ways to look at the catalogue (doc 11), beside the grid:
+ *  - FrameRows: one row per shape / colour / material, each scrolling left to right.
+ *  - FrameFlip: one frame at a time, large, flipped through left to right.
+ * Both take the same filtered families as the grid.
+ */
+import { useMemo, useState } from 'react';
+import { View, Text, FlatList, ScrollView, Pressable, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Image } from 'expo-image';
+import { ArrowUpRight } from 'lucide-react-native';
+import { sizedImage } from '@/src/ui/imageUrl';
+import { ProductCard, formatPrice } from '@/src/ui/ProductCard';
+import { GlassPane } from '@/src/ui/glass';
+import { kitColors } from '@/src/ui/kit';
+import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
+import { useLangStore } from '@/src/i18n';
+import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
+import { rowsByColour, rowsByGroup } from './frameRows';
+import type { FrameFamily } from './families';
+import type { Product } from '@/src/api/products.types';
+
+export function FrameRows({ families, group, filterData, subtitle, onOpen }: {
+  families: FrameFamily[]; group?: FilterGroup; filterData?: FiltersResponse; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily, member?: Product) => void;
+}) {
+  const lang = useLangStore((st) => st.uiLang);
+  const rows = useMemo(() => (group && filterData ? rowsByGroup(families, group, filterData.products, lang) : rowsByColour(families)), [families, group, filterData, lang]);
+  return (
+    <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 20, paddingBottom: 160, gap: 36 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag">
+      {rows.map((row) => (
+        <View key={row.key} className="gap-[14px]">
+          <View className="flex-row items-baseline gap-[10px] px-[44px]">
+            {row.swatch ? <View className="w-[12px] h-[12px] rounded-full" style={{ backgroundColor: row.swatch }} /> : null}
+            <Text className="text-display-md text-text-primary" style={{ fontWeight: '300' }}>{row.label}</Text>
+            <Text className="text-body-md text-text-dim" style={{ fontVariant: ['tabular-nums'] }}>{row.families.length}</Text>
+          </View>
+          <FlatList
+            horizontal
+            data={row.families}
+            keyExtractor={(f) => f.key}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 44, gap: 20 }}
+            initialNumToRender={5}
+            renderItem={({ item }) => (
+              <View style={{ width: 232 }}>
+                <ProductCard product={row.show?.[item.key] ?? item.lead} name={item.name} subtitle={subtitle(item)} priceFrom={item.priceMin} stockStatus={item.stockBucket} onPress={() => onOpen(item, row.show?.[item.key])} />
+              </View>
+            )}
+          />
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+export function FrameFlip({ families, subtitle, onOpen }: { families: FrameFamily[]; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily) => void }) {
+  const { width, height } = useWindowDimensions();
+  const staff = usePrivacyStore((s) => s.mode) === 'staff';
+  const [index, setIndex] = useState(0);
+  const cardW = Math.min(width - 140, 760);
+  const gap = 24;
+  const photo = Math.min(cardW - 64, Math.max(280, height - 760));
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const i = Math.round(e.nativeEvent.contentOffset.x / (cardW + gap));
+    if (i !== index) setIndex(i);
+  };
+  return (
+    <View className="flex-1 pt-[20px]">
+      <FlatList
+        horizontal
+        data={families}
+        keyExtractor={(f) => f.key}
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardW + gap}
+        decelerationRate="fast"
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingHorizontal: (width - cardW) / 2, gap }}
+        getItemLayout={(_, i) => ({ length: cardW + gap, offset: (cardW + gap) * i, index: i })}
+        initialNumToRender={3}
+        windowSize={5}
+        renderItem={({ item, index: i }) => {
+          const price = staff ? formatPrice(item.priceMin) : null;
+          const image = item.lead.images[0];
+          return (
+            <Pressable onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={[item.name, subtitle(item), price].filter(Boolean).join(', ')} style={{ width: cardW }}>
+              <GlassPane radius={40} frost className="p-[32px] gap-[28px]">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-body-md text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{String(i + 1).padStart(2, '0')} / {String(families.length).padStart(2, '0')}</Text>
+                  {price ? <Text className="text-body-lg text-text-primary">{price}</Text> : null}
+                </View>
+                <View className="self-center rounded-[28px] overflow-hidden bg-bg-surface" style={{ width: photo, height: photo }}>
+                  {image ? <Image source={{ uri: sizedImage(image.url, 1200) }} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors /> : null}
+                </View>
+                <View className="flex-row items-end justify-between gap-[16px]">
+                  <View className="flex-1 gap-[6px]">
+                    <Text className="text-display-xxl text-text-primary" style={{ fontWeight: '300' }} numberOfLines={1} adjustsFontSizeToFit>{item.name}</Text>
+                    <Text className="text-body-xl text-text-secondary" numberOfLines={1}>{subtitle(item)}</Text>
+                  </View>
+                  <View className="w-[56px] h-[56px] rounded-full items-center justify-center border border-border-strong">
+                    <ArrowUpRight size={22} color={kitColors.text} strokeWidth={1.5} />
+                  </View>
+                </View>
+              </GlassPane>
+            </Pressable>
+          );
+        }}
+      />
+    </View>
+  );
+}

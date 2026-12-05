@@ -16,9 +16,13 @@ import { productKey, type ProductListParams } from '@/src/api/products.types';
 import { groupByFamily, eyewearType, type EyewearType, type FrameFamily } from '@/src/features/products/families';
 import { usePromotion, promotionApplies } from '@/src/api/usePromotion';
 import { searchProducts } from '@/src/features/products/search';
+import { FrameRows, FrameFlip } from '@/src/features/products/FrameViews';
+import { useLangStore } from '@/src/i18n';
 
 type Sort = 'newest' | 'best-match' | 'price-asc' | 'price-desc';
 type Kind = 'all' | EyewearType;
+/** How the catalogue is laid out: the grid, rows by a filter group (shape, colour…), or one at a time. */
+type Layout = 'grid' | 'flip' | `by:${string}`;
 // The whole catalogue in one page (158 frames on the demo store): families need every colour to group.
 const PAGE = 300;
 
@@ -44,6 +48,8 @@ export default function FramesScreen() {
   const [facets, setFacets] = useState<Record<string, string[]>>({});
   const [showFilters, setShowFilters] = useState(false);
   const [kind, setKind] = useState<Kind>('all');
+  const [view, setView] = useState<Layout>('grid');
+  const lang = useLangStore((st) => st.uiLang);
   const { data: promo } = usePromotion();
   const [limit, setLimit] = useState(PAGE);
 
@@ -85,6 +91,11 @@ export default function FramesScreen() {
 
   // One card per family (AURA: green and tortoise, optical and sun), as on lunettiq.com.
   const families = useMemo(() => groupByFamily(products, kind === 'all' ? null : kind), [products, kind]);
+
+  // Rows can be organised by any filter group that sorts frames into a handful of values.
+  const groupable = useMemo(() => (filterData?.groups ?? []).filter((g) => g.displayType !== 'range' && g.values.length > 1).slice(0, 4), [filterData]);
+  const rowGroup = view.startsWith('by:') ? groupable.find((g) => `by:${g.code}` === view) : undefined;
+  const open = useCallback((f: FrameFamily, member?: Parameters<typeof productKey>[0]) => router.push(`/products/${productKey(member ?? f.lead)}`), [router]);
 
   const total = data?.meta?.total ?? products.length;
   const activeFilters = stock.length + Object.values(facets).reduce((n, v) => n + v.length, 0);
@@ -146,7 +157,17 @@ export default function FramesScreen() {
           onChange={setKind}
           options={[{ key: 'all', label: 'All' }, { key: 'optical', label: 'Optical' }, { key: 'sun', label: 'Sun' }]}
         />
-        <View className="w-[1px] h-[28px] bg-border" />
+        <FilterChips<Layout>
+          value={view}
+          onChange={setView}
+          options={[
+            { key: 'grid', label: 'Grid' },
+            ...groupable.map((g) => ({ key: `by:${g.code}` as const, label: `By ${(g.label?.[lang] ?? g.label?.en ?? g.code).toLowerCase()}` })),
+            // No colour group in the store's filters: group by the colours in the frame names.
+            ...(groupable.some((g) => /colou?r/i.test(g.code)) ? [] : [{ key: 'by:~colour' as const, label: 'By colour' }]),
+            { key: 'flip', label: 'One at a time' },
+          ]}
+        />
         <FilterChips<Sort>
           value={sort}
           onChange={setSort}
@@ -167,6 +188,10 @@ export default function FramesScreen() {
 
       {isLoading && !data ? <LoadingState /> : error && !data ? <ErrorState error={error} onRetry={refetch} /> : families.length === 0 ? (
         <EmptyState message={debounced || activeFilters || kind !== 'all' ? 'No frames match. Try fewer filters.' : 'No frames in the catalogue yet.'} actionLabel={debounced || activeFilters || kind !== 'all' ? 'Clear search and filters' : undefined} onAction={debounced || activeFilters || kind !== 'all' ? clear : undefined} />
+      ) : view.startsWith('by:') ? (
+        <FrameRows families={families} group={rowGroup} filterData={filterData} subtitle={familyLine} onOpen={open} />
+      ) : view === 'flip' ? (
+        <FrameFlip families={families} subtitle={familyLine} onOpen={open} />
       ) : (
         <FlatList
           key={`grid-${numColumns}`}

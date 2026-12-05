@@ -14,13 +14,15 @@ interface Props {
   radius?: number;
   /** More opaque, for surfaces that carry text and forms (sheets). */
   strong?: boolean;
+  /** Lighter frost for cards over the floor's ground. */
+  frost?: boolean;
   /** Drop the shadow (e.g. nested panes). */
   flat?: boolean;
   style?: StyleProp<ViewStyle>;
   className?: string;
 }
 
-export function GlassPane({ children, radius = 28, strong, flat, style, className }: Props) {
+export function GlassPane({ children, radius = 28, strong, frost, flat, style, className }: Props) {
   const { reduceTransparency } = useGlassPrefs();
   const outer: ViewStyle = { borderRadius: radius, ...(flat ? {} : glass.shadow) };
   if (reduceTransparency) {
@@ -34,7 +36,7 @@ export function GlassPane({ children, radius = 28, strong, flat, style, classNam
     <View className={className} style={[outer, style]}>
       <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]} pointerEvents="none">
         <BlurView intensity={glass.blur} tint={glass.tint} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong ? glass.fillStrong : glass.fill }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: strong ? glass.fillStrong : frost ? glass.frost : glass.fill }]} />
       </View>
       {children}
     </View>

@@ -9,13 +9,15 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-nat
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { backdrop, motion } from './tokens';
 import { useGlassPrefs } from './useGlassPrefs';
+import { useAppSide } from '@/src/features/floor/useAppSide';
 
-const OVERSCAN = 0.14;
+const OVERSCAN = 0.2;
 
 export function Backdrop() {
   const { width, height } = useWindowDimensions();
   const { reduceMotion } = useGlassPrefs();
   const t = useSharedValue(0);
+  const ground = backdrop[useAppSide((st) => st.side)];
 
   useEffect(() => {
     if (reduceMotion) {
@@ -29,9 +31,9 @@ export function Backdrop() {
 
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateX: (t.value - 0.5) * 0.05 * width },
-      { translateY: (t.value - 0.5) * 0.04 * height },
-      { rotate: `${t.value * 5}deg` },
+      { translateX: (t.value - 0.5) * 0.14 * width },
+      { translateY: (t.value - 0.5) * 0.1 * height },
+      { rotate: `${(t.value - 0.5) * 10}deg` },
     ],
   }));
 
@@ -43,11 +45,11 @@ export function Backdrop() {
       <Svg width={w} height={h}>
         <Defs>
           <LinearGradient id="bd-base" x1="0.4" y1="0" x2="0.6" y2="1">
-            <Stop offset="0" stopColor={backdrop.base[0]} />
-            <Stop offset="0.4" stopColor={backdrop.base[1]} />
-            <Stop offset="1" stopColor={backdrop.base[2]} />
+            <Stop offset="0" stopColor={ground.base[0]} />
+            <Stop offset="0.4" stopColor={ground.base[1]} />
+            <Stop offset="1" stopColor={ground.base[2]} />
           </LinearGradient>
-          {backdrop.pools.map((p, i) => (
+          {ground.pools.map((p, i) => (
             <RadialGradient key={i} id={`bd-pool-${i}`} cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fx={p.cx} fy={p.cy} gradientUnits="objectBoundingBox">
               <Stop offset="0" stopColor={p.color} stopOpacity={p.opacity} />
               <Stop offset="0.72" stopColor={p.color} stopOpacity={0} />
@@ -55,7 +57,7 @@ export function Backdrop() {
           ))}
         </Defs>
         <Rect x={0} y={0} width={w} height={h} fill="url(#bd-base)" />
-        {backdrop.pools.map((_, i) => <Rect key={i} x={0} y={0} width={w} height={h} fill={`url(#bd-pool-${i})`} />)}
+        {ground.pools.map((_, i) => <Rect key={i} x={0} y={0} width={w} height={h} fill={`url(#bd-pool-${i})`} />)}
       </Svg>
     </Animated.View>
   );

@@ -5,17 +5,18 @@
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useState } from 'react';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { aura } from './tokens';
+import { aura, type AuraTone } from './tokens';
 
-export function Aura({ radius = 32 }: { radius?: number }) {
+export function Aura({ radius = 32, tone = 'ember' }: { radius?: number; tone?: AuraTone }) {
+  const t = aura.tones[tone];
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   return (
-    <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden', backgroundColor: aura.base }]}>
+    <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden', backgroundColor: t.base }]}>
       {size.w > 0 ? (
         <Svg width={size.w} height={size.h}>
           <Defs>
-            {aura.pools.map((p, i) => (
+            {t.pools.map((p, i) => (
               <RadialGradient key={i} id={`aura-${i}`} cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fx={p.cx} fy={p.cy} gradientUnits="objectBoundingBox">
                 <Stop offset="0" stopColor={p.color} stopOpacity={p.opacity} />
                 <Stop offset="1" stopColor={p.color} stopOpacity={0} />
@@ -27,7 +28,7 @@ export function Aura({ radius = 32 }: { radius?: number }) {
               <Stop offset="1" stopColor={aura.foot} stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          {aura.pools.map((_, i) => <Rect key={i} x={0} y={0} width={size.w} height={size.h} fill={`url(#aura-${i})`} />)}
+          {t.pools.map((_, i) => <Rect key={i} x={0} y={0} width={size.w} height={size.h} fill={`url(#aura-${i})`} />)}
           <Rect x={0} y={0} width={size.w} height={size.h} fill="url(#aura-foot)" />
         </Svg>
       ) : null}
