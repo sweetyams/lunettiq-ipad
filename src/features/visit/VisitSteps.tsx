@@ -87,11 +87,11 @@ export function StepFooter({ onEnd }: { onEnd: () => void }) {
   // The floating tab bar sits at the foot, centred, and the iPad's home bar under it. On a
   // wide screen Back and Next flank the tab bar on its own row; on a narrow one there is
   // no room beside it, so they sit just above it. Never under either.
-  const barBottom = Math.max(insets.bottom, 12) + 20;
-  const BAR_H = 76;
+  const barBottom = Math.max(insets.bottom, 12) + (width < 900 ? 10 : 20);
+  const BAR_H = width < 900 ? 68 : 76;
   const paddingBottom = width >= 1000 ? barBottom + (BAR_H - 44) / 2 : barBottom + BAR_H + 10;
   return (
-    <View className="flex-row items-center gap-[8px] px-[32px] pt-[12px]" style={{ paddingBottom }}>
+    <View className="flex-row items-center gap-[8px] pt-[12px]" style={{ paddingBottom, paddingHorizontal: width < 900 ? 20 : 32 }}>
       {prev ? <Button label={tr('visit.back')} variant="ghost" onPress={() => setStep(prev)} /> : null}
       <View className="flex-1" />
       {next ? <Button label={tr('visit.next', { step: tr(`visit.steps.${next}` as TKey) })} variant="primary" onPress={() => setStep(next)} />
@@ -101,8 +101,9 @@ export function StepFooter({ onEnd }: { onEnd: () => void }) {
 }
 
 function StepPage({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  const compact = useWindowDimensions().width < 900;
   return (
-    <ScrollView className="flex-1" contentContainerStyle={{ padding: 32, paddingBottom: 48, gap: 24 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView className="flex-1" contentContainerStyle={{ padding: compact ? 20 : 32, paddingBottom: 48, gap: compact ? 18 : 24 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View className="gap-[4px]">
         <Text className="text-display-sm text-text-primary">{title}</Text>
         {hint ? <Text className="text-body-md text-text-tertiary">{hint}</Text> : null}

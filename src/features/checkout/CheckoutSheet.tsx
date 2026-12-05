@@ -14,6 +14,7 @@ import { describeError } from '@/src/ui/kit/states';
 import { APIError } from '@/src/api/client';
 import { useLangStore } from '@/src/i18n';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
+import { useLayout } from '@/src/ui/layout';
 import {
   cartQuoteCents, checkoutIsStale, linesMissingVariant, newIdempotencyKey,
   useCancelCheckout, useCheckoutStatus, useCreateCheckout, useRecordSquarePayment, useSendCheckoutLink, validSendTarget,
@@ -46,6 +47,7 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
   const cancel = useCancelCheckout();
   const square = useRecordSquarePayment();
   const [mode, setMode] = useState<'cart' | 'square'>('cart');
+  const narrow = useLayout().size === 'compact';
   const [squareAmount, setSquareAmount] = useState('');
   const [squareRef, setSquareRef] = useState('');
   const send = useSendCheckoutLink();
@@ -240,11 +242,12 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
         primary={sendVia
           ? { label: fr ? 'Envoyer' : 'Send', onPress: sendLink, disabled: !validSendTarget(sendVia, sendTo), loading: send.isPending }
           : { label: fr ? 'Envoyer par courriel' : 'Email the link', onPress: () => openSend('email') }}>
-        <View className="flex-row gap-[32px] items-start">
+        {/* Narrow iPads: the code on top, the rest under it; side by side there is no room to read. */}
+        <View className={narrow ? 'gap-[24px] items-center' : 'flex-row gap-[32px] items-start'}>
           <View className="p-[12px] bg-bg-page border border-border rounded-lg">
-            <QrCode value={checkout.invoiceUrl} size={300} accessibilityLabel={fr ? 'Code QR du lien de paiement' : 'Payment link QR code'} />
+            <QrCode value={checkout.invoiceUrl} size={narrow ? 240 : 300} accessibilityLabel={fr ? 'Code QR du lien de paiement' : 'Payment link QR code'} />
           </View>
-          <View className="flex-1 gap-[16px]">
+          <View className={narrow ? 'self-stretch gap-[16px]' : 'flex-1 gap-[16px]'}>
             <KeyValue mono rows={[
               ...(checkout.orderNumber ? [{ label: fr ? 'Commande' : 'Order', value: checkout.orderNumber }] : []),
               { label: fr ? 'Sous-total (taxes au paiement)' : 'Subtotal (tax added at payment)', value: <Text className="text-heading-lg text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{money(checkout.totalCents)}</Text> },

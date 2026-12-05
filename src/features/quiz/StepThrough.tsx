@@ -64,11 +64,13 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
 
   const wide = width > height;
   const cols = columnsFor(step.options.length, wide);
-  const pad = 44;
-  const gap = 16;
+  // Narrow iPads (mini, 11-inch portrait): less margin, shorter cards, so five answers fit a page.
+  const narrow = width < 900;
+  const pad = narrow ? 24 : 44;
+  const gap = narrow ? 12 : 16;
   const inner = Math.min(width - pad * 2, 1040);
   const cardW = Math.floor((inner - gap * (cols - 1)) / cols);
-  const cardH = step.options.length <= 4 ? (wide ? 260 : 220) : 150;
+  const cardH = step.options.length <= 4 ? (wide ? 260 : narrow ? 180 : 220) : narrow ? 132 : 150;
   const line = note?.(answers) ?? null;
   const enter = (forward ? FadeInRight : FadeInLeft).duration(motion.riseMs).reduceMotion(ReduceMotion.System);
   const exit = (forward ? FadeOutLeft : FadeOutRight).duration(160).reduceMotion(ReduceMotion.System);
@@ -99,7 +101,7 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
           </View>
 
           <Animated.View key={step.key} entering={enter} exiting={exit} className="flex-1">
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 32, gap: 40 }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: narrow ? 20 : 32, gap: narrow ? 28 : 40 }}>
               <View className="items-center gap-[14px]" style={{ maxWidth: 820 }}>
                 <Text className="text-body-md text-text-secondary">{title} · {labels.of(index + 1, steps.length)}</Text>
                 <Text className="text-display-xxl text-text-primary text-center" style={{ fontWeight: '300' }}>{step.question}</Text>
@@ -128,8 +130,8 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
                         );
                         // Chosen: a solid white card with ink text. No light, no gradient.
                         return on
-                          ? <View className="bg-accent p-[24px] justify-between" style={{ height: cardH, borderRadius: 32 }}>{body}</View>
-                          : <GlassPane radius={32} frost flat className="p-[24px] justify-between" style={{ height: cardH }}>{body}</GlassPane>;
+                          ? <View className="bg-accent justify-between" style={{ height: cardH, borderRadius: narrow ? 26 : 32, padding: narrow ? 18 : 24 }}>{body}</View>
+                          : <GlassPane radius={narrow ? 26 : 32} frost flat className="justify-between" style={{ height: cardH, padding: narrow ? 18 : 24 }}>{body}</GlassPane>;
                       })()}
                     </PressCard>
                   );

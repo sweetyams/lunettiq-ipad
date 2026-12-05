@@ -19,3 +19,18 @@
   descent-override: 25%;
   line-gap-override: 0%;
 }
+
+/*
+ * Type scale by iPad width. tailwind.config.js holds the 13-inch sizes; an iPad narrower than
+ * 900 pt (mini, 10.9 and 11-inch in portrait) gets these smaller headline sizes so they fit
+ * their cards. Body text keeps its 14/16 px floor on every iPad.
+ */
+@media (max-width: 899px) {
+  .text-display-xxl { font-size: 42px; line-height: 46px; }
+  .text-display-xl { font-size: 34px; line-height: 40px; }
+  .text-display-lg { font-size: 28px; line-height: 34px; }
+  .text-display-md { font-size: 24px; line-height: 30px; }
+  .text-display-sm { font-size: 21px; line-height: 27px; }
+  .text-heading-xl { font-size: 18px; line-height: 26px; }
+  .text-body-xl { font-size: 17px; line-height: 25px; }
+}

@@ -12,6 +12,7 @@ import { kitColors } from '@/src/ui/kit/colors';
 import { useEffect, useState } from 'react';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GlassPane, glass, motion, useGlassPrefs } from '@/src/ui/glass';
+import { useLayout } from '@/src/ui/layout';
 
 /**
  * FloatingTabBar — floating glass pill at the bottom (Phase R4).
@@ -63,6 +64,8 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
   const { colors } = useDesignTokens();
   const { activeOperator } = useOperatorStore();
   const insets = useSafeAreaInsets();
+  // Narrow iPads (mini, 11-inch portrait): the desk side has ten controls, so they sit closer.
+  const compact = useLayout().size === 'compact';
   const showQuickClient = useQuickClient((st) => st.show);
 
   const { user } = useUser();
@@ -76,7 +79,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
     .toUpperCase()
     .slice(0, 2) || '?';
 
-  const bottomOffset = Math.max(insets.bottom, 12) + 20;
+  const bottomOffset = Math.max(insets.bottom, 12) + (compact ? 10 : 20);
   const { reduceMotion } = useGlassPrefs();
   // x of each tab inside the pill, measured on layout; the tile glides to the focused one.
   const [tabX, setTabX] = useState<Record<string, number>>({});
@@ -117,11 +120,11 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
         <GlassPane
           radius={38}
           style={{
-            paddingHorizontal: 12,
-            paddingVertical: 12,
+            paddingHorizontal: compact ? 8 : 12,
+            paddingVertical: compact ? 8 : 12,
           }}
         >
-        <View style={{ gap: 16 }} className="flex-row items-center">
+        <View style={{ gap: compact ? 6 : 16 }} className="flex-row items-center">
           {/* The current tab's white tile, gliding under the icons */}
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 52, height: 52, borderRadius: 26, backgroundColor: glass.tile }, glass.tileShadow, tileStyle]} />
           {SIDE_TABS[side].map((name) => {
@@ -245,7 +248,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
             accessibilityLabel={translate(uiLang, other === 'floor' ? 'tabs.flipFloorA11y' : 'tabs.flipManageA11y')}
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
           >
-            <View style={{ height: 52, borderRadius: 26, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: glass.chip }}>
+            <View style={{ height: 52, borderRadius: 26, paddingHorizontal: compact ? 14 : 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: glass.chip }}>
             {other === 'floor' ? <Sparkles size={20} color={kitColors.text} strokeWidth={1.6} /> : <SlidersHorizontal size={20} color={kitColors.text} strokeWidth={1.6} />}
             <Text style={{ color: kitColors.text, fontSize: 16, fontWeight: '500' }}>{translate(uiLang, other === 'floor' ? 'tabs.flipFloor' : 'tabs.flipManage')}</Text>
             {deskCount > 0 ? (

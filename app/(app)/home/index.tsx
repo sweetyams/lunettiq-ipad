@@ -21,27 +21,30 @@ import { useT, useLangStore } from '@/src/i18n';
  * light and grain, like a blurred photograph); the others are glass over the ground. One lit
  * card a screen: the mix reads as depth, two would fight.
  */
-function Moment({ chip, title, sub, height, order, onPress, lead, children }: {
-  chip: string; title: string; sub: string; height: number; order: number; onPress: () => void;
+function Moment({ chip, title, sub, height, order, onPress, lead, compact, children }: {
+  /** A fixed height for the tall cards; leave out and the card is as tall as its words. */
+  chip: string; title: string; sub: string; height?: number; order: number; onPress: () => void;
+  /** Narrow iPads: tighter padding, a smaller arrow. */
+  compact?: boolean;
   /** The lead moment sets its title a size up. */
   lead?: boolean; children?: ReactNode;
 }) {
   return (
     <Rise order={order} style={{ flex: 1 }}>
       <PressCard onPress={onPress} accessibilityLabel={`${title}. ${sub}`}>
-        <GlassPane radius={40} frost className="p-[36px] justify-between" style={{ height }}>
-          {lead ? <><Aura radius={40} tone="sand" /><Grain radius={40} opacity={0.35} /></> : null}
+        <GlassPane radius={compact ? 32 : 40} frost className="justify-between" style={{ height, padding: compact ? 24 : 36, gap: height ? undefined : compact ? 16 : 20 }}>
+          {lead ? <><Aura radius={compact ? 32 : 40} tone="sky" /><Grain radius={compact ? 32 : 40} opacity={0.35} /></> : null}
           <View className="flex-row items-start justify-between">
             <View className="flex-row items-center gap-[8px] h-[34px] px-[14px] rounded-full" style={{ backgroundColor: glass.chip }}>
               <Text className="text-body-sm font-medium text-text-primary">{chip}</Text>
             </View>
-            <View className="w-[56px] h-[56px] rounded-full items-center justify-center border border-border-strong">
-              <ArrowUpRight size={22} color={kitColors.text} strokeWidth={1.5} />
+            <View className="rounded-full items-center justify-center border border-border-strong" style={{ width: compact ? 44 : 56, height: compact ? 44 : 56 }}>
+              <ArrowUpRight size={compact ? 18 : 22} color={kitColors.text} strokeWidth={1.5} />
             </View>
           </View>
           <View className="gap-[10px]">
-            <Text className={lead ? 'text-display-xxl text-text-primary' : 'text-display-xl text-text-primary'} style={{ fontWeight: '300' }}>{title}</Text>
-            <Text className={`text-body-lg ${lead ? 'text-text-primary' : 'text-text-secondary'}`} style={lead ? { opacity: 0.8, maxWidth: 520 } : undefined}>{sub}</Text>
+            <Text className={lead ? 'text-display-xxl text-text-primary' : 'text-display-xl text-text-primary'} style={{ fontWeight: '300' }} numberOfLines={lead ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
+            <Text className={`text-body-lg ${lead ? 'text-text-primary' : 'text-text-secondary'}`} style={lead ? { opacity: 0.8, maxWidth: 520 } : undefined} numberOfLines={2}>{sub}</Text>
             {children}
           </View>
         </GlassPane>
@@ -88,15 +91,17 @@ export default function HomeScreen() {
     .filter((a) => a.status === 'scheduled' || a.status === 'confirmed' || a.status === 'arrived')
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())[0];
 
+  const compact = layout.size === 'compact';
   // The cards own the screen: the lead takes the larger share, two share the row under it.
-  const room = Math.max(560, height - 300 - (visitOpen ? 200 : 0) - (next ? 100 : 0));
+  const room = Math.max(compact ? 520 : 560, height - (compact ? 250 : 300) - (visitOpen ? (compact ? 230 : 300) : 0) - (next ? 100 : 0));
   const tall = Math.round(room * 0.56);
   const short = Math.round(room * 0.44);
-  const pad = layout.size === 'compact' ? 28 : 44;
+  const pad = compact ? 24 : 44;
+  const gap = compact ? 14 : 20;
 
   return (
     <View className="flex-1 bg-bg-page">
-      <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 28, paddingBottom: 160, gap: 20 }} showsVerticalScrollIndicator={false}>
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: compact ? 16 : 28, paddingBottom: 160, gap }} showsVerticalScrollIndicator={false}>
         {/* The greeting is a caption, not a headline: the cards are the screen. */}
         <Rise order={0} className="flex-row items-center gap-[10px] px-[8px]">
           <View className="w-[6px] h-[6px] rounded-full bg-success" />
@@ -104,24 +109,24 @@ export default function HomeScreen() {
         </Rise>
 
         {visitOpen ? (
-          <Moment order={1} height={180} chip={tr('floor.mOpenChip')} title={tr('floor.mOpen', { name: activeName ?? tr('floor.client') })} sub={tr('floor.mOpenSub')}
+          <Moment order={1} compact={compact} chip={tr('floor.mOpenChip')} title={tr('floor.mOpen', { name: activeName ?? tr('floor.client') })} sub={tr('floor.mOpenSub')}
             onPress={() => router.push(`/clients/${activeId}/session`)} />
         ) : null}
 
         <View className="flex-row">
-          <Moment lead order={1} height={tall} chip={tr('floor.mHereChip')} title={tr('floor.mHere')} sub={tr('floor.mHereSub')}
+          <Moment lead order={1} compact={compact} height={tall} chip={tr('floor.mHereChip')} title={tr('floor.mHere')} sub={tr('floor.mHereSub')}
             onPress={() => router.push('/clients')}>
             {/* The search itself, as the invitation. */}
-            <View className="flex-row items-center gap-[14px] h-[64px] rounded-full bg-accent px-[26px] mt-[14px]">
+            <View className="flex-row items-center gap-[14px] rounded-full bg-accent px-[26px] mt-[14px]" style={{ height: compact ? 56 : 64 }}>
               <Search size={20} color={kitColors.inverse} strokeWidth={1.75} />
               <Text className="text-body-xl text-accent-text">{tr('find.placeholder')}</Text>
             </View>
           </Moment>
         </View>
-        <View className="flex-row gap-[20px]">
-          <Moment order={2} height={short} chip={tr('floor.mFramesChip')} title={tr('floor.mFrames')} sub={tr('floor.mFramesSub')}
+        <View className="flex-row" style={{ gap }}>
+          <Moment order={2} compact={compact} height={short} chip={tr('floor.mFramesChip')} title={tr('floor.mFrames')} sub={tr('floor.mFramesSub')}
             onPress={() => router.push('/products')} />
-          <Moment order={3} height={short} chip={tr('floor.mPickupChip')} title={tr('floor.mPickup')} sub={pickups ? tr('floor.mPickupSub', { count: pickups }) : tr('floor.mPickupNone')}
+          <Moment order={3} compact={compact} height={short} chip={tr('floor.mPickupChip')} title={tr('floor.mPickup')} sub={pickups ? tr('floor.mPickupSub', { count: pickups }) : tr('floor.mPickupNone')}
             onPress={() => router.push('/home/pickup')} />
         </View>
 

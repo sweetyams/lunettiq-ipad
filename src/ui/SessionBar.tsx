@@ -9,6 +9,7 @@ import { useOperatorStore } from '@/src/features/auth/useOperatorStore';
 import { useAuthContext } from '@/src/features/auth/AuthProvider';
 import { EndSessionSheet } from '@/src/features/session/EndSessionSheet';
 import { Badge, Button, StatusDot, kitColors } from '@/src/ui/kit';
+import { useLayout } from '@/src/ui/layout';
 
 
 /**
@@ -25,6 +26,7 @@ export function SessionBar() {
   const { lock, pinEnabled } = useAuthContext();
   const { data: client } = useClient(activeClientId ?? '');
   const elapsed = useVisitElapsed(sessionStartedAt);
+  const compact = useLayout().size === 'compact';
 
   if (mode === 'idle' || !activeClientId) return null;
   if (pathname?.includes(`/clients/${activeClientId}/session`) || pathname?.includes(`/clients/${activeClientId}/fitting`)) return null;
@@ -35,7 +37,7 @@ export function SessionBar() {
 
   return (
     <>
-      <View className="flex-row items-center gap-[12px] h-[60px] px-[32px] bg-bg-page border-b border-border">
+      <View className="flex-row items-center gap-[12px] h-[60px] bg-bg-page border-b border-border" style={{ paddingHorizontal: compact ? 20 : 32 }}>
         <Pressable
           onPress={openVisit}
           accessibilityRole="button"
@@ -43,17 +45,18 @@ export function SessionBar() {
           className="flex-row items-center gap-[10px] flex-1 min-h-[44px]"
         >
           <StatusDot tone="success" />
-          <Text className="text-body-md font-medium text-text-primary" numberOfLines={1}>{activeClientName ?? 'Client'}</Text>
+          <Text className="text-body-md font-medium text-text-primary flex-shrink" numberOfLines={1}>{activeClientName ?? 'Client'}</Text>
           {tier ? <Badge tone="info">{tier}</Badge> : null}
           <Text className="text-body-sm text-text-tertiary" style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-            Visit · {elapsed}{framesTried.length ? ` · ${framesTried.length} tried` : ''}{loved ? ` · ${loved} loved` : ''}{mode === 'fitting' ? ' · fitting' : ''}
+            {compact ? elapsed : `Visit · ${elapsed}${framesTried.length ? ` · ${framesTried.length} tried` : ''}${loved ? ` · ${loved} loved` : ''}${mode === 'fitting' ? ' · fitting' : ''}`}
           </Text>
           <ChevronRight size={16} color={kitColors.iconMuted} />
         </Pressable>
         {activeOperator && pinEnabled ? (
           <Button label={activeOperator.name.split(' ')[0] ?? 'Switch'} icon={RefreshCw} size="sm" variant="ghost" onPress={lock} accessibilityLabel={`Signed in as ${activeOperator.name}. Switch user.`} />
         ) : null}
-        <Button label="Open visit" size="sm" onPress={openVisit} />
+        {/* Narrow iPads: the name itself opens the visit, so the button goes. */}
+        {compact ? null : <Button label="Open visit" size="sm" onPress={openVisit} />}
         <Button label="End visit" size="sm" variant="ghost" onPress={() => setShowEnd(true)} />
       </View>
 
