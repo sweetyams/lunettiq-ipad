@@ -24,18 +24,27 @@ type Pool = { cx: number; cy: number; rx: number; ry: number; color: string; opa
 /**
  * How pool i moves: whole turns per loop on each axis (so the loop closes without a jump),
  * where in the turn it starts, and how far it goes as a share of the screen.
+ * `roam` pools leave home: they travel around the whole screen, out to its edges (owner, Dec 5).
+ * The others sway around where the tokens put them, so the ground keeps its depth.
  */
-const PATHS = [
-  { fx: 1, fy: 2, fs: 3, px: 0.0, py: 0.25, ax: 0.2, ay: 0.14 },
+type Path = { fx: number; fy: number; fs: number; px: number; py: number; ax: number; ay: number; roam?: boolean };
+const PATHS: Path[] = [
+  // Royal blue: once round the screen, clockwise, along the edges.
+  { fx: 1, fy: 1, fs: 3, px: 0.6, py: 0.85, ax: 0.5, ay: 0.48, roam: true },
   { fx: 2, fy: 1, fs: 2, px: 0.4, py: 0.1, ax: 0.16, ay: 0.18 },
-  { fx: 3, fy: 2, fs: 1, px: 0.7, py: 0.55, ax: 0.22, ay: 0.16 },
+  // Lighter blue: round the other way, on the opposite side.
+  { fx: -1, fy: 1, fs: 1, px: 0.1, py: 0.35, ax: 0.46, ay: 0.5, roam: true },
   { fx: 1, fy: 3, fs: 2, px: 0.15, py: 0.8, ax: 0.24, ay: 0.1 },
   { fx: 2, fy: 3, fs: 1, px: 0.85, py: 0.35, ax: 0.16, ay: 0.16 },
-  { fx: 3, fy: 1, fs: 3, px: 0.5, py: 0.65, ax: 0.26, ay: 0.2 },
-] as const;
+  // Pale highlight: a figure of eight, edge to edge, crossing the middle.
+  { fx: 1, fy: 2, fs: 3, px: 0.3, py: 0.0, ax: 0.5, ay: 0.44, roam: true },
+];
 
 function PoolLayer({ pool, index, clock, width, height }: { pool: Pool; index: number; clock: SharedValue<number>; width: number; height: number }) {
-  const path = PATHS[index % PATHS.length] ?? PATHS[0];
+  const path = PATHS[index % PATHS.length] as Path;
+  // Roaming pools swing around the screen's centre; the rest around their own home.
+  const homeX = path.roam ? (0.5 - pool.cx) * width : 0;
+  const homeY = path.roam ? (0.5 - pool.cy) * height : 0;
   const sx = (pool.rx * 2 * width) / RASTER;
   const sy = (pool.ry * 2 * height) / RASTER;
   const still = !!pool.still;
@@ -45,8 +54,8 @@ function PoolLayer({ pool, index, clock, width, height }: { pool: Pool; index: n
     return {
       opacity: still ? 1 : 0.82 + 0.18 * Math.sin(TAU * (path.fs * t + path.px + 0.3)),
       transform: [
-        { translateX: still ? 0 : width * path.ax * Math.sin(TAU * (path.fx * t + path.px)) },
-        { translateY: still ? 0 : height * path.ay * Math.sin(TAU * (path.fy * t + path.py)) },
+        { translateX: still ? 0 : homeX + width * path.ax * Math.sin(TAU * (path.fx * t + path.px)) },
+        { translateY: still ? 0 : homeY + height * path.ay * Math.sin(TAU * (path.fy * t + path.py)) },
         { scaleX: sx * breathe },
         { scaleY: sy * (2 - breathe) },
       ],
@@ -80,7 +89,11 @@ export function Backdrop() {
     cancelAnimation(clock);
     clock.value = 0;
     if (reduceMotion) return;
-    clock.value = withRepeat(withTiming(1, { duration: motion.driftMs, easing: Easing.linear }), -1, false);
+    // Start from the time of day, not from zero: every ground (the app's, and the ones full-screen
+    // steps draw for themselves) is then at the same point, so the light carries on page to page.
+    const start = (Date.now() % motion.driftMs) / motion.driftMs;
+    clock.value = start;
+    clock.value = withRepeat(withTiming(start + 1, { duration: motion.driftMs, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(clock);
   }, [reduceMotion, clock]);
 
