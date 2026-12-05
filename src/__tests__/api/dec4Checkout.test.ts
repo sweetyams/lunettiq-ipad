@@ -69,7 +69,7 @@ describe('D1 checkout body (POST /api/clients/{id}/checkout)', () => {
     expect(readCheckoutStatus({
       orderId: 'o', orderNumber: '#1234', status: 'confirmed', paymentStatus: 'paid', paid: true, totalCents: 50017, taxCents: 6517,
       receipt: { id: 'r1', status: 'draft' }, paidAt: '2026-12-04T10:00:00Z', paymentMethod: 'shopify',
-    })).toEqual({ state: 'paid', paidAt: '2026-12-04T10:00:00Z', totalCents: 50017, taxCents: 6517, paymentMethod: 'shopify', orderNumber: '#1234', receiptId: 'r1' });
+    })).toEqual({ state: 'paid', paidAt: '2026-12-04T10:00:00Z', totalCents: 50017, taxCents: 6517, paymentMethod: 'shopify', orderNumber: '#1234', receiptId: 'r1', lastSentAt: null, lastSentChannel: null });
     expect(readCheckoutStatus({ paid: false, paymentStatus: 'unpaid', receipt: null }).state).toBe('unpaid');
     expect(readCheckoutStatus({ status: 'cancelled', paymentStatus: 'unpaid' }).state).toBe('cancelled');
     expect(readCheckoutStatus(null).state).toBe('unpaid');

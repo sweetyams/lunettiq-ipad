@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator, Share } from 'react-native';
-import { CheckCircle2, CreditCard, QrCode as QrIcon, Share2, ShieldCheck, Trash2 } from 'lucide-react-native';
+import { CheckCircle2, CreditCard, Mail, MessageSquare, QrCode as QrIcon, Share2, ShieldCheck, Trash2 } from 'lucide-react-native';
 import { Badge, Button, KeyValue, ListRow, QrCode, Section, Sheet, TextField, formatDollars, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { describeError } from '@/src/ui/kit/states';
@@ -16,7 +16,8 @@ import { useLangStore } from '@/src/i18n';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
 import {
   cartQuoteCents, checkoutIsStale, linesMissingVariant, newIdempotencyKey,
-  useCancelCheckout, useCheckoutStatus, useCreateCheckout, useRecordSquarePayment,
+  useCancelCheckout, useCheckoutStatus, useCreateCheckout, useRecordSquarePayment, useSendCheckoutLink, validSendTarget,
+  type SendChannel,
 } from '@/src/api/useCheckout';
 import { ReceiptPanel } from './ReceiptPanel';
 import { insuranceLine, type ClientInsurance } from '@/src/features/client-profile/insurance';
@@ -31,6 +32,12 @@ interface Props {
 
 const money = (cents: number) => formatDollars(cents / 100);
 
+function sentLabel(s: { channel: SendChannel; to: string; at: string }, fr: boolean): string {
+  const time = new Date(s.at).toLocaleTimeString(fr ? 'fr-CA' : 'en-CA', { hour: 'numeric', minute: '2-digit' });
+  const how = s.channel === 'email' ? (fr ? 'par courriel' : 'by email') : (fr ? 'par texto' : 'by text');
+  return fr ? `Envoyé ${how}${s.to ? ` à ${s.to}` : ''}, ${time}` : `Sent ${how}${s.to ? ` to ${s.to}` : ''} at ${time}`;
+}
+
 export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance }: Props) {
   const lang = useLangStore((s) => s.uiLang);
   const fr = lang === 'fr';
@@ -41,6 +48,11 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
   const [mode, setMode] = useState<'cart' | 'square'>('cart');
   const [squareAmount, setSquareAmount] = useState('');
   const [squareRef, setSquareRef] = useState('');
+  const send = useSendCheckoutLink();
+  // Which way the link is being sent (the address field is open), and what was sent last.
+  const [sendVia, setSendVia] = useState<SendChannel | null>(null);
+  const [sendTo, setSendTo] = useState('');
+  const [sent, setSent] = useState<{ channel: SendChannel; to: string; at: string } | null>(null);
 
   const stale = checkoutIsStale(checkout, visitOrders);
   const paid = !!checkout?.paidAt;
@@ -115,6 +127,40 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
     try { await Share.share({ message: msg }); } catch { /* dismissed */ }
   };
 
+  const openSend = (channel: SendChannel) => {
+    setSendVia(channel);
+    setSendTo((channel === 'email' ? client.email : client.phone) ?? '');
+  };
+
+  const sendLink = async () => {
+    if (!checkout || !sendVia || !validSendTarget(sendVia, sendTo)) return;
+    const channel = sendVia;
+    try {
+      const r = await send.mutateAsync({
+        clientId: client.id, orderId: checkout.orderId, channel, to: sendTo,
+        onFile: channel === 'email' ? client.email : client.phone, locale: fr ? 'fr' : 'en',
+      });
+      setSent({ channel, to: r.to ?? sendTo.trim(), at: r.sentAt ?? new Date().toISOString() });
+      setSendVia(null);
+      toast.success(fr ? 'Lien envoyé' : 'Link sent', r.to ?? sendTo.trim());
+    } catch (e) {
+      const code = e instanceof APIError ? e.code : null;
+      if (code === 'VALIDATION' || code === 'CONFLICT') {
+        toast.error(fr ? 'Lien non envoyé' : 'Couldn’t send the link', describeError(e).message);
+        return;
+      }
+      // Foundry can't send this way (no provider, or an older Foundry): hand it to the iPad's own share sheet.
+      toast.error(
+        fr ? 'Lien non envoyé' : 'Couldn’t send the link',
+        channel === 'sms'
+          ? (fr ? 'Les textos ne sont pas configurés. Envoyez-le depuis l’iPad.' : 'Texting isn’t set up for this store. Send it from the iPad instead.')
+          : (fr ? 'Le courriel n’est pas parti. Envoyez-le depuis l’iPad.' : 'The email didn’t go out. Send it from the iPad instead.'),
+      );
+      setSendVia(null);
+      shareLink();
+    }
+  };
+
   const recordSquare = async () => {
     const cents = Math.round((parseFloat(squareAmount.replace(',', '.')) || 0) * 100);
     if (cents <= 0) return;
@@ -184,12 +230,16 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
 
   // ── Link on screen ────────────────────────────────────────────────────
   if (checkout && !stale) {
+    const last = sent ?? (status.data?.lastSentAt && status.data.lastSentChannel ? { channel: status.data.lastSentChannel, to: '', at: status.data.lastSentAt } : null);
+    const sentLine = last ? sentLabel(last, fr) : null;
     return (
       <Sheet visible={visible} onClose={onClose} wide title={fr ? 'Payer sur leur téléphone' : 'Pay on their phone'}
         subtitle={fr ? 'Ils scannent le code avec l’appareil photo et paient avec Apple Pay ou une carte.' : 'They scan with the camera and pay with Apple Pay or any card.'}
         secondary={{ label: fr ? 'Payé sur Square' : 'Paid on Square', onPress: () => { setSquareAmount((checkout.totalCents / 100).toFixed(2)); setMode('square'); } }}
-        primary={{ label: fr ? 'Partager le lien' : 'Share the link', onPress: shareLink }}>
-        <View className="flex-row gap-[32px] items-center">
+        primary={sendVia
+          ? { label: fr ? 'Envoyer' : 'Send', onPress: sendLink, disabled: !validSendTarget(sendVia, sendTo), loading: send.isPending }
+          : { label: fr ? 'Envoyer par courriel' : 'Email the link', onPress: () => openSend('email') }}>
+        <View className="flex-row gap-[32px] items-start">
           <View className="p-[12px] bg-bg-page border border-border rounded-lg">
             <QrCode value={checkout.invoiceUrl} size={300} accessibilityLabel={fr ? 'Code QR du lien de paiement' : 'Payment link QR code'} />
           </View>
@@ -202,12 +252,28 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
               {status.isError ? <Badge tone="warning" dot>{fr ? 'Statut indisponible, on réessaie' : 'Can’t check status, retrying'}</Badge>
                 : <><ActivityIndicator color={kitColors.iconMuted} /><Text className="text-body-md text-text-secondary">{fr ? 'En attente du paiement…' : 'Waiting for payment…'}</Text></>}
             </View>
-            <Text className="text-body-sm text-text-tertiary" numberOfLines={2} selectable>{checkout.invoiceUrl}</Text>
-            <View className="flex-row gap-[8px]">
-              <Button label={fr ? 'Partager' : 'Share'} icon={Share2} size="sm" onPress={shareLink} />
+            <Section title={fr ? 'Ou envoyez-leur le lien' : 'Or send them the link'}>
+              <View className="gap-[12px]">
+                <View className="flex-row flex-wrap gap-[8px]">
+                  <Button label={fr ? 'Courriel' : 'Email'} icon={Mail} size="sm" variant={sendVia === 'email' ? 'primary' : 'secondary'} onPress={() => openSend('email')} />
+                  <Button label={fr ? 'Texto' : 'Text'} icon={MessageSquare} size="sm" variant={sendVia === 'sms' ? 'primary' : 'secondary'} onPress={() => openSend('sms')} />
+                  <Button label={fr ? 'Autre…' : 'Other…'} icon={Share2} size="sm" variant="ghost" onPress={shareLink} />
+                </View>
+                {sendVia ? (
+                  <TextField
+                    label={sendVia === 'email' ? (fr ? 'Courriel du client' : 'Client’s email') : (fr ? 'Cellulaire du client' : 'Client’s mobile')}
+                    hint={fr ? 'Le même lien que le code QR. Corrigez l’adresse au besoin : la fiche ne change pas.' : 'The same link as the QR. Fix the address if needed: their file isn’t changed.'}
+                    value={sendTo} onChangeText={setSendTo} autoFocus autoCorrect={false} autoCapitalize="none"
+                    keyboardType={sendVia === 'email' ? 'email-address' : 'phone-pad'} returnKeyType="send" onSubmitEditing={sendLink} />
+                ) : null}
+                {sentLine ? <Badge tone="success" dot>{sentLine}</Badge> : null}
+              </View>
+            </Section>
+            <View className="flex-row">
               <Button label={fr ? 'Annuler le lien' : 'Cancel link'} icon={Trash2} size="sm" variant="danger" loading={cancel.isPending}
                 onPress={async () => {
                   await cancel.mutateAsync({ clientId: client.id, orderId: checkout.orderId }).catch(() => undefined);
+                  setSent(null); setSendVia(null);
                   setCheckout(null);
                 }} />
             </View>

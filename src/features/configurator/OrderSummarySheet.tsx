@@ -86,6 +86,9 @@ export function OrderSummarySheet({
           <Section title="Lenses">
             {lensRows.length || addons.length ? (
               <KeyValue rows={[...lensRows.map((r) => ({ label: r.label, value: r.value })), ...addons.map((a, i) => ({ label: i ? '' : 'Add-ons', value: a }))]} />
+            ) : priceSummary.pricingLines.length ? (
+              // Options that come only as price lines (an enhancement like Blue Light) still are lens choices.
+              <KeyValue rows={priceSummary.pricingLines.map((l, i) => ({ label: i ? '' : 'Options', value: l.label }))} />
             ) : (
               <Text className="text-body-md text-text-tertiary">Frame only, no lens options.</Text>
             )}

@@ -45,6 +45,9 @@ export interface CheckoutStatus {
   paymentMethod: 'shopify' | 'square' | null;
   orderNumber: string | null;
   receiptId: string | null;
+  /** When the pay link was last emailed or texted to the client, if Foundry says. */
+  lastSentAt: string | null;
+  lastSentChannel: SendChannel | null;
 }
 
 const isUuid = (s?: string | null) => !!s && /^[0-9a-f-]{36}$/i.test(s);
@@ -135,7 +138,25 @@ export function readCheckoutStatus(raw: unknown): CheckoutStatus {
     paymentMethod: method === 'shopify' || method === 'square' ? method : null,
     orderNumber: typeof o.orderNumber === 'string' ? o.orderNumber : null,
     receiptId: receipt && typeof receipt.id === 'string' ? receipt.id : null,
+    lastSentAt: typeof o.lastSentAt === 'string' ? o.lastSentAt : null,
+    lastSentChannel: o.lastSentChannel === 'email' || o.lastSentChannel === 'sms' ? o.lastSentChannel : null,
   };
+}
+
+export type SendChannel = 'email' | 'sms';
+
+/** A typed address is good enough to send to: an email, or a phone with 10 to 15 digits. Pure, tested. */
+export function validSendTarget(channel: SendChannel, to: string): boolean {
+  const v = to.trim();
+  if (channel === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  const digits = v.replace(/\D/g, '');
+  return digits.length >= 10 && digits.length <= 15 && /^[+\d(][\d\s().-]*$/.test(v);
+}
+
+/** Body for `POST …/checkout/{orderId}/send`. `to` is left out when it is the address on file. */
+export function toSendLinkBody(channel: SendChannel, to: string, onFile: string | null | undefined, locale: 'en' | 'fr') {
+  const v = to.trim();
+  return { channel, locale, ...(v && v !== (onFile ?? '').trim() ? { to: v } : {}) };
 }
 
 /** Square amount entered as "123.45" / "123,45" → cents; tax optional. Pure, tested. */

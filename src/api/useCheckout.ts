@@ -9,13 +9,14 @@
  *   GET    /api/clients/{clientId}/checkout/{orderId}          poll
  *   POST   /api/clients/{clientId}/checkout/{orderId}/payment  Square (Idempotency-Key)
  *   DELETE /api/clients/{clientId}/checkout/{orderId}          cancel the link
+ *   POST   /api/clients/{clientId}/checkout/{orderId}/send     email or text the link (Idempotency-Key)
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import { resolveEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
 import {
-  newIdempotencyKey, readCheckoutStatus, toCheckoutBody, toSquarePaymentBody,
-  type CheckoutCreateInput, type CheckoutCreated,
+  newIdempotencyKey, readCheckoutStatus, toCheckoutBody, toSendLinkBody, toSquarePaymentBody,
+  type CheckoutCreateInput, type CheckoutCreated, type SendChannel,
 } from './checkoutMapping';
 
 export * from './checkoutMapping';
@@ -72,5 +73,19 @@ export function useRecordSquarePayment() {
 export function useCancelCheckout() {
   return useMutation({
     mutationFn: (i: { clientId: string; orderId: string }) => api.delete(`${base(i.clientId)}/${i.orderId}`),
+  });
+}
+
+export interface SendLinkResult { orderId: string; channel: SendChannel; to?: string; sentAt?: string }
+
+/** Foundry emails or texts the client the same pay link the QR shows. */
+export function useSendCheckoutLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: { clientId: string; orderId: string; channel: SendChannel; to: string; onFile?: string | null; locale: 'en' | 'fr' }) =>
+      api.post<SendLinkResult>(`${base(i.clientId)}/${i.orderId}/send`, toSendLinkBody(i.channel, i.to, i.onFile, i.locale), {
+        headers: { 'Idempotency-Key': newIdempotencyKey('send') },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['checkout'] }),
   });
 }

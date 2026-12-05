@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check } from 'lucide-react-native';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { useClientEnrichment } from '@/src/api/useClients';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useMultiPairQuestionnaire } from '@/src/api/useMultiPair';
@@ -16,7 +16,7 @@ import { PrescriptionSheet } from '@/src/features/client-profile/PrescriptionShe
 import { FitProfileEditSheet } from '@/src/features/client-profile/FitProfileEditSheet';
 import { LifestyleQuestionnaireSheet, useLifestyleQuiz } from '@/src/features/client-profile/LifestyleQuestionnaireSheet';
 import { answerLabel } from '@/src/features/quiz';
-import { GlassPane, PressCard } from '@/src/ui/glass';
+import { GlassPane, PressCard, glass } from '@/src/ui/glass';
 import { Badge, Button, ChoiceChips, ListRow, Section, TextField, VerdictPicker, formatDate, formatDollars, formatPhone, kitColors } from '@/src/ui/kit';
 import { useT, type TKey } from '@/src/i18n';
 import type { Client, ClientProfile } from '@/src/api/clients.types';
@@ -200,19 +200,20 @@ export function LifestyleStep({ client, done }: { client: Client; done: boolean 
   return (
     <StepPage title={tr('visit.lifestyleTitle')} hint={any ? tr('visit.lifestyleReview') : tr('visit.lifestyleHint')}>
       {any ? (
-        <View className="flex-row flex-wrap gap-[12px]">
+        // One quiet list: the question on the left, their answer on the right. Tap a row to fix it.
+        <GlassPane radius={28} frost flat className="px-[24px] py-[6px]" style={{ maxWidth: 860 }}>
           {steps.map((s, i) => {
             const label = answerLabel(answers, s);
             return (
-              <PressCard key={s.key} onPress={() => setAt(i)} accessibilityLabel={`${s.question} ${label ?? tr('visit.lifestyleOpen')}`} style={{ flexBasis: '31%', flexGrow: 1 }}>
-                <GlassPane radius={24} frost flat className="p-[20px] gap-[10px]" style={{ minHeight: 132 }}>
-                  <Text className="text-body-md text-text-secondary" numberOfLines={2}>{s.question}</Text>
-                  <Text className={`text-heading-lg ${label ? 'text-text-primary' : 'text-text-tertiary'}`} style={{ fontWeight: label ? '500' : '400' }} numberOfLines={2}>{label ?? tr('visit.lifestyleOpen')}</Text>
-                </GlassPane>
-              </PressCard>
+              <Pressable key={s.key} onPress={() => setAt(i)} accessibilityRole="button" accessibilityLabel={`${s.question} ${label ?? tr('visit.lifestyleOpen')}`}
+                className="flex-row items-center gap-[20px] min-h-[60px] py-[12px]" style={i ? { borderTopWidth: 1, borderTopColor: glass.row } : undefined}>
+                <Text className="flex-1 text-body-lg text-text-secondary" numberOfLines={2}>{s.question}</Text>
+                <Text className={`flex-1 text-body-lg text-right ${label ? 'text-text-primary' : 'text-text-tertiary'}`} style={{ fontWeight: label ? '500' : '400' }} numberOfLines={2}>{label ?? tr('visit.lifestyleOpen')}</Text>
+                <ChevronRight size={18} color={kitColors.iconMuted} strokeWidth={1.5} />
+              </Pressable>
             );
           })}
-        </View>
+        </GlassPane>
       ) : null}
       <View className="flex-row">
         <Button label={any ? tr('visit.lifestyleAgain') : tr('visit.openQuestionnaire')} variant={done || any ? 'secondary' : 'primary'} size="lg" onPress={() => setAt(-1)} />
