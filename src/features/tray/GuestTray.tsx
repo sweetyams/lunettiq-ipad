@@ -102,7 +102,7 @@ function GuestTraySheet({ onClose }: { onClose: () => void }) {
           <Text className="text-body-md text-text-secondary">{frames.length ? tr('tray.frames', { count: frames.length }) : tr('tray.empty')}</Text>
           {frames.map((f) => (
             <View key={f.id} className="flex-row items-center gap-[14px] rounded-[20px] p-[12px]" style={{ backgroundColor: glass.row }}>
-              <View className="w-[72px] h-[72px] rounded-[14px] overflow-hidden">{f.imageUrl ? <FramePhoto url={f.imageUrl} width={144} /> : null}</View>
+              <View className="w-[60px] h-[75px] rounded-[14px] overflow-hidden">{f.imageUrl ? <FramePhoto url={f.imageUrl} width={144} /> : null}</View>
               <View className="flex-1 gap-[8px]">
                 <Text className="text-body-lg text-text-primary" numberOfLines={1}>{f.productName}</Text>
                 <VerdictPicker value={f.verdict} onChange={(v) => setVerdict(f.id, v)} label={f.productName} />

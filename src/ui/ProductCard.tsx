@@ -1,5 +1,5 @@
 import { View, Text, Pressable } from 'react-native';
-import { FramePhoto } from '@/src/ui/FramePhoto';
+import { FramePhoto, FRAME_PHOTO_RATIO } from '@/src/ui/FramePhoto';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { kitColors } from '@/src/ui/kit/colors';
 import { GlassChip } from '@/src/ui/glass/GlassChip';
@@ -34,7 +34,7 @@ export function formatPrice(v: string | number | null | undefined): string | nul
 }
 
 /**
- * ProductCard — square, full-bleed photo (as in the Foundry admin), then name,
+ * ProductCard — the photo upright and full-bleed (4:5, as it is shot), then name,
  * colours and (staff only) price. Stock and fit are small badges, never
  * coloured slabs.
  */
@@ -60,8 +60,8 @@ export function ProductCard({ product, onPress, onLongPress, fitScore = null, fi
       {({ pressed }) => (
         // Phase G: a gallery piece — the photo is the object, the label sits beneath it, no box.
         <View style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}>
-          {/* The whole photo, never cropped: some shots are wide close-ups. See FramePhoto. */}
-          <View className="items-center justify-center rounded-[28px] overflow-hidden" style={{ aspectRatio: 1, backgroundColor: image ? frame.photo : glass.row }}>
+          {/* The tile is the photo's own shape, so it fills it. See FramePhoto. */}
+          <View className="items-center justify-center rounded-[28px] overflow-hidden" style={{ aspectRatio: FRAME_PHOTO_RATIO, backgroundColor: image ? frame.photo : glass.row }}>
             {image ? (
               <FramePhoto url={image.url} width={640} />
             ) : (

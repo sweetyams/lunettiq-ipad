@@ -149,6 +149,7 @@ See [01-foundry-handoff-hot-leads.md](01-foundry-handoff-hot-leads.md).
 | 3.1 | Orders kanban | ⬜ |
 | D5 | Dec 5 (owner): floating glass filter bar on Frames · tray "Attach to a client" · client photos from tray row, frame page and profile, with Front / 45° / moment poses per frame | ✅ on the iPad; upload + AI portrait and iPad-only flows are Foundry asks (08 §D5) |
 | D6 | Dec 5 (owner): one blue, the brand's (scale `blue` / `ink` in `src/ui/glass/tokens.ts`); navy glass for the filter bar, main menu and dialogs · a manager can delete a client (Edit contact → Delete client, files Foundry's `POST /api/admin/consent/deletion`) | ✅ on the iPad; the delete request itself not run (the simulator is on the live store) |
+| D7 | Dec 5 (owner): By colour (and a colour filter) shows each frame in that colour · frame photos fill a 4:5 tile everywhere (cards, rows, tray) · frame page rebuilt: one scrolling page, photo swiped through beside the name, colour dots and size, details in columns · colours are swatch dots · More like this in rows (similar shapes, same colour, same material, similar size) | ✅ checked on the iPad mini, upright and landscape |
 
 ## Later sprints
 

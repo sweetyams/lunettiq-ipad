@@ -11,13 +11,12 @@ import { ArrowUpRight } from 'lucide-react-native';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { ProductCard, formatPrice } from '@/src/ui/ProductCard';
 import { GlassPane, frame } from '@/src/ui/glass';
-import { FramePhoto } from '@/src/ui/FramePhoto';
 import { kitColors } from '@/src/ui/kit';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { useLangStore } from '@/src/i18n';
 import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
 import { rowsByColour, rowsByGroup, rowsByMeta } from './frameRows';
-import type { FrameFamily } from './families';
+import { parseFrameTitle, type FrameFamily } from './families';
 import type { Product } from '@/src/api/products.types';
 
 export function FrameRows({ families, group, meta, filterData, subtitle, onOpen, topInset = 0 }: {
@@ -29,6 +28,13 @@ export function FrameRows({ families, group, meta, filterData, subtitle, onOpen,
 }) {
   const lang = useLangStore((st) => st.uiLang);
   const rows = useMemo(() => (group && filterData ? rowsByGroup(families, group, filterData.products, lang) : meta ? rowsByMeta(families, meta) : rowsByColour(families)), [families, group, meta, filterData, lang]);
+  // A colour row shows each frame in that colour, and says which under its name.
+  const colourRows = !meta && (!group || /colou?r|couleur/i.test(group.code));
+  const line = (f: FrameFamily, shown: Product) => {
+    const t = typeof shown.title === 'string' ? shown.title : shown.title?.en ?? shown.title?.fr ?? '';
+    const c = colourRows ? parseFrameTitle(t).colour : null;
+    return c ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : subtitle(f);
+  };
   return (
     <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: topInset + 20, paddingBottom: 160, gap: 36 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag">
       {rows.map((row) => (
@@ -47,7 +53,7 @@ export function FrameRows({ families, group, meta, filterData, subtitle, onOpen,
             initialNumToRender={5}
             renderItem={({ item }) => (
               <View style={{ width: 232 }}>
-                <ProductCard product={row.show?.[item.key] ?? item.lead} name={item.name} subtitle={subtitle(item)} priceFrom={item.priceMin} stockStatus={item.stockBucket} onPress={() => onOpen(item, row.show?.[item.key])} />
+                <ProductCard product={row.show?.[item.key] ?? item.lead} name={item.name} subtitle={line(item, row.show?.[item.key] ?? item.lead)} priceFrom={item.priceMin} stockStatus={(row.show?.[item.key] ?? item.lead).viewHints?.stockBucket ?? item.stockBucket} onPress={() => onOpen(item, row.show?.[item.key])} />
               </View>
             )}
           />
@@ -66,8 +72,8 @@ export function flipPhotos(f: FrameFamily, max = 8): string[] {
   return urls.slice(0, max);
 }
 
-/** The hero: one frame's photos, swiped left to right. At the last photo the swipe carries on to the next frame. */
-function PhotoPager({ urls, width, height, onPress, label }: { urls: string[]; width: number; height: number; onPress: () => void; label: string }) {
+/** The hero: one frame's photos, swiped left to right. In the one-at-a-time view the swipe carries on to the next frame at the last photo. */
+export function PhotoPager({ urls, width, height, onPress, label }: { urls: string[]; width: number; height: number; onPress?: () => void; label: string }) {
   const [at, setAt] = useState(0);
   return (
     <View style={{ width, height, backgroundColor: frame.photo }}>
@@ -81,7 +87,7 @@ function PhotoPager({ urls, width, height, onPress, label }: { urls: string[]; w
         onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / width); if (i !== at) setAt(i); }}
       >
         {(urls.length ? urls : [null]).map((url, i) => (
-          <Pressable key={url ?? 'none'} onPress={onPress} accessibilityRole="button" accessibilityLabel={urls.length > 1 ? `${label}, photo ${i + 1} of ${urls.length}` : label} style={{ width, height }}>
+          <Pressable key={url ?? 'none'} onPress={onPress} accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={urls.length > 1 ? `${label}, photo ${i + 1} of ${urls.length}` : label} style={{ width, height }}>
             {/* The studio photo fills the hero edge to edge (it is shot on this same light grey). */}
             {url ? <Image source={{ uri: sizedImage(url, 1400) }} contentFit="cover" transition={150} style={{ width, height }} accessibilityIgnoresInvertColors /> : null}
           </Pressable>

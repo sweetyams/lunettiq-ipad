@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { FilterChips } from '@/src/ui/kit/FilterChips';
 import { useProductFamily } from '@/src/api/useProductFamily';
 import type { ProductSibling } from '@/src/api/families.types';
+import { colourFromName } from '@/src/features/products/colourNames';
 
 interface ColourSiblingsProps {
   productId: string;
@@ -17,7 +18,7 @@ interface ColourSiblingsProps {
 // --- Swatch ---
 
 /** The colour as lunettiq.com paints it: its swatch image, two tones split down the middle, or one colour. */
-export function FrameSwatch({ sibling, size = 18 }: { sibling: Pick<ProductSibling, 'colourHex' | 'colourHex2' | 'swatchImage' | 'swatchType'>; size?: number }) {
+export function FrameSwatch({ sibling, size = 18 }: { sibling: Pick<ProductSibling, 'colourHex' | 'colourHex2' | 'swatchImage'>; size?: number }) {
   const style = { width: size, height: size, borderRadius: size / 2 };
   if (sibling.swatchImage) {
     return <Image source={{ uri: sizedImage(sibling.swatchImage, size * 3) }} style={style} contentFit="cover" accessibilityIgnoresInvertColors />;
@@ -32,40 +33,26 @@ export function FrameSwatch({ sibling, size = 18 }: { sibling: Pick<ProductSibli
   );
 }
 
-// --- Colour Card ---
-
-interface ColourCardProps {
-  sibling: ProductSibling;
-  isCurrent: boolean;
-  onPress: () => void;
-}
+// --- Colour dot ---
 
 const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 
-/** One colour of the family: its photo, swatch and name (the web shows the photo on hover). */
-function ColourCard({ sibling, isCurrent, onPress }: ColourCardProps) {
+/**
+ * One colour of the family as a dot: the store's swatch, else the colour its name stands for,
+ * else (a name that says nothing) the middle of the frame's own photo. The current colour has a ring.
+ */
+function ColourDot({ sibling, isCurrent, onPress }: { sibling: ProductSibling; isCurrent: boolean; onPress: () => void }) {
   const name = titleCase(sibling.colour ?? sibling.title);
+  const named = sibling.swatchImage || sibling.colourHex ? null : colourFromName(sibling.colour);
+  const size = 34;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${name}${isCurrent ? ', current' : ''}`}
-      accessibilityState={{ selected: isCurrent }}
-      className="w-[120px]"
-    >
+    <Pressable onPress={onPress} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${name}${isCurrent ? ', current' : ''}`} accessibilityState={{ selected: isCurrent }}>
       {({ pressed }) => (
-        <View className={`rounded-lg overflow-hidden bg-bg-page ${isCurrent ? 'border-2 border-accent' : `border ${pressed ? 'border-text-tertiary' : 'border-border'}`}`} style={isCurrent ? undefined : { margin: 1 }}>
-          <View className="bg-bg-subtle items-center justify-center" style={{ aspectRatio: 1 }}>
-            {sibling.image ? (
-              <Image source={{ uri: sizedImage(sibling.image, 384) }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityIgnoresInvertColors />
-            ) : (
-              <FrameSwatch sibling={sibling} size={36} />
-            )}
-          </View>
-          <View className="flex-row items-center gap-[6px] px-[8px] py-[8px] border-t border-border">
-            <FrameSwatch sibling={sibling} size={14} />
-            <Text className={`flex-1 text-body-sm text-text-primary ${isCurrent ? 'font-medium' : ''}`} numberOfLines={1}>{name}</Text>
-          </View>
+        <View className={`w-[46px] h-[46px] rounded-full items-center justify-center border-2 ${isCurrent ? 'border-accent' : 'border-transparent'}`} style={{ opacity: pressed ? 0.7 : 1 }}>
+          {sibling.swatchImage || sibling.colourHex ? <FrameSwatch sibling={sibling} size={size} />
+            : named ? <FrameSwatch sibling={{ colourHex: named.hex, colourHex2: named.hex2 }} size={size} />
+            : sibling.image ? <Image source={{ uri: sizedImage(sibling.image, 128) }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" accessibilityIgnoresInvertColors />
+            : <View className="bg-bg-elevated items-center justify-center" style={{ width: size, height: size, borderRadius: size / 2 }}><Text className="text-body-sm text-text-secondary">{name.charAt(0)}</Text></View>}
         </View>
       )}
     </Pressable>
@@ -74,7 +61,7 @@ function ColourCard({ sibling, isCurrent, onPress }: ColourCardProps) {
 
 /**
  * Family switcher for product detail (PRD-02).
- * Shows: Family Name → Optical/Sun toggle (when both exist) → Colour chips.
+ * Shows: Optical/Sun toggle (when both exist) → colour dots.
  * Mirrors Foundry's LunettiqFamilySwitcher pattern.
  */
 type Kind = 'optical' | 'sun';
@@ -129,8 +116,6 @@ export function ColourSiblings({ productId, currentHandle, type }: ColourSibling
 
   return (
     <View className="gap-[12px]">
-      {/* Family name header */}
-
       {/* Optical / Sun toggle */}
       {hasBothTypes && (
         <View className="flex-row">
@@ -142,28 +127,23 @@ export function ColourSiblings({ productId, currentHandle, type }: ColourSibling
         </View>
       )}
 
-      {/* Colours: one card each, with the frame's photo, as on lunettiq.com (one colour still shows its name). */}
+      {/* Colours: one dot each, the current one ringed and named (the hero photo already shows the frame). */}
       {filteredSiblings.length >= 1 && (
-        <View>
-          <Text className="text-body-sm text-text-tertiary mb-[8px]">
+        <View className="gap-[6px]">
+          <Text className="text-body-sm text-text-tertiary">
             Colour <Text className="text-text-primary font-medium">{currentSibling?.colour ? titleCase(currentSibling.colour) : ''}</Text>
             {filteredSiblings.length > 1 ? ` · ${filteredSiblings.length} colours` : ''}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View className="flex-row gap-[10px]">
-              {filteredSiblings.map((sibling) => {
-                const isCurrent = sibling.handle === currentHandle || sibling.shopifyId === productId;
-                return (
-                  <ColourCard
-                    key={sibling.shopifyId}
-                    sibling={sibling}
-                    isCurrent={isCurrent}
-                    onPress={() => handleSiblingPress(sibling)}
-                  />
-                );
-              })}
-            </View>
-          </ScrollView>
+          <View className="flex-row flex-wrap gap-[4px] -ml-[6px]">
+            {filteredSiblings.map((sibling) => (
+              <ColourDot
+                key={sibling.shopifyId}
+                sibling={sibling}
+                isCurrent={sibling.handle === currentHandle || sibling.shopifyId === productId}
+                onPress={() => handleSiblingPress(sibling)}
+              />
+            ))}
+          </View>
         </View>
       )}
     </View>

@@ -207,8 +207,8 @@ export function PresentationView({ visible, onClose, clientFirstName }: { visibl
             <Text className="text-body-lg text-text-tertiary">{fr ? 'Les montures essayées apparaîtront ici.' : 'The frames you try will appear here.'}</Text>
           ) : shown.map((f) => (
             <View key={f.id} style={{ width: shown.length === 1 ? '100%' : '48%' }} className="gap-[12px]">
-              <View className="aspect-[16/9] rounded-xl bg-bg-subtle overflow-hidden items-center justify-center">
-                {f.imageUrl ? <Image source={{ uri: sizedImage(f.imageUrl, 384) }} accessibilityLabel={f.productName} style={{ width: '90%', height: '90%' }} contentFit="contain" transition={200} /> : null}
+              <View className="aspect-[4/3] rounded-xl overflow-hidden" style={{ backgroundColor: frameTokens.photo }}>
+                {f.imageUrl ? <Image source={{ uri: sizedImage(f.imageUrl, 750) }} accessibilityLabel={f.productName} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} /> : null}
               </View>
               <Text className="text-heading-xl text-text-primary text-center">{f.productName}</Text>
             </View>

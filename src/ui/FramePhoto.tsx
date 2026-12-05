@@ -1,19 +1,21 @@
 /**
- * A frame photo that is never cropped. Most shots are square with the frame small in the
- * middle; some are wide close-ups, which a square "cover" tile cut at both temples. The whole
- * photo is shown, over a blurred copy of itself stretched to the tile, so the bands above and below a wide
- * photo continue its own backdrop.
+ * A frame photo filling its tile. Lunettiq's studio photos are upright, 4 wide by 5 tall, on a
+ * light grey backdrop: in a tile of that shape (`FRAME_PHOTO_RATIO`) the photo fills it edge to
+ * edge. In a square tile it used to sit letterboxed between two bands. A photo of another
+ * shape is cropped to the tile around its centre, where the frame is.
  */
 import { View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { sizedImage } from './imageUrl';
 import { frame } from './glass/tokens';
 
-export function FramePhoto({ url, width }: { url: string; width: number }) {
+/** Width over height of a frame photo tile. */
+export const FRAME_PHOTO_RATIO = 4 / 5;
+
+export function FramePhoto({ url, width, label }: { url: string; width: number; label?: string }) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: frame.photo }]}>
-      <Image source={{ uri: sizedImage(url, 64) }} contentFit="fill" blurRadius={12} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
-      <Image source={{ uri: sizedImage(url, width) }} contentFit="contain" transition={150} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+      <Image source={{ uri: sizedImage(url, width) }} contentFit="cover" transition={150} style={StyleSheet.absoluteFill} accessibilityLabel={label} accessibilityIgnoresInvertColors />
     </View>
   );
 }

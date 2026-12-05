@@ -27,6 +27,21 @@ describe('frame rows', () => {
     expect(rows[0]!.families).toEqual([a, b]);
   });
 
+  it('shows each family in the colour of its row, not its lead colour', () => {
+    const marais = { key: 'MARAIS', name: 'MARAIS', colours: ['BLUE', 'BLACK'], members: [
+      { shopifyId: 'm-blue', title: 'MARAIS © BLUE' }, { shopifyId: 'm-black', title: 'MARAIS © BLACK' },
+    ] } as unknown as FrameFamily;
+    (marais as { lead: unknown }).lead = marais.members[0];
+    const group: FilterGroup = { id: 'g', code: 'colour', label: { en: 'Colour' }, displayType: 'swatch', values: [
+      { id: 'c1', value: 'black', label: { en: 'Black' }, swatchHex: '#000' },
+      { id: 'c2', value: 'blue', label: { en: 'Blue' }, swatchHex: '#00f' },
+    ] };
+    // The blue frame also carries "black" (its temples): the one named Black still wins the Black row.
+    const rows = rowsByGroup([marais], group, { 'm-blue': { colour: ['blue', 'black'] }, 'm-black': { colour: ['black'] } }, 'en');
+    expect(rows[0]!.show?.MARAIS).toBe(marais.members[1]);
+    expect(rows[1]!.show?.MARAIS).toBeUndefined();
+  });
+
   it('groups by a product metafield, most common first, leaving out frames without it', () => {
     const shaped = (name: string, shape?: string) =>
       ({ key: name, name, colours: [], members: [{ id: name, metafields: shape ? { 'custom.frame_shape': { value: shape } } : {} }], lead: { id: name } }) as unknown as FrameFamily;

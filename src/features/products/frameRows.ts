@@ -1,7 +1,7 @@
 /** Catalogue rows: families grouped under a shape, colour or material (doc 11). Pure, tested. */
 import { productKey } from '@/src/api/products.types';
 import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
-import { parseFrameTitle, type FrameFamily } from './families';
+import { eyewearType, parseFrameTitle, type FrameFamily } from './families';
 import type { Product } from '@/src/api/products.types';
 import { metaValue } from './specs';
 
@@ -16,15 +16,29 @@ export interface FrameRow {
 
 const titleOf = (p: Pick<Product, 'title'>) => (typeof p.title === 'string' ? p.title : p.title?.en ?? p.title?.fr ?? '');
 
-/** Families under each value of one filter group, in the group's own order; empty values dropped. Pure, tested. */
+/**
+ * Families under each value of one filter group, in the group's own order; empty values dropped.
+ * Each family is shown as the member that has the row's value: under Black, the black MARAIS,
+ * not the family's lead colour. When several members have it, one named for it comes first. Pure, tested.
+ */
 export function rowsByGroup(families: FrameFamily[], group: FilterGroup, products: FiltersResponse['products'], lang: string): FrameRow[] {
+  const has = (m: Product, value: string) => (products[productKey(m)]?.[group.code] ?? []).includes(value);
   return group.values
-    .map((v) => ({
-      key: v.id,
-      label: v.label?.[lang] ?? v.label?.en ?? v.value,
-      swatch: v.swatchHex,
-      families: families.filter((f) => f.members.some((m) => (products[productKey(m)]?.[group.code] ?? []).includes(v.value))),
-    }))
+    .map((v) => {
+      const names = [v.value, v.label?.en, v.label?.fr].filter(Boolean).map((n) => n!.trim().toLowerCase());
+      const named = (m: Product) => { const c = parseFrameTitle(titleOf(m)).colour?.trim().toLowerCase(); return !!c && names.some((n) => c === n || c.includes(n)); };
+      const show: Record<string, Product> = {};
+      const list = families.filter((f) => {
+        const matching = f.members.filter((m) => has(m, v.value));
+        if (!matching.length) return false;
+        // Among those, the lead's own type first (the optical frame rather than its sun version).
+        const like = (list: Product[]) => list.find((m) => eyewearType(m) === eyewearType(f.lead)) ?? list[0];
+        const pick = like(matching.filter(named)) ?? (matching.includes(f.lead) ? f.lead : like(matching)!);
+        if (pick !== f.lead) show[f.key] = pick;
+        return true;
+      });
+      return { key: v.id, label: v.label?.[lang] ?? v.label?.en ?? v.value, swatch: v.swatchHex, families: list, show };
+    })
     .filter((r) => r.families.length > 0);
 }
 
