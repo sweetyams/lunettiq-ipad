@@ -1,8 +1,9 @@
-import { View, Text, ScrollView, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, type ReactNode } from 'react';
-import { ArrowUpRight, Search } from 'lucide-react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { ArrowUpRight, X } from 'lucide-react-native';
+import { EndSessionSheet } from '@/src/features/session/EndSessionSheet';
 import { useUser } from '@clerk/clerk-expo';
 import { useTodayAppointments } from '@/src/api/useAppointments';
 import { useVisitActions } from '@/src/features/appointments/useVisitActions';
@@ -21,7 +22,9 @@ import { useT, useLangStore } from '@/src/i18n';
  * light and grain, like a blurred photograph); the others are glass over the ground. One lit
  * card a screen: the mix reads as depth, two would fight.
  */
-function Moment({ chip, title, sub, height, order, onPress, lead, compact, children }: {
+function Moment({ chip, title, sub, height, order, onPress, lead, compact, children, onDismiss, dismissLabel }: {
+  /** A small X beside the arrow (ending the open visit from here). */
+  onDismiss?: () => void; dismissLabel?: string;
   /** A fixed height for the tall cards; leave out and the card is as tall as its words. */
   chip: string; title: string; sub: string; height?: number; order: number; onPress: () => void;
   /** Narrow iPads: tighter padding, a smaller arrow. */
@@ -38,8 +41,15 @@ function Moment({ chip, title, sub, height, order, onPress, lead, compact, child
             <View className="flex-row items-center gap-[8px] h-[34px] px-[14px] rounded-full" style={{ backgroundColor: glass.chip }}>
               <Text className="text-body-sm font-medium text-text-primary">{chip}</Text>
             </View>
-            <View className="rounded-full items-center justify-center border border-border-strong" style={{ width: compact ? 44 : 56, height: compact ? 44 : 56 }}>
-              <ArrowUpRight size={compact ? 18 : 22} color={kitColors.text} strokeWidth={1.5} />
+            <View className="flex-row items-center gap-[10px]">
+              {onDismiss ? (
+                <Pressable onPress={onDismiss} hitSlop={8} accessibilityRole="button" accessibilityLabel={dismissLabel} className="rounded-full items-center justify-center border border-border-strong" style={{ width: compact ? 44 : 56, height: compact ? 44 : 56 }}>
+                  <X size={compact ? 18 : 22} color={kitColors.text} strokeWidth={1.5} />
+                </Pressable>
+              ) : null}
+              <View className="rounded-full items-center justify-center border border-border-strong" style={{ width: compact ? 44 : 56, height: compact ? 44 : 56 }}>
+                <ArrowUpRight size={compact ? 18 : 22} color={kitColors.text} strokeWidth={1.5} />
+              </View>
             </View>
           </View>
           <View className="gap-[10px]">
@@ -74,6 +84,7 @@ export default function HomeScreen() {
   const activeId = useSessionStore((s) => s.activeClientId);
   const activeName = useSessionStore((s) => s.activeClientName);
   const queryClient = useQueryClient();
+  const [ending, setEnding] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -110,16 +121,20 @@ export default function HomeScreen() {
 
         {visitOpen ? (
           <Moment order={1} compact={compact} chip={tr('floor.mOpenChip')} title={tr('floor.mOpen', { name: activeName ?? tr('floor.client') })} sub={tr('floor.mOpenSub')}
-            onPress={() => router.push(`/clients/${activeId}/session`)} />
+            onPress={() => router.push(`/clients/${activeId}/session`)}
+            onDismiss={() => setEnding(true)} dismissLabel={tr('floor.mOpenEnd', { name: activeName ?? tr('floor.client') })} />
         ) : null}
 
         <View className="flex-row">
           <Moment lead order={1} compact={compact} height={tall} chip={tr('floor.mHereChip')} title={tr('floor.mHere')} sub={tr('floor.mHereSub')}
             onPress={() => router.push('/clients')}>
-            {/* The search itself, as the invitation. */}
-            <View className="flex-row items-center gap-[14px] rounded-full bg-accent px-[26px] mt-[14px]" style={{ height: compact ? 56 : 64 }}>
-              <Search size={20} color={kitColors.inverse} strokeWidth={1.75} />
-              <Text className="text-body-xl text-accent-text">{tr('find.placeholder')}</Text>
+            {/* What the next screen does, said plainly. No field here: it would look typable and is not. */}
+            <View className="flex-row flex-wrap gap-[8px] mt-[14px]">
+              {[tr('floor.mHereFind'), tr('floor.mHereToday'), tr('floor.mHereNew')].map((label) => (
+                <View key={label} className="h-[40px] px-[16px] rounded-full justify-center" style={{ backgroundColor: glass.chip }}>
+                  <Text className="text-body-md text-text-primary">{label}</Text>
+                </View>
+              ))}
             </View>
           </Moment>
         </View>
@@ -148,6 +163,7 @@ export default function HomeScreen() {
           </Rise>
         ) : null}
       </ScrollView>
+      <EndSessionSheet visible={ending} onDismiss={() => setEnding(false)} onComplete={() => setEnding(false)} />
     </View>
   );
 }
