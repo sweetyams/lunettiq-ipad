@@ -102,7 +102,7 @@ export function StepFooter({ onEnd }: { onEnd: () => void }) {
 
 function StepPage({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <ScrollView className="flex-1" contentContainerStyle={{ padding: 32, paddingBottom: 48, gap: 24, maxWidth: 880 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView className="flex-1" contentContainerStyle={{ padding: 32, paddingBottom: 48, gap: 24 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View className="gap-[4px]">
         <Text className="text-display-sm text-text-primary">{title}</Text>
         {hint ? <Text className="text-body-md text-text-tertiary">{hint}</Text> : null}
@@ -150,11 +150,16 @@ export function FileStep({ client }: { client: Client }) {
   const row = (label: string, value: string | null, onPress: () => void, divider: boolean, opts?: { optional?: boolean; extra?: { label: string; onPress: () => void } }) => (
     <ListRow
       divider={divider}
+      // Status sits on the left, with the line it belongs to: a green tick when on file, "Missing" under the label when not.
+      leading={
+        <View className={`w-[28px] h-[28px] rounded-full items-center justify-center ${value ? '' : 'border border-border-strong'}`} style={value ? { backgroundColor: kitColors.success } : undefined}>
+          {value ? <Check size={16} color={kitColors.inverse} strokeWidth={2.5} /> : null}
+        </View>
+      }
       title={label}
-      subtitle={value ?? undefined}
+      subtitle={value ?? (opts?.optional ? undefined : <Text className="text-body-sm mt-[2px]" style={{ color: kitColors.warning }}>{tr('visit.missing')}</Text>)}
       trailing={
         <View className="flex-row items-center gap-[10px]">
-          {value ? <Badge tone="success" dot>{tr('visit.onFile')}</Badge> : opts?.optional ? <Badge tone="neutral">{fr ? 'Facultatif' : 'Optional'}</Badge> : <Badge tone="warning" dot>{tr('visit.missing')}</Badge>}
           {opts?.extra ? <Button label={opts.extra.label} size="sm" variant={value ? 'secondary' : 'primary'} onPress={opts.extra.onPress} /> : null}
           <Button label={value ? tr('visit.edit') : tr('visit.add')} size="sm" onPress={onPress} />
         </View>
@@ -201,7 +206,7 @@ export function LifestyleStep({ client, done }: { client: Client; done: boolean 
     <StepPage title={tr('visit.lifestyleTitle')} hint={any ? tr('visit.lifestyleReview') : tr('visit.lifestyleHint')}>
       {any ? (
         // One quiet list: the question on the left, their answer on the right. Tap a row to fix it.
-        <GlassPane radius={28} frost flat className="px-[24px] py-[6px]" style={{ maxWidth: 860 }}>
+        <GlassPane radius={28} frost flat className="px-[24px] py-[6px]">
           {steps.map((s, i) => {
             const label = answerLabel(answers, s);
             return (
