@@ -9,11 +9,13 @@ interface ContactEditSheetProps {
   client: { firstName: string | null; lastName: string | null; email: string | null; phone: string | null };
   visible: boolean;
   onClose: () => void;
+  /** Managers only: opens the delete confirmation. */
+  onDelete?: () => void;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function ContactEditSheet({ clientId, client, visible, onClose }: ContactEditSheetProps) {
+export function ContactEditSheet({ clientId, client, visible, onClose, onDelete }: ContactEditSheetProps) {
   const [firstName, setFirstName] = useState(client.firstName || '');
   const [lastName, setLastName] = useState(client.lastName || '');
   const [email, setEmail] = useState(client.email || '');
@@ -48,6 +50,7 @@ export function ContactEditSheet({ clientId, client, visible, onClose }: Contact
       onClose={onClose}
       title="Edit contact"
       primary={{ label: 'Save contact', onPress: save, disabled: !!(emailError || phoneError), loading: updateClient.isPending }}
+      danger={onDelete ? { label: 'Delete client', onPress: onDelete } : undefined}
     >
       <View className="gap-[20px]">
         <View className="flex-row gap-[16px]">

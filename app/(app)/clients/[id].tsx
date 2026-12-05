@@ -31,6 +31,9 @@ import { handoffLine, readHandoff } from '@/src/features/client-profile/clientFi
 import { useLangStore } from '@/src/i18n';
 import { RxCaptureSheet } from '@/src/features/rx/RxCaptureSheet';
 import { CreateAppointmentSheet } from '@/src/features/appointments';
+import { DeleteClientSheet } from '@/src/features/client-profile/DeleteClientSheet';
+import { canDeleteClients } from '@/src/api/deleteClient';
+import { useTenantStore } from '@/src/features/tenant/useTenantStore';
 
 type TabType = 'overview' | 'clinical' | 'history' | 'relationships';
 
@@ -41,7 +44,7 @@ const TABS: { key: TabType; label: string }[] = [
   { key: 'relationships', label: 'Relationships' },
 ];
 
-type Sheet = ProfileSheet | 'prescription' | 'fit' | 'clinical-notes' | 'add-note' | 'link';
+type Sheet = ProfileSheet | 'prescription' | 'fit' | 'clinical-notes' | 'add-note' | 'link' | 'delete';
 
 export default function ClientProfileScreen() {
   const router = useRouter();
@@ -55,6 +58,17 @@ export default function ClientProfileScreen() {
   const close = useCallback(() => setSheet(null), []);
   const layout = useLayout();
   const lang = useLangStore((st) => st.uiLang);
+  const mayDelete = canDeleteClients(useTenantStore((st) => st.activeProject?.role));
+
+  // Deleting is not for a client whose visit is open: end it first, so nothing is written after.
+  const askDelete = () => {
+    const { mode: m, activeClientId: open } = useSessionStore.getState();
+    if (m !== 'idle' && open === id) {
+      toast.warning('End their visit first', 'This client has a visit open on this iPad.');
+      return;
+    }
+    setSheet('delete');
+  };
 
   const { data: client, isLoading, error, refetch } = useClient(id);
   const { data: prescriptions } = usePrescriptions({ clientId: id });
@@ -244,7 +258,8 @@ export default function ClientProfileScreen() {
       {sheet === 'prescription' && <RxCaptureSheet visible onClose={close} customerId={client.id} />}
       {sheet === 'preferences' && <PreferencesSheet visible onClose={close} clientId={client.id} />}
       {sheet === 'tags' && <TagManagementSheet visible onClose={close} clientId={client.id} currentTags={client.tags ?? []} />}
-      {sheet === 'contact' && <ContactEditSheet clientId={client.id} client={client} visible onClose={close} />}
+      {sheet === 'contact' && <ContactEditSheet clientId={client.id} client={client} visible onClose={close} onDelete={mayDelete ? askDelete : undefined} />}
+      {sheet === 'delete' && <DeleteClientSheet clientId={client.id} clientName={clientName} visible onClose={close} onDeleted={() => { close(); router.navigate('/clients'); }} />}
       {sheet === 'notes' && (
         <NotesEditSheet clientId={client.id} currentNotes={client.enrichment?.internalNotes ?? null} visible onClose={close} />
       )}
