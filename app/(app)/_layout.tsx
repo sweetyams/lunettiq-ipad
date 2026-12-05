@@ -18,6 +18,7 @@ import { QuickClientSheet } from '@/src/features/clients/QuickClientSheet';
 import { useQuickClient } from '@/src/features/clients/useQuickClient';
 import { useWalkInCounter, dayKey } from '@/src/features/floor/useWalkInCounter';
 import { resolveEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
+import { StoreChangeReset } from '@/src/features/tenant/StoreChangeReset';
 
 /** The one New client sheet, opened from the tab bar, Floor, walk-in or anywhere else. */
 function GlobalQuickClient() {
@@ -82,8 +83,11 @@ export default function AppLayout() {
 
       <Tabs
         tabBar={(props) =>
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          hideTabBar ? null : <FloatingTabBar {...(props as any)} badges={badges} hidden={canReview ? [] : ['review']} />
+          <>
+            <StoreChangeReset navigation={props.navigation} routes={props.state.routes} />
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            {hideTabBar ? null : <FloatingTabBar {...(props as any)} badges={badges} hidden={canReview ? [] : ['review']} />}
+          </>
         }
         // The ground stays put from tab to tab; the page's content is what moves.
         screenLayout={({ children }) => <SceneRise>{children}</SceneRise>}

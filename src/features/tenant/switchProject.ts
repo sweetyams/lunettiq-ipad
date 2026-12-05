@@ -4,7 +4,11 @@ import { syncEngine } from '@/src/sync/SyncEngine';
 import { photoUploadWorker } from '@/src/sync/PhotoUploadWorker';
 import { useOperatorStore } from '@/src/features/auth/useOperatorStore';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
+import { useSessionStore } from '@/src/features/session/useSessionStore';
+import { useVisitOutbox } from '@/src/features/session/VisitOutboxWorker';
+import { useGuestTrayStore } from '@/src/features/tray/useGuestTrayStore';
 import { useTenantStore, type Project } from './useTenantStore';
+import { switchBlocker } from './switchGuard';
 
 /**
  * Switch the app to a different project (tenant).
@@ -25,6 +29,11 @@ export async function switchProject(target: Project): Promise<void> {
   const current = useTenantStore.getState().activeProject;
   if (current?.slug === target.slug) return;
 
+  // 0. A visit that is open or still being saved stays with its store (throws StoreSwitchBlocked).
+  const visit = useSessionStore.getState();
+  const blocked = current ? switchBlocker({ visitOpen: visit.mode !== 'idle', clientName: visit.activeClientName, pendingCloses: useVisitOutbox.getState().closes.length }) : null;
+  if (blocked) throw blocked;
+
   // 1. Halt background workers bound to the current project's host/DB.
   syncEngine.stop();
   photoUploadWorker.stop();
@@ -40,4 +49,6 @@ export async function switchProject(target: Project): Promise<void> {
   useOperatorStore.getState().clearOperator();
   // Reset privacy to the safe default (staff) on any project change.
   usePrivacyStore.setState({ mode: 'staff', handedToClient: false });
+  // A tray of frames picked without a client is the old store's catalogue.
+  useGuestTrayStore.getState().clear();
 }

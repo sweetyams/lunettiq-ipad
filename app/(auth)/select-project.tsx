@@ -5,6 +5,7 @@ import { Store } from 'lucide-react-native';
 import { Badge, Button, ListRow, Section, kitColors } from '@/src/ui/kit';
 import { useTenantStore, type Project } from '@/src/features/tenant/useTenantStore';
 import { switchProject } from '@/src/features/tenant/switchProject';
+import { StoreSwitchBlocked } from '@/src/features/tenant/switchGuard';
 import { useInitialSync } from '@/src/sync/useInitialSync';
 
 /**
@@ -41,9 +42,9 @@ export default function SelectProjectScreen() {
       await switchProject(project);
       await startSync();
       router.replace('/(app)/home');
-    } catch {
+    } catch (e) {
       setSelectingSlug(null);
-      setError(`Couldn’t open ${project.name}. Check the connection and try again.`);
+      setError(e instanceof StoreSwitchBlocked ? `${e.title}. ${e.message}` : `Couldn’t open ${project.name}. Check the connection and try again.`);
     }
   };
 

@@ -9,6 +9,7 @@ import { useStaffProfile } from '@/src/features/auth/useStaffProfile';
 import { PinSetupSheet } from '@/src/features/auth/PinSetupSheet';
 import { useTenantStore, type Project } from '@/src/features/tenant/useTenantStore';
 import { switchProject } from '@/src/features/tenant/switchProject';
+import { StoreSwitchBlocked } from '@/src/features/tenant/switchGuard';
 import { useDeviceLocationStore, useDeviceLocationId } from '@/src/features/tenant/useDeviceLocationStore';
 import { useLocations, locationName } from '@/src/api/useLocations';
 import { LocationPickerSheet } from '@/src/features/client-profile/LocationPickerSheet';
@@ -79,7 +80,8 @@ export default function ProfileScreen() {
       await switchProject(target);
       await startSync();
       router.replace('/(app)/home');
-    } catch {
+    } catch (e) {
+      if (e instanceof StoreSwitchBlocked) { toast.warning(e.title, e.message); return; }
       toast.error('Couldn’t change store', 'Check the connection and try again.');
     }
   };
