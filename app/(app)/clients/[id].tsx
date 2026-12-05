@@ -186,7 +186,7 @@ export default function ClientProfileScreen() {
         {/* Inspector rail (beside the tabs when there's room; on top of Overview in portrait 11") */}
         {staff && layout.twoPane ? (
           <ScrollView
-            className="flex-grow-0 border-r border-border"
+            className="flex-grow-0"
             style={{ width: layout.size === 'wide' ? 320 : 280 }}
             contentContainerStyle={{ padding: 24, paddingBottom: 140, gap: 20 }}
             showsVerticalScrollIndicator={false}

@@ -100,7 +100,7 @@ export function CollectionSheet({ clientId, visible, onClose }: Props) {
         {pairs.length ? (
           <View className="border border-border rounded-lg">
             {pairs.map((p, i) => (
-              <View key={p.id} className={`flex-row items-center gap-[12px] px-[16px] min-h-[52px] ${i ? 'border-t border-border' : ''}`}>
+              <View key={p.id} className={`flex-row items-center gap-[12px] px-[16px] min-h-[52px]`}>
                 <Text className="w-[160px] text-body-sm text-text-tertiary">{COLLECTION_LABELS[p.role][lang]}</Text>
                 <Text className="flex-1 text-body-md text-text-primary" numberOfLines={1}>{p.frame}</Text>
                 <Text className="text-body-sm text-text-tertiary">{p.fromUs ? 'Lunettiq' : (fr ? 'Ailleurs' : 'Elsewhere')}</Text>

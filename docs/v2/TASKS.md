@@ -105,7 +105,9 @@ Rules and references: [09-redesign-glass.md](09-redesign-glass.md). Surfaces onl
 | R6b | Sign-in on the backdrop, form on glass | ✅ | Checked on the 13" simulator, both orientations |
 | R8 | Glass through the signed-in app: no white page card, see-through pages, frosted panels with a white rim, pill buttons, gallery-size titles, Today's tiles, glass client list | ✅ | Seen signed in on the 13" simulator: Today, Clients, Orders. Visit, profile, catalogue not yet checked |
 | R9 | Dark glass: two-colour gradient (ink blue → cognac), white text, glass cards at 9% white, white primary actions; larger corners (32–36); Today hero as a stacked card with three slim tiles; content rises in on mount, cards sink on press (Reduce Motion respected) | ✅ | Today and the Walk-in sheet seen on the 13" simulator. Other screens follow the tokens, not yet looked at one by one (product photos on white, visit, profile, login) |
-| R7 | Visit, profile, catalogue polish | ⬜ | After R9; Yann's frames refine |
+| G | Gallery design language (doc 10), replaces R8/R9: one warm graphite room with one light; borderless plates (r28), no rules between rows; Today asks "Who's walking in?" on an aura card with answer pills; headline mixes light/medium weights; glass only for tab bar, chips, sheets; sentence-case eyebrows; frames as gallery pieces with glass chips; soft red danger buttons, green switches | ✅ | Seen on the 13" simulator: Today, Clients, client profile, Frames, Orders, Follow-ups, Approvals, Profile. Not looked at: sign-in (needs signing out), Schedule, a full visit and checkout sheet |
+| G5 | Photography in place of auras | ⬜ | Needs store / frame images from the owner |
+| R7 | Visit, profile, catalogue polish | ⬜ | After G; Yann's frames refine |
 
 ## Waiting on Foundry
 

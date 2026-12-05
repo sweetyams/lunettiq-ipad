@@ -7,8 +7,11 @@ import { useTodayAppointments } from '@/src/api/useAppointments';
 import { useVisitActions } from '@/src/features/appointments/useVisitActions';
 import { AppointmentRow } from '@/src/features/floor/AppointmentRow';
 import { HoldsSection } from '@/src/features/floor/FloorRail';
-import { FunnelTiles, TodayStatus, TrafficCounter } from '@/src/features/floor/FloorFunnel';
-import { Button, PageHeader, Section } from '@/src/ui/kit';
+import { WhoIsWalkingIn, TodayStatus, TrafficCounter } from '@/src/features/floor/FloorFunnel';
+import { useOrders } from '@/src/api/useRxPipeline';
+import { lateOrders } from '@/src/api/ordersMapping';
+import { useUser } from '@clerk/clerk-expo';
+import { Button, Section, kitColors } from '@/src/ui/kit';
 import { LoadingState } from '@/src/ui/LoadingState';
 import { ErrorState } from '@/src/ui/ErrorState';
 import { toast } from '@/src/ui/useToastStore';
@@ -22,6 +25,8 @@ export default function HomeScreen() {
   const tr = useT();
   const lang = useLangStore((st) => st.uiLang);
   const router = useRouter();
+  const { user } = useUser();
+  const { data: orders } = useOrders();
   const [refreshing, setRefreshing] = useState(false);
 
   const {
@@ -61,9 +66,6 @@ export default function HomeScreen() {
   const list = sortedAppointments;
   const upcoming = list.filter((a) => a.status === 'scheduled' || a.status === 'confirmed').length;
   const dateLabel = new Date().toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
-  const subtitle = list.length
-    ? `${dateLabel} · ${tr(list.length === 1 ? 'floor.countOne' : 'floor.countMany', { count: list.length })}${upcoming ? ` · ${tr('floor.stillToCome', { count: upcoming })}` : ''}`
-    : dateLabel;
 
   // Network/auth errors fall back to the normal layout (offline-first); real errors show a retry.
   const isRecoverableError = !!error && error instanceof Error && (
@@ -73,33 +75,52 @@ export default function HomeScreen() {
     error.name === 'TypeError'
   );
 
+  const hour = new Date().getHours();
+  const greeting = tr(hour < 12 ? 'floor.goodMorning' : hour < 18 ? 'floor.goodAfternoon' : 'floor.goodEvening');
+  const firstName = user?.firstName ?? '';
+  const late = lateOrders((orders ?? []).filter((o) => o.stage !== 'done')).length;
+  const pickups = (orders ?? []).filter((o) => o.stage === 'ready_for_pickup').length;
+  const facts = [
+    list.length ? tr(list.length === 1 ? 'floor.countOne' : 'floor.countMany', { count: list.length }) + (upcoming ? ` (${tr('floor.stillToCome', { count: upcoming })})` : '') : null,
+    late ? tr('floor.factLate', { count: late }) : null,
+    pickups ? tr('floor.factPickups', { count: pickups }) : null,
+  ].filter(Boolean).join(' · ') || tr('floor.factNone');
+
   return (
     <View className="flex-1 bg-bg-page">
-      <PageHeader
-        title={tr('floor.title')}
-        subtitle={subtitle}
-        actions={<Button label={tr('floor.schedule')} icon={Calendar} onPress={() => router.push('/appointments')} />}
-      />
-
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: layout.size === 'compact' ? 24 : 32, paddingBottom: 140, gap: 24 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+        contentContainerStyle={{ paddingHorizontal: layout.size === 'compact' ? 28 : 44, paddingTop: 36, paddingBottom: 160, gap: 28 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={kitColors.textTertiary} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* Funnel: the four ways a floor interaction starts */}
-        <FunnelTiles />
+        {/* The day, as a headline: greeting in light, the facts underneath */}
+        <Rise order={0} className="flex-row items-end justify-between gap-[24px] pb-[12px]">
+          <View className="flex-1 gap-[10px]">
+            <View className="flex-row items-center gap-[10px]">
+              <View className="w-[6px] h-[6px] rounded-full bg-success" />
+              <Text className="text-body-md text-text-secondary">{dateLabel}</Text>
+            </View>
+            <Text className="text-display-xxl text-text-primary" style={{ fontWeight: '200' }} numberOfLines={1}>
+              {greeting}{firstName ? ', ' : ''}<Text style={{ fontWeight: '500' }}>{firstName}</Text>
+            </Text>
+            <Text className="text-body-xl text-text-secondary" numberOfLines={1}>{facts}</Text>
+          </View>
+          <Button label={tr('floor.schedule')} icon={Calendar} onPress={() => router.push('/appointments')} />
+        </Rise>
 
-        <View style={{ gap: 24, flexDirection: layout.twoPane ? 'row' : 'column', alignItems: layout.twoPane ? 'flex-start' : 'stretch' }}>
-        {/* Appointments (side by side with the rail; stacked in portrait 11") */}
-        <Rise order={4} className={layout.twoPane ? 'flex-[3]' : ''}>
+        <View style={{ gap: 20, flexDirection: layout.twoPane ? 'row' : 'column', alignItems: layout.twoPane ? 'flex-start' : 'stretch' }}>
+        {/* Lead: the question, then the day's appointments under it */}
+        <View className={`gap-[20px] ${layout.twoPane ? 'flex-[3]' : ''}`}>
+        <Rise order={1}><WhoIsWalkingIn /></Rise>
+        <Rise order={2}>
           <Section title={tr('floor.appointments')} count={list.length} padded={false}>
             {isLoading ? (
               <LoadingState />
             ) : error && !isRecoverableError ? (
-              <View className="p-[20px]"><ErrorState error="Couldn’t load today’s appointments" onRetry={refetch} /></View>
+              <View className="p-[28px]"><ErrorState error="Couldn’t load today’s appointments" onRetry={refetch} /></View>
             ) : list.length === 0 ? (
-              <View className="px-[20px] pb-[28px] pt-[8px] items-start gap-[12px]">
+              <View className="px-[28px] pb-[24px] pt-[4px] items-start gap-[16px]">
                 <Text className="text-body-md text-text-secondary">{tr('floor.noneToday')}</Text>
                 <Button label={tr('floor.findClient')} size="sm" onPress={() => router.push('/clients')} />
               </View>
@@ -119,12 +140,13 @@ export default function HomeScreen() {
             )}
           </Section>
         </Rise>
+        </View>
 
         {/* Rail */}
-        <View className={`gap-[24px] ${layout.twoPane ? 'flex-[2]' : ''}`}>
-          <Rise order={5}><TodayStatus /></Rise>
-          <Rise order={6}><TrafficCounter /></Rise>
-          <Rise order={7}><HoldsSection /></Rise>
+        <View className={`gap-[20px] ${layout.twoPane ? 'flex-[2]' : ''}`}>
+          <Rise order={3}><TodayStatus /></Rise>
+          <Rise order={4}><TrafficCounter /></Rise>
+          <Rise order={5}><HoldsSection /></Rise>
         </View>
         </View>
       </ScrollView>

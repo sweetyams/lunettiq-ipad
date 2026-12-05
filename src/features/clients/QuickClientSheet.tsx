@@ -132,7 +132,7 @@ export function QuickClientSheet({ visible, onClose, startVisit: startDefault = 
             <Text className="text-body-md text-text-primary">{fr ? 'Commencer sans nom' : 'Start without a name'}</Text>
             <Text className="text-body-sm text-text-tertiary">{fr ? 'Les montures essayées sont gardées; les coordonnées viennent à la fin.' : 'Frames they try are kept; contact details come at the end.'}</Text>
           </View>
-          <Switch value={noName} onValueChange={setNoName} trackColor={{ true: kitColors.primary, false: kitColors.border }} accessibilityLabel={fr ? 'Commencer sans nom' : 'Start without a name'} />
+          <Switch value={noName} onValueChange={setNoName} trackColor={{ true: kitColors.success, false: kitColors.border }} accessibilityLabel={fr ? 'Commencer sans nom' : 'Start without a name'} />
         </View>
         {!noName ? (
           <View className="flex-row gap-[12px]">
@@ -151,7 +151,7 @@ export function QuickClientSheet({ visible, onClose, startVisit: startDefault = 
           <View className="flex-1" />
           <View className="flex-row items-center gap-[10px] min-h-[44px]">
             <Text className="text-body-md text-text-primary">{fr ? 'Commencer une visite' : 'Start a visit'}</Text>
-            <Switch value={visit} onValueChange={setVisit} trackColor={{ true: kitColors.primary, false: kitColors.border }} accessibilityLabel={fr ? 'Commencer une visite' : 'Start a visit'} />
+            <Switch value={visit} onValueChange={setVisit} trackColor={{ true: kitColors.success, false: kitColors.border }} accessibilityLabel={fr ? 'Commencer une visite' : 'Start a visit'} />
           </View>
         </View>
       </View>

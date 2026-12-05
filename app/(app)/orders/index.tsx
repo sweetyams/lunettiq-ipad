@@ -48,7 +48,7 @@ function OrderCard({ order, onPress, fr, lang }: { order: OrderItem; onPress: ()
           </View>
           <Text className="text-body-md text-text-secondary mt-[4px]" numberOfLines={1}>{order.description}</Text>
           <View className="flex-row items-center justify-between mt-auto pt-[16px]">
-            <Text className="text-caption-sm uppercase text-text-tertiary">{stageLabel(order.stage, lang)}</Text>
+            <Text className="text-body-sm text-text-secondary">{stageLabel(order.stage, lang)}</Text>
             {pickup ? (
               <Text className="text-body-md font-medium text-text-primary">
                 {order.balanceCents > 0 ? (fr ? `${formatMoney(order.balanceCents)} à percevoir` : `${formatMoney(order.balanceCents)} to collect`) : (fr ? 'Payé' : 'Paid')}

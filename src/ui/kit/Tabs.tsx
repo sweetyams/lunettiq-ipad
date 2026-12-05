@@ -10,7 +10,7 @@ export function Tabs<K extends string>({ value, onChange, options }: {
   options: Array<{ key: K; label: string; count?: number }>;
 }) {
   return (
-    <View className="flex-row gap-[28px] px-[32px] border-b border-border bg-bg-page" accessibilityRole="tablist">
+    <View className="flex-row gap-[32px] px-[44px]" accessibilityRole="tablist">
       {options.map((o) => {
         const active = o.key === value;
         return (
@@ -22,11 +22,11 @@ export function Tabs<K extends string>({ value, onChange, options }: {
             hitSlop={8}
             className="min-h-[52px] justify-center"
           >
-            <Text className={`text-body-md ${active ? 'font-medium text-text-primary' : 'text-text-tertiary'}`}>
+            <Text className={`text-body-xl ${active ? 'text-text-primary' : 'text-text-dim'}`}>
               {o.label}
               {typeof o.count === 'number' ? <Text className="text-text-dim">{`  ${o.count}`}</Text> : null}
             </Text>
-            {active ? <View className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent" /> : null}
+            {active ? <View className="absolute bottom-[6px] left-0 right-0 h-[1.5px] rounded-full bg-accent" /> : null}
           </Pressable>
         );
       })}

@@ -22,7 +22,7 @@ export function FilterChips<K extends string>({ options, value, onChange }: {
             accessibilityLabel={typeof o.count === 'number' ? `${o.label}, ${o.count}` : o.label}
           >
             {({ pressed }) => (
-              <View className={`flex-row items-center gap-[8px] px-[14px] min-h-[40px] rounded-full border ${on ? 'bg-accent border-accent' : `bg-bg-page border-border ${pressed ? 'bg-bg-subtle' : ''}`}`}>
+              <View className={`flex-row items-center gap-[8px] px-[14px] min-h-[40px] rounded-full ${on ? 'bg-accent' : pressed ? 'bg-bg-solid' : 'bg-bg-elevated'}`}>
                 <Text className={`text-body-sm font-medium ${on ? 'text-accent-text' : 'text-text-primary'}`}>{o.label}</Text>
                 {typeof o.count === 'number' ? (
                   <Text className={`text-body-sm ${on ? 'text-accent-text opacity-70' : 'text-text-tertiary'}`}>{o.count}</Text>

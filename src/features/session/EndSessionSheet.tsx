@@ -324,7 +324,7 @@ export function EndSessionSheet({ visible, onDismiss, onComplete }: EndSessionSh
                 value={sendSummary && hasContact}
                 onValueChange={setSendSummary}
                 disabled={!hasContact}
-                trackColor={{ true: kitColors.primary, false: kitColors.border }}
+                trackColor={{ true: kitColors.success, false: kitColors.border }}
                 accessibilityLabel="Send a message now"
               />
             </View>

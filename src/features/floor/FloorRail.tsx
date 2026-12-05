@@ -30,7 +30,7 @@ function Loading() {
 }
 
 function Quiet({ children }: { children: string }) {
-  return <Text className="text-body-sm text-text-tertiary px-[20px] pb-[20px]">{children}</Text>;
+  return <Text className="text-body-md text-text-tertiary px-[28px] pb-[20px]">{children}</Text>;
 }
 
 /** Holds placed during visits; staff-only (hidden in client view). */

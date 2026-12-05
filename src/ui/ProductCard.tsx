@@ -2,8 +2,8 @@ import { View, Text, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
-import { Badge } from '@/src/ui/kit/Badge';
-import { elevation } from '@/src/ui/kit/elevation';
+import { kitColors } from '@/src/ui/kit/colors';
+import { GlassChip } from '@/src/ui/glass/GlassChip';
 import type { Product } from '@/src/api/products.types';
 export { gridColumns } from './productGrid';
 
@@ -58,27 +58,27 @@ export function ProductCard({ product, onPress, onLongPress, fitScore = null, fi
       accessibilityHint={fitReasons?.length ? fitReasons.join(', ') : undefined}
     >
       {({ pressed }) => (
-        <View className={`bg-bg-page border rounded-lg overflow-hidden ${pressed ? 'border-text-tertiary' : 'border-border'}`} style={elevation.raised}>
-          {/* Square, full-bleed photo (Foundry admin cards): the studio shots already sit on a light background. */}
-          <View className="items-center justify-center bg-bg-subtle" style={{ aspectRatio: 1 }}>
+        // Phase G: a gallery piece — the photo is the object, the label sits beneath it, no box.
+        <View style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}>
+          <View className="items-center justify-center bg-bg-surface rounded-[28px] overflow-hidden" style={{ aspectRatio: 1 }}>
             {image ? (
               <Image source={{ uri: sizedImage(image.url, 640) }} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
             ) : (
               <Text className="text-body-sm text-text-dim">No photo</Text>
             )}
             {stock === 'out' || stock === 'low' || fit ? (
-              <View className="absolute top-[8px] right-[8px] items-end gap-[4px]" pointerEvents="none">
-                {stock === 'out' ? <Badge tone="danger">Out of stock</Badge> : stock === 'low' ? <Badge tone="warning">Low stock</Badge> : null}
-                {fit ? <Badge tone="success" dot>{fit}</Badge> : null}
+              <View className="absolute top-[14px] left-[14px] gap-[6px]" pointerEvents="none">
+                {stock === 'out' ? <GlassChip label="Out of stock" dot={kitColors.danger} /> : stock === 'low' ? <GlassChip label="Low stock" dot={kitColors.warning} /> : null}
+                {fit ? <GlassChip label={fit} dot={kitColors.success} /> : null}
               </View>
             ) : null}
           </View>
-          <View className="px-[14px] py-[12px] border-t border-border gap-[2px]">
-            <Text className="text-body-md font-medium text-text-primary" numberOfLines={1}>{title}</Text>
-            <View className="flex-row items-center justify-between gap-[8px]">
-              <Text className="text-body-sm text-text-tertiary" numberOfLines={1}>{subtitle ?? (colours > 1 ? `${colours} colours` : product.vendor ?? '')}</Text>
-              {price ? <Text className="text-body-sm font-medium text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{price}</Text> : null}
+          <View className="px-[6px] pt-[14px] pb-[8px] gap-[2px]">
+            <View className="flex-row items-baseline justify-between gap-[8px]">
+              <Text className="text-body-lg text-text-primary flex-1" numberOfLines={1}>{title}</Text>
+              {price ? <Text className="text-body-md text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{price}</Text> : null}
             </View>
+            <Text className="text-body-sm text-text-tertiary" numberOfLines={1}>{subtitle ?? (colours > 1 ? `${colours} colours` : product.vendor ?? '')}</Text>
           </View>
         </View>
       )}

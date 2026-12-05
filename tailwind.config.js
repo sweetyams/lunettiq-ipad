@@ -50,27 +50,27 @@ module.exports = {
         // Backgrounds → bg-bg-{key}
         // Phase R8 (glass): pages are see-through to the drifting backdrop; panels are
         // frosted white over it; pressed/selected states are a faint warm tint, not grey.
-        // Phase R9 (dark glass): see-through pages over a dark two-colour gradient;
-        // panels are white glass at low opacity with white text on top.
+        // Phase G ("Gallery", docs/v2/10-design-language.md): see-through pages over a
+        // warm graphite room; supporting content on borderless plates a shade lighter.
         bg: {
           page:            'transparent',
-          surface:         'rgba(255, 255, 255, 0.09)',  // glass card
-          'surface-hover': 'rgba(255, 255, 255, 0.06)',
+          surface:         'rgba(255, 255, 255, 0.045)', // plate
+          'surface-hover': 'rgba(255, 255, 255, 0.08)',
           muted:           'rgba(255, 255, 255, 0.06)',  // accents only
           subtle:          'rgba(255, 255, 255, 0.06)',  // accents only (alias)
           inverse:         '#FFFFFF',
-          elevated:        'rgba(255, 255, 255, 0.14)',  // controls on glass
-          solid:           'rgba(255, 255, 255, 0.24)',  // pressed control
+          elevated:        'rgba(255, 255, 255, 0.10)',  // secondary pills, inputs
+          solid:           'rgba(255, 255, 255, 0.16)',  // pressed control
           overlay:         'rgba(0, 0, 0, 0.45)',
         },
 
         // Text → text-text-{key}
         text: {
           primary:   '#FFFFFF',
-          secondary: 'rgba(255, 255, 255, 0.78)',
-          tertiary:  'rgba(255, 255, 255, 0.6)',
-          muted:     'rgba(255, 255, 255, 0.6)',
-          dim:       'rgba(255, 255, 255, 0.4)',
+          secondary: 'rgba(255, 255, 255, 0.66)',
+          tertiary:  'rgba(255, 255, 255, 0.5)',
+          muted:     'rgba(255, 255, 255, 0.5)',
+          dim:       'rgba(255, 255, 255, 0.36)',
           inverse:   '#0F1424',   // text on a white surface
           link:      '#FFFFFF',
           error:     '#FF7A7A',
@@ -78,14 +78,14 @@ module.exports = {
 
         // Borders → border-border, border-border-{key}
         border: {
-          DEFAULT: 'rgba(255, 255, 255, 0.12)', // hairline on dark glass
+          DEFAULT: 'rgba(255, 255, 255, 0.08)', // inputs and the rare rule; plates have none
           hover:   'rgba(255, 255, 255, 0.22)',
           strong:  'rgba(255, 255, 255, 0.22)',
           inverse: 'rgba(15, 20, 36, 0.12)',
         },
 
         // Glass rim: the bright edge that makes a pane read as glass → border-rim
-        rim: 'rgba(255, 255, 255, 0.2)',
+        rim: 'rgba(255, 255, 255, 0)',  // Phase G: no outlines on plates or pills
 
         // Focus ring → ring-focus-ring
         'focus-ring': 'rgba(255, 255, 255, 0.5)',  // --ring

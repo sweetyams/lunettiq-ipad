@@ -115,7 +115,7 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
               const title = item.product?.title ?? hit?.title ?? 'Frame';
               const price = item.product?.price ?? (hit?.price != null ? Number(hit.price) : null);
               return (
-                <View key={item.id} className={`flex-row items-center justify-between px-[20px] min-h-[52px] ${i > 0 ? 'border-t border-border' : ''}`}>
+                <View key={item.id} className={`flex-row items-center justify-between px-[20px] min-h-[52px]`}>
                   <Text className="text-body-md text-text-primary flex-1" numberOfLines={1}>{title}</Text>
                   {price != null && Number.isFinite(price) ? (
                     <Text className="text-body-sm text-text-tertiary" style={{ fontVariant: ['tabular-nums'] }}>{formatDollars(price)}</Text>
@@ -154,7 +154,7 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
           </Text>
           <View className="mt-[12px]">
             {readiness.map((r, i) => (
-              <View key={r.label} className={`flex-row items-center gap-[10px] min-h-[44px] ${i > 0 ? 'border-t border-border' : ''}`}>
+              <View key={r.label} className={`flex-row items-center gap-[10px] min-h-[44px]`}>
                 <StatusDot tone={r.done ? 'success' : 'muted'} />
                 <Text className={`flex-1 text-body-md ${r.done ? 'text-text-primary' : 'text-text-tertiary'}`}>{r.label}</Text>
                 {r.done ? null : <Button label="Add" size="sm" variant="ghost" onPress={() => onOpenSheet(r.sheet)} />}

@@ -5,11 +5,12 @@ import { kitColors } from './colors';
 
 /**
  * ListRow — the Builder's list row: leading (avatar/icon), title + quiet
- * subtitle, trailing (badge/value/button), hairline divider, subtle pressed
+ * subtitle, trailing (badge/value/button), separated by space (Phase G: no
+ * divider lines; `divider` is kept for callers and ignored), subtle pressed
  * state. Selection is a subtle fill + medium title, never a coloured edge.
  */
 export function ListRow({
-  title, subtitle, leading, trailing, onPress, chevron, selected, divider = true, accessibilityLabel,
+  title, subtitle, leading, trailing, onPress, chevron, selected, accessibilityLabel,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -22,11 +23,11 @@ export function ListRow({
   accessibilityLabel?: string;
 }) {
   const content = (pressed: boolean) => (
-    <View className={`flex-row items-center gap-[14px] px-[20px] min-h-[64px] py-[10px] ${selected || pressed ? 'bg-bg-subtle' : ''} ${divider ? 'border-t border-border' : ''}`}>
+    <View className={`flex-row items-center gap-[16px] px-[28px] min-h-[64px] py-[12px] ${selected || pressed ? 'bg-bg-subtle' : ''}`}>
       {leading}
       <View className="flex-1">
         {typeof title === 'string' ? (
-          <Text className="text-body-md font-medium text-text-primary" numberOfLines={1}>{title}</Text>
+          <Text className="text-body-lg text-text-primary" numberOfLines={1}>{title}</Text>
         ) : title}
         {subtitle ? (
           typeof subtitle === 'string'

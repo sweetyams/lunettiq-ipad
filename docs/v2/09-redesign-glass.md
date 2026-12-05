@@ -1,5 +1,7 @@
 # Phase R · Glass redesign (D4)
 
+> **Superseded 2026-12-04 by Phase G "Gallery" ([10-design-language.md](10-design-language.md)).** Willem found R8/R9 kitschy: translucent grey boxes, hairlines and a fake stack on a flat gradient. Kept for the history.
+
 **Asked:** Willem, 2026-12-04: "the ipad should get a redesign phase based on https://ca.pinterest.com/thesweetyams/ui-interface/ … also look at the new foundry sidebar and gradient bg etc. it should be glass, gradients, clean like a museum or high end app experience."
 This replaces "wait for Yann's frames" for the foundation. Yann's frames, when they come, refine screens on top of it.
 

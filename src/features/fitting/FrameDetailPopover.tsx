@@ -72,7 +72,7 @@ export function FrameDetailPopover({ photo, visible, onClose, onUpdatePhoto, onD
               <Text className="text-body-md text-text-primary">Show to the client</Text>
               <Text className="text-body-sm text-text-tertiary">In handed mode and the follow-up email.</Text>
             </View>
-            <Switch value={photo.clientVisible} onValueChange={(v) => onUpdatePhoto(photo.id, { clientVisible: v })} trackColor={{ true: kitColors.primary, false: kitColors.border }} accessibilityLabel="Show to the client" />
+            <Switch value={photo.clientVisible} onValueChange={(v) => onUpdatePhoto(photo.id, { clientVisible: v })} trackColor={{ true: kitColors.success, false: kitColors.border }} accessibilityLabel="Show to the client" />
           </View>
           <View className="flex-row"><Badge tone={upload.tone} dot={upload.tone !== 'neutral'}>{upload.label}</Badge></View>
         </View>

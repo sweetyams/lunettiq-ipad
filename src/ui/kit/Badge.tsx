@@ -10,7 +10,7 @@ export type BadgeTone = 'neutral' | 'outline' | 'success' | 'warning' | 'danger'
 
 const TONES: Record<BadgeTone, { box: string; text: string }> = {
   neutral: { box: 'bg-bg-subtle border-border', text: 'text-text-secondary' },
-  outline: { box: 'bg-bg-page border-border', text: 'text-text-primary' },
+  outline: { box: 'bg-bg-elevated', text: 'text-text-primary' },
   success: { box: 'bg-success-soft border-success-ring', text: 'text-success' },
   warning: { box: 'bg-warning-soft border-warning-ring', text: 'text-warning' },
   danger: { box: 'bg-error-soft border-error-ring', text: 'text-error' },
@@ -38,7 +38,7 @@ export function Badge({ children, tone = 'neutral', pill, dot, accessibilityLabe
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      className={`flex-row items-center gap-[6px] border px-[8px] py-[2px] ${pill ? 'rounded-full' : 'rounded-sm'} ${t.box}`}
+      className={`flex-row items-center gap-[6px] px-[10px] py-[3px] rounded-full ${t.box}`}
     >
       {dot ? <StatusDot tone={DOT_FOR_TONE[tone]} /> : null}
       <Text className={`text-body-sm font-medium ${t.text}`} numberOfLines={1}>{children}</Text>

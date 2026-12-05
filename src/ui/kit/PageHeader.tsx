@@ -17,7 +17,7 @@ export function PageHeader({ title, subtitle, actions, meta }: {
     <View className="flex-row items-end justify-between gap-[16px] px-[40px] pt-[44px] pb-[24px]">
       <View className="flex-1">
         <View className="flex-row items-center gap-[12px]">
-          <Text className="text-display-xl text-text-primary" numberOfLines={1}>{title}</Text>
+          <Text className="text-display-xl text-text-primary" style={{ fontWeight: '300' }} numberOfLines={1}>{title}</Text>
           {meta}
         </View>
         {subtitle ? <Text className="text-body-lg text-text-secondary mt-[6px]" numberOfLines={1}>{subtitle}</Text> : null}

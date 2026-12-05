@@ -43,7 +43,7 @@ function RxEntry({ rx, first }: { rx: Prescription; first: boolean }) {
   const date = formatDate(rx.prescribedAt ?? rx.createdAt);
   const meta = [rx.type ? rxTypeLabel(rx) : null, rx.prescribedBy, rx.clinicName].filter(Boolean).join(' · ');
   return (
-    <View className={`px-[20px] py-[16px] ${first ? '' : 'border-t border-border'}`}>
+    <View className={`px-[20px] py-[16px]`}>
       <View className="flex-row items-center justify-between gap-[12px]">
         <Text className="text-body-lg font-medium text-text-primary">{date ? `Exam ${date}` : rxTypeLabel(rx)}</Text>
         <Badge tone={status.tone} dot={status.tone !== 'neutral'}>{status.label}</Badge>
@@ -88,7 +88,7 @@ export function ClinicalTab({ clientId, onAddPrescription, onEditFit, onAddClini
             <Text className="text-body-sm text-text-tertiary">Staff only. None yet.</Text>
           ) : (
             clinicalNotes.map((n, i) => (
-              <View key={n.id} className={`px-[20px] py-[14px] gap-[4px] ${i > 0 ? 'border-t border-border' : ''}`}>
+              <View key={n.id} className={`px-[20px] py-[14px] gap-[4px]`}>
                 <View className="flex-row items-baseline justify-between gap-[12px]">
                   <Text className="text-body-md font-medium text-text-primary flex-shrink" numberOfLines={1}>{n.subject || 'Clinical note'}</Text>
                   <Text className="text-body-sm text-text-tertiary">{formatDate(n.occurredAt)}</Text>

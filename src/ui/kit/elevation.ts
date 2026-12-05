@@ -7,7 +7,8 @@ import type { ViewStyle } from 'react-native';
  */
 export const elevation = {
   // Phase R8: panels float on the backdrop — a wide, warm, very soft shadow.
-  raised: { shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 30, shadowOffset: { width: 0, height: 14 } },
-  float: { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 32, shadowOffset: { width: 0, height: 16 } },
+  // Phase G: plates carry no shadow; depth is the fill.
+  raised: { shadowColor: '#000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 } },
+  float: { shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 40, shadowOffset: { width: 0, height: 24 } },
   overlay: { shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 12 } },
 } satisfies Record<string, ViewStyle>;

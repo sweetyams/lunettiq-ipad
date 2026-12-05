@@ -16,7 +16,7 @@ export function ProfileGapChips({ gaps, onGapPress }: ProfileGapChipsProps) {
 
   return (
     <View>
-      <Text className="text-caption-md tracking-widest uppercase text-text-muted mb-sm">
+      <Text className="text-body-sm text-text-secondary mb-sm">
         Profile gaps — tap to fill
       </Text>
       <View className="flex-row flex-wrap gap-sm">

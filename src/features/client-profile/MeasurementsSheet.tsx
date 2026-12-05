@@ -114,7 +114,7 @@ export function MeasurementsSheet({ clientId, visible, onClose, frame, template 
       <View className="gap-[24px]">
         {template.groups.map((g) => (
           <View key={g.key} className="gap-[16px]">
-            <Text className="text-caption-sm uppercase text-text-tertiary">{g.label[lang]}</Text>
+            <Text className="text-body-md text-text-secondary">{g.label[lang]}</Text>
             {g.fields.map(renderField)}
           </View>
         ))}

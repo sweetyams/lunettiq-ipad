@@ -93,6 +93,18 @@ export const en = {
     today: 'Today',
     yesterday: 'Yesterday',
     client: 'Client',
+    // Phase G: Today asks instead of listing
+    askWho: 'Who’s walking in?',
+    askWhoChip: 'The floor',
+    answerNew: 'Someone new',
+    answerClient: 'A client',
+    answerRecent: 'From today',
+    goodMorning: 'Good morning',
+    goodAfternoon: 'Good afternoon',
+    goodEvening: 'Good evening',
+    factNone: 'A quiet day so far',
+    factLate: '{count} late',
+    factPickups: '{count} ready for pickup',
   },
   status: {
     scheduled: 'Scheduled',

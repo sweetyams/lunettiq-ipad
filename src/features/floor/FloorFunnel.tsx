@@ -3,12 +3,11 @@
  * client, open a profile, new client), today's status (late orders first), and the
  * store traffic counter. Every tile is one tap to the work.
  */
-import { useMemo, useState, type ComponentType } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, ArrowUpRight, DoorOpen, Search, UserRound, UserPlus, Minus, Plus, type LucideProps } from 'lucide-react-native';
-import { PressCard, Rise } from '@/src/ui/glass';
-import { useLayout } from '@/src/ui/layout';
+import { ArrowRight, Minus, Plus } from 'lucide-react-native';
+import { Aura, GlassChip, PressCard } from '@/src/ui/glass';
 import { Badge, ListRow, Section, Sheet, StatusDot, elevation, kitColors, type StatusDotTone } from '@/src/ui/kit';
 import { Avatar } from '@/src/ui/Avatar';
 import { useT } from '@/src/i18n';
@@ -20,56 +19,22 @@ import { useRecentClients } from '@/src/api/useClients';
 import { useTodayAppointments } from '@/src/api/useAppointments';
 import { usePermissions } from '@/src/features/auth/usePermissions';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
-import { useQuickClient } from '@/src/features/clients/useQuickClient';
 import { WalkInSheet } from '@/src/features/appointments/WalkInButton';
 import { useEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
 import { RX_REMINDER_DAY } from '@/src/features/orders/leadTime';
 import { useWalkInCounter, dayKey } from './useWalkInCounter';
 
-/** One of the three quieter starts: a slim glass card, icon left, title and hint. */
-function Tile({ icon: Icon, title, hint, onPress }: { icon: ComponentType<LucideProps>; title: string; hint: string; onPress: () => void }) {
+/** An answer to the lead question: the first is the white pill, the others smoked glass. */
+function Answer({ label, primary, onPress }: { label: string; primary?: boolean; onPress: () => void }) {
   return (
-    <PressCard onPress={onPress} accessibilityLabel={`${title}. ${hint}`} className="flex-1">
-      <View className="flex-1 flex-row items-center gap-[18px] rounded-[32px] px-[24px] py-[18px] min-h-[96px] bg-bg-surface border border-rim" style={elevation.raised}>
-        <View className="w-[52px] h-[52px] rounded-full items-center justify-center bg-bg-elevated border border-rim">
-          <Icon size={22} color={kitColors.text} strokeWidth={1.5} />
-        </View>
-        <View className="flex-1 gap-[2px]">
-          <Text className="text-heading-xl text-text-primary" numberOfLines={1}>{title}</Text>
-          <Text className="text-body-sm text-text-tertiary" numberOfLines={1}>{hint}</Text>
-        </View>
-        <ArrowUpRight size={20} color={kitColors.iconMuted} strokeWidth={1.5} />
-      </View>
-    </PressCard>
-  );
-}
-
-/**
- * The main start, as a stack: the card in front, two fainter glass layers peeking out
- * below it (the visits still to come), and a white round arrow to go.
- */
-function HeroStack({ title, hint, onPress }: { title: string; hint: string; onPress: () => void }) {
-  return (
-    <PressCard onPress={onPress} accessibilityLabel={`${title}. ${hint}`} className="flex-1" style={{ paddingBottom: 28 }}>
-      {/* Glass is see-through, so the layers only exist below the front card. */}
-      <View pointerEvents="none" className="absolute left-[44px] right-[44px] bottom-0 h-[14px] rounded-b-[28px] bg-white/[0.05] border border-t-0 border-rim" />
-      <View pointerEvents="none" className="absolute left-[22px] right-[22px] bottom-[14px] h-[14px] rounded-b-[32px] bg-white/[0.09] border border-t-0 border-rim" />
-      <View className="flex-1 rounded-[36px] p-[32px] min-h-[300px] justify-between bg-white/[0.16] border border-rim overflow-hidden" style={elevation.float}>
-        <View className="flex-row items-start justify-between">
-          <View className="w-[56px] h-[56px] rounded-full items-center justify-center bg-white/15 border border-rim">
-            <DoorOpen size={24} color={kitColors.text} strokeWidth={1.5} />
+    <PressCard onPress={onPress} accessibilityLabel={label}>
+      <View className={`flex-row items-center gap-[12px] h-[52px] rounded-full ${primary ? 'bg-accent pl-[24px] pr-[6px]' : 'bg-bg-elevated px-[22px]'}`}>
+        <Text className={`text-body-lg font-medium ${primary ? 'text-accent-text' : 'text-text-primary'}`}>{label}</Text>
+        {primary ? (
+          <View className="w-[40px] h-[40px] rounded-full items-center justify-center" style={{ backgroundColor: kitColors.inverse }}>
+            <ArrowRight size={18} color={kitColors.text} strokeWidth={1.75} />
           </View>
-          <Text className="text-caption-sm uppercase text-text-tertiary">Walk-in · Appointment</Text>
-        </View>
-        <View className="flex-row items-end justify-between gap-[24px]">
-          <View className="flex-1 gap-[8px]">
-            <Text className="text-display-xl text-text-primary">{title}</Text>
-            <Text className="text-body-lg text-text-secondary">{hint}</Text>
-          </View>
-          <View className="w-[72px] h-[72px] rounded-full bg-accent items-center justify-center" style={elevation.raised}>
-            <ArrowRight size={28} color={kitColors.inverse} strokeWidth={1.75} />
-          </View>
-        </View>
+        ) : null}
       </View>
     </PressCard>
   );
@@ -113,24 +78,28 @@ function OpenProfileSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function FunnelTiles() {
+/**
+ * Today's lead card (Phase G): one question on a field of light, with its answers.
+ * Someone new → the walk-in sheet (find, add, or start without details);
+ * a client → search; someone from today → today's and recent clients.
+ */
+export function WhoIsWalkingIn() {
   const tr = useT();
   const router = useRouter();
-  const layout = useLayout();
-  const showQuickClient = useQuickClient((s) => s.show);
   const [walkIn, setWalkIn] = useState(false);
   const [profiles, setProfiles] = useState(false);
-  const wide = layout.twoPane;
   return (
     <>
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
-        <Rise order={0} style={{ flex: wide ? 1.25 : undefined }}>
-          <HeroStack title={tr('floor.startVisit')} hint={tr('floor.startVisitHint')} onPress={() => setWalkIn(true)} />
-        </Rise>
-        <View style={{ flex: 1, gap: 14, paddingBottom: wide ? 28 : 0 }}>
-          <Rise order={1} className="flex-1"><Tile icon={Search} title={tr('floor.findClient2')} hint={tr('floor.findClientHint')} onPress={() => router.push('/clients')} /></Rise>
-          <Rise order={2} className="flex-1"><Tile icon={UserRound} title={tr('floor.openAProfile')} hint={tr('floor.openAProfileHint')} onPress={() => setProfiles(true)} /></Rise>
-          <Rise order={3} className="flex-1"><Tile icon={UserPlus} title={tr('floor.newClient')} hint={tr('floor.newClientHint')} onPress={() => showQuickClient()} /></Rise>
+      <View className="rounded-[32px] min-h-[380px] p-[36px] justify-between" style={elevation.float}>
+        <Aura radius={32} />
+        <GlassChip label={tr('floor.askWhoChip')} dot={kitColors.success} />
+        <View className="gap-[28px] mt-[64px]">
+          <Text className="text-display-xxl text-text-primary" style={{ fontWeight: '300' }}>{tr('floor.askWho')}</Text>
+          <View className="flex-row flex-wrap gap-[12px]">
+            <Answer primary label={tr('floor.answerNew')} onPress={() => setWalkIn(true)} />
+            <Answer label={tr('floor.answerClient')} onPress={() => router.push('/clients')} />
+            <Answer label={tr('floor.answerRecent')} onPress={() => setProfiles(true)} />
+          </View>
         </View>
       </View>
       <WalkInSheet visible={walkIn} onClose={() => setWalkIn(false)} />

@@ -23,7 +23,7 @@ export function StatCard({ stats }: StatCardProps) {
             <Text className="text-heading-lg font-mono text-text-primary">
               {stat.value}
             </Text>
-            <Text className="text-caption-md tracking-widest uppercase text-text-muted mt-xs">
+            <Text className="text-body-sm text-text-secondary mt-xs">
               {stat.label}
             </Text>
           </View>

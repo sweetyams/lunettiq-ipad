@@ -91,6 +91,18 @@ export const fr: Dictionary = {
     today: 'Aujourd’hui',
     yesterday: 'Hier',
     client: 'Client',
+    // Phase G : l'accueil pose une question
+    askWho: 'Qui entre ?',
+    askWhoChip: 'En boutique',
+    answerNew: 'Un nouveau client',
+    answerClient: 'Un client',
+    answerRecent: 'D’aujourd’hui',
+    goodMorning: 'Bonjour',
+    goodAfternoon: 'Bon après-midi',
+    goodEvening: 'Bonsoir',
+    factNone: 'Une journée calme pour l’instant',
+    factLate: '{count} en retard',
+    factPickups: '{count} prêtes à récupérer',
   },
   status: {
     scheduled: 'Prévu',

@@ -36,7 +36,7 @@ export function ChoiceChips<K extends string>({ options, value, onChange, multip
             accessibilityLabel={label}
           >
             {({ pressed }) => (
-              <View className={`flex-row items-center gap-[6px] min-h-[40px] px-[14px] rounded-full border ${on ? 'bg-accent border-accent' : pressed ? 'bg-bg-subtle border-border' : 'bg-bg-page border-border'}`}>
+              <View className={`flex-row items-center gap-[6px] min-h-[40px] px-[14px] rounded-full ${on ? 'bg-accent' : pressed ? 'bg-bg-solid' : 'bg-bg-elevated'}`}>
                 {on ? <Check size={14} color={kitColors.inverse} strokeWidth={2.25} /> : null}
                 <Text className={`text-body-sm font-medium ${on ? 'text-accent-text' : 'text-text-primary'}`}>{label}</Text>
               </View>

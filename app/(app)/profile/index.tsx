@@ -116,7 +116,7 @@ export default function ProfileScreen() {
                   onPress={() => (armed === 'signout' ? (setArmed(null), void signOut()) : setArmed('signout'))}
                 />
               </View>
-              <View className="mt-[20px] pt-[16px] border-t border-border gap-[8px]">
+              <View className="mt-[20px] pt-[16px] gap-[8px]">
                 <Text className="text-body-md font-medium text-text-primary">{tr('profile.language')}</Text>
                 <ChoiceChips options={[{ key: 'en', label: 'English' }, { key: 'fr', label: 'Français' }]} value={uiLang} onChange={(l: Lang | null) => l && setUiLang(l)} />
                 <Text className="text-body-sm text-text-tertiary">{tr('profile.languageHint')}</Text>
@@ -147,7 +147,7 @@ export default function ProfileScreen() {
                   chevron={isManager}
                   trailing={isManager ? undefined : <Text className="text-body-sm text-text-tertiary">Managers can change</Text>}
                 />
-                <View className="px-[20px] py-[14px] border-t border-border gap-[10px]">
+                <View className="px-[20px] py-[14px] gap-[10px]">
                   <View className="flex-row items-baseline justify-between">
                     <Text className="text-body-md font-medium text-text-primary">Auto-lock</Text>
                     <Text className="text-body-sm text-text-tertiary">{lockTimeout === 'never' ? 'Test devices only' : 'After idle'}</Text>
@@ -178,13 +178,13 @@ export default function ProfileScreen() {
                 { label: 'Last sync', value: ago(sync.lastSyncAt) },
                 { label: 'Last full sync', value: ago(sync.lastFullSyncAt) },
               ]} />
-              <View className="flex-row items-center justify-between min-h-[48px] border-t border-border">
+              <View className="flex-row items-center justify-between min-h-[48px]">
                 <Text className="text-body-md text-text-primary">Sync automatically</Text>
-                <Switch value={sync.autoSyncEnabled} onValueChange={sync.setAutoSyncEnabled} accessibilityLabel="Sync automatically" trackColor={{ true: kitColors.primary, false: kitColors.border }} />
+                <Switch value={sync.autoSyncEnabled} onValueChange={sync.setAutoSyncEnabled} accessibilityLabel="Sync automatically" trackColor={{ true: kitColors.success, false: kitColors.border }} />
               </View>
-              <View className="flex-row items-center justify-between min-h-[48px] border-t border-border">
+              <View className="flex-row items-center justify-between min-h-[48px]">
                 <Text className="text-body-md text-text-primary">Upload photos on Wi-Fi only</Text>
-                <Switch value={sync.wifiOnlyUploads} onValueChange={sync.setWifiOnlyUploads} accessibilityLabel="Upload photos on Wi-Fi only" trackColor={{ true: kitColors.primary, false: kitColors.border }} />
+                <Switch value={sync.wifiOnlyUploads} onValueChange={sync.setWifiOnlyUploads} accessibilityLabel="Upload photos on Wi-Fi only" trackColor={{ true: kitColors.success, false: kitColors.border }} />
               </View>
               <View className="mt-[12px] flex-row">
                 <Button label={syncing ? 'Syncing…' : 'Sync now'} icon={RefreshCw} onPress={async () => { await startSync(); getDatabaseStats().then(setDbStats).catch(() => {}); }} disabled={syncing || !sync.isOnline} />

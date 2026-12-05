@@ -101,7 +101,7 @@ export default function FramesScreen() {
     // Best fit across the family's colours.
     const s = item.members.map((m) => scores.get(productKey(m))).filter(Boolean).sort((a, b) => (b!.score ?? 0) - (a!.score ?? 0))[0];
     return (
-      <View style={{ width: `${100 / numColumns}%` }} className="p-[8px]">
+      <View style={{ width: `${100 / numColumns}%` }} className="p-[12px]">
         <ProductCard
           product={item.lead}
           name={item.name}
@@ -125,7 +125,7 @@ export default function FramesScreen() {
         actions={<Button label="Scan" icon={ScanLine} onPress={() => router.push('/products/scanner')} />}
       />
       <View className="flex-row items-center gap-[12px] px-[32px] pt-[16px]">
-        <View className="flex-1 flex-row items-center gap-[10px] border border-border rounded-md px-[12px] min-h-[44px]">
+        <View className="flex-1 flex-row items-center gap-[10px] bg-bg-elevated rounded-full px-[18px] min-h-[48px]">
           <Search size={18} color={kitColors.iconMuted} />
           <TextInput
             value={query}

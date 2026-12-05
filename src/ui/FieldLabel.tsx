@@ -7,7 +7,7 @@ interface FieldLabelProps {
 
 export function FieldLabel({ children, required = false }: FieldLabelProps) {
   return (
-    <Text className="text-caption-md tracking-widest uppercase text-text-muted mb-sm">
+    <Text className="text-body-sm text-text-secondary mb-sm">
       {children}{required ? ' *' : ''}
     </Text>
   );

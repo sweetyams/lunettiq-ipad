@@ -10,15 +10,15 @@ import { motion } from './tokens';
 
 const glide = Easing.bezier(...motion.glide);
 
-/** Fades and rises 14 pt into place on mount; `order` staggers siblings by 70 ms. */
+/** Fades and rises 12 pt into place on mount; `order` staggers siblings by 60 ms. */
 export function Rise({ children, order = 0, style, className }: { children: ReactNode; order?: number; style?: StyleProp<ViewStyle>; className?: string }) {
   return (
     <Animated.View
       className={className}
       style={style}
-      entering={FadeInDown.withInitialValues({ transform: [{ translateY: 14 }] })
-        .delay(order * 70)
-        .duration(560)
+      entering={FadeInDown.withInitialValues({ transform: [{ translateY: 12 }] })
+        .delay(order * 60)
+        .duration(600)
         .easing(glide)
         .reduceMotion(ReduceMotion.System)}
     >
@@ -27,7 +27,7 @@ export function Rise({ children, order = 0, style, className }: { children: Reac
   );
 }
 
-/** A card that sinks slightly (scale 0.975) while pressed, on a soft spring. */
+/** A card that sinks slightly (scale 0.98) while pressed, on a soft spring. */
 export function PressCard({ children, onPress, style, className, accessibilityLabel }: {
   children: ReactNode;
   onPress?: () => void;
@@ -41,7 +41,7 @@ export function PressCard({ children, onPress, style, className, accessibilityLa
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={() => { s.value = withSpring(0.975, spring); }}
+      onPressIn={() => { s.value = withSpring(0.98, spring); }}
       onPressOut={() => { s.value = withSpring(1, spring); }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

@@ -17,7 +17,7 @@ const VARIANTS: Record<ButtonVariant, { box: string; pressed: string; text: stri
   primary: { box: 'bg-accent border border-accent', pressed: 'bg-accent-hover', text: 'text-accent-text', icon: kitColors.inverse },
   secondary: { box: 'bg-bg-elevated border border-rim', pressed: 'bg-bg-solid', text: 'text-text-primary', icon: kitColors.text },
   ghost: { box: 'border border-transparent', pressed: 'bg-bg-subtle', text: 'text-text-primary', icon: kitColors.text },
-  danger: { box: 'bg-bg-elevated border border-error-ring', pressed: 'bg-error-soft', text: 'text-error', icon: kitColors.danger },
+  danger: { box: 'bg-error-soft', pressed: 'bg-error-ring', text: 'text-error', icon: kitColors.danger },
 };
 
 const SIZES: Record<ButtonSize, { box: string; text: string; icon: number }> = {

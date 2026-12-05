@@ -29,7 +29,7 @@ export function Avatar({ firstName, lastName, size = 'md' }: AvatarProps) {
   };
 
   return (
-    <View className={`rounded-full items-center justify-center bg-bg-page border border-border ${sizeClasses[size]}`}>
+    <View className={`rounded-full items-center justify-center bg-bg-elevated ${sizeClasses[size]}`}>
       <Text className={textClasses[size]}>
         {getInitials(firstName, lastName)}
       </Text>

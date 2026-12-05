@@ -106,7 +106,7 @@ export function HistoryTab({ clientId, onAddNote }: HistoryTabProps) {
             const newDay = idx === 0 || dayKey(list[idx - 1]!.occurredAt) !== dayKey(item.occurredAt);
             const m = item.metadata as Record<string, unknown>;
             return (
-              <View key={item.id} className={`flex-row gap-[16px] px-[20px] py-[14px] ${idx > 0 ? 'border-t border-border' : ''}`}>
+              <View key={item.id} className={`flex-row gap-[16px] px-[20px] py-[14px]`}>
                 <View className="w-[88px]">
                   {newDay ? (
                     <Text className="text-body-sm font-medium text-text-primary">

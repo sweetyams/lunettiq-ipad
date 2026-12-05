@@ -28,7 +28,7 @@ export function Tag({ label, variant = 'default' }: TagProps) {
 
   return (
     <View className={`items-center justify-center h-[22px] px-sm rounded-sm ${containerClasses[variant]}`}>
-      <Text className={`text-caption-md tracking-wide uppercase ${textClasses[variant]}`}>
+      <Text className={`text-body-sm font-medium ${textClasses[variant]}`}>
         {label}
       </Text>
     </View>

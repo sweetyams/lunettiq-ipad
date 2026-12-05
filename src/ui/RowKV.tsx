@@ -17,7 +17,7 @@ export function RowKV({ label, value, mono = false, isLast = false }: RowKVProps
   ) : value;
 
   return (
-    <View className={`flex-row items-baseline justify-between gap-md py-[9px] ${!isLast ? 'border-b border-bg-muted' : ''}`}>
+    <View className={`flex-row items-baseline justify-between gap-md py-[9px]`}>
       <Text className="text-body-sm text-text-muted">{label}</Text>
       {valueContent}
     </View>
