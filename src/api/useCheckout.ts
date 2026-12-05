@@ -78,7 +78,10 @@ export function useCancelCheckout() {
 
 export interface SendLinkResult { orderId: string; channel: SendChannel; to?: string; sentAt?: string }
 
-/** Foundry emails or texts the client the same pay link the QR shows. */
+/**
+ * Foundry sends the client the same pay link the QR shows: email is Shopify's own invoice
+ * email, text goes through Foundry's SMS (409 NOT_CONFIGURED where the store has none).
+ */
 export function useSendCheckoutLink() {
   const qc = useQueryClient();
   return useMutation({

@@ -152,7 +152,8 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
       // Foundry can't send this way (no provider, or an older Foundry): hand it to the iPad's own share sheet.
       toast.error(
         fr ? 'Lien non envoyé' : 'Couldn’t send the link',
-        channel === 'sms'
+        code === 'SHOPIFY_WRITE_BLOCKED' ? checkoutError(e)
+          : channel === 'sms'
           ? (fr ? 'Les textos ne sont pas configurés. Envoyez-le depuis l’iPad.' : 'Texting isn’t set up for this store. Send it from the iPad instead.')
           : (fr ? 'Le courriel n’est pas parti. Envoyez-le depuis l’iPad.' : 'The email didn’t go out. Send it from the iPad instead.'),
       );
