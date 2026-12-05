@@ -1,6 +1,7 @@
 import { Pressable, Text, View, ActivityIndicator } from 'react-native';
 import type { ComponentType } from 'react';
 import { kitColors } from './colors';
+import { elevation } from './elevation';
 
 /**
  * Button — Found UI variants. One `primary` (near-black) per view; everything
@@ -14,15 +15,15 @@ type IconComponent = ComponentType<{ size?: number; color?: string; strokeWidth?
 
 const VARIANTS: Record<ButtonVariant, { box: string; pressed: string; text: string; icon: string }> = {
   primary: { box: 'bg-accent border border-accent', pressed: 'bg-accent-hover', text: 'text-accent-text', icon: kitColors.inverse },
-  secondary: { box: 'bg-bg-page border border-border', pressed: 'bg-bg-subtle', text: 'text-text-primary', icon: kitColors.text },
+  secondary: { box: 'bg-bg-elevated border border-rim', pressed: 'bg-bg-solid', text: 'text-text-primary', icon: kitColors.text },
   ghost: { box: 'border border-transparent', pressed: 'bg-bg-subtle', text: 'text-text-primary', icon: kitColors.text },
-  danger: { box: 'bg-bg-page border border-error-ring', pressed: 'bg-error-soft', text: 'text-error', icon: kitColors.danger },
+  danger: { box: 'bg-bg-elevated border border-error-ring', pressed: 'bg-error-soft', text: 'text-error', icon: kitColors.danger },
 };
 
 const SIZES: Record<ButtonSize, { box: string; text: string; icon: number }> = {
-  sm: { box: 'min-h-[36px] px-[12px] gap-[6px]', text: 'text-body-sm', icon: 16 },
-  md: { box: 'min-h-[44px] px-[16px] gap-[8px]', text: 'text-body-md', icon: 18 },
-  lg: { box: 'min-h-[52px] px-[20px] gap-[8px]', text: 'text-body-lg', icon: 20 },
+  sm: { box: 'min-h-[36px] px-[16px] gap-[6px]', text: 'text-body-sm', icon: 16 },
+  md: { box: 'min-h-[44px] px-[20px] gap-[8px]', text: 'text-body-md', icon: 18 },
+  lg: { box: 'min-h-[52px] px-[26px] gap-[8px]', text: 'text-body-lg', icon: 20 },
 };
 
 interface ButtonProps {
@@ -53,7 +54,7 @@ export function Button({
       className={`${block ? 'self-stretch' : 'self-start'} ${disabled ? 'opacity-40' : ''}`}
     >
       {({ pressed }) => (
-        <View className={`flex-row items-center justify-center rounded-md ${s.box} ${v.box} ${pressed ? v.pressed : ''}`}>
+        <View className={`flex-row items-center justify-center rounded-full ${s.box} ${v.box} ${pressed ? v.pressed : ''}`} style={variant === 'secondary' || variant === 'primary' ? elevation.raised : undefined}>
           {loading ? <ActivityIndicator size="small" color={v.icon} /> : Icon ? <Icon size={s.icon} color={v.icon} strokeWidth={1.75} /> : null}
           <Text className={`${s.text} font-medium ${v.text}`} numberOfLines={1}>{label}</Text>
         </View>

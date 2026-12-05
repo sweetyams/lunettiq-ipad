@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { elevation } from './kit/elevation';
 
 // ─── Card Sub-Components ──────────────────────────────────────
 // Exported individually to avoid compound-component bundling issues with Hermes.
@@ -12,9 +13,9 @@ interface CardProps {
 }
 
 export function Card({ children, editing = false, className = '' }: CardProps) {
-  const editClasses = editing ? 'border-focus-ring' : 'border-border';
+  const editClasses = editing ? 'border-focus-ring' : 'border-rim';
   return (
-    <View className={`border rounded-md bg-bg-surface overflow-hidden ${editClasses} ${className}`}>
+    <View className={`border rounded-[20px] bg-bg-surface overflow-hidden ${editClasses} ${className}`} style={elevation.raised}>
       {children}
     </View>
   );

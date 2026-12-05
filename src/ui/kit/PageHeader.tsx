@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 /**
  * PageHeader — title, quiet subtitle, actions on the right (Found UI PageHeader).
- * On the white page card (Phase R): more air above, no rule under it.
+ * Straight on the glass backdrop (Phase R8): large and light, like a gallery wall label.
  */
 export function PageHeader({ title, subtitle, actions, meta }: {
   title: string;
@@ -14,13 +14,13 @@ export function PageHeader({ title, subtitle, actions, meta }: {
   meta?: ReactNode;
 }) {
   return (
-    <View className="flex-row items-end justify-between gap-[16px] px-[36px] pt-[36px] pb-[20px] bg-bg-page">
+    <View className="flex-row items-end justify-between gap-[16px] px-[40px] pt-[44px] pb-[24px]">
       <View className="flex-1">
         <View className="flex-row items-center gap-[12px]">
-          <Text className="text-display-lg text-text-primary" numberOfLines={1}>{title}</Text>
+          <Text className="text-display-xl text-text-primary" numberOfLines={1}>{title}</Text>
           {meta}
         </View>
-        {subtitle ? <Text className="text-body-md text-text-tertiary mt-[4px]" numberOfLines={1}>{subtitle}</Text> : null}
+        {subtitle ? <Text className="text-body-lg text-text-secondary mt-[6px]" numberOfLines={1}>{subtitle}</Text> : null}
       </View>
       {actions ? <View className="flex-row items-center gap-[8px]">{actions}</View> : null}
     </View>

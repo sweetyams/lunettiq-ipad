@@ -7,6 +7,7 @@
  * - ContactCaptureSheet: "Send you your choices" with a no-marketing promise.
  * - SecondPairPrompt: when the tray narrows to two favourites.
  */
+import { Backdrop } from '@/src/ui/glass';
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Share } from 'react-native';
 import { Modal } from '@/src/ui/Modal';
@@ -179,6 +180,8 @@ export function PresentationView({ visible, onClose, clientFirstName }: { visibl
   };
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
+      {/* A full-screen modal is its own window: it brings its own backdrop. */}
+      <Backdrop />
       <View className="flex-1 bg-bg-page">
         <View className="flex-row items-center px-[40px] pt-[40px] pb-[16px]">
           <View className="flex-1">

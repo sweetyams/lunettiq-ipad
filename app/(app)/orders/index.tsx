@@ -41,7 +41,7 @@ function OrderCard({ order, onPress, fr, lang }: { order: OrderItem; onPress: ()
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${order.clientName}, ${stageLabel(order.stage, lang)}, ${badge.label}`} className="flex-1 m-[8px]">
       {({ pressed }) => (
-        <View className={`border border-border rounded-lg p-[20px] min-h-[140px] ${pressed ? 'bg-bg-subtle' : 'bg-bg-surface'}`} style={elevation.raised}>
+        <View className={`border border-rim rounded-[24px] p-[24px] min-h-[148px] ${pressed ? 'bg-bg-elevated' : 'bg-bg-surface'}`} style={elevation.raised}>
           <View className="flex-row items-center justify-between gap-[12px]">
             <Text className="text-heading-lg text-text-primary flex-1" numberOfLines={1}>{order.clientName}</Text>
             <Badge tone={badge.tone}>{badge.label}</Badge>
@@ -69,7 +69,7 @@ function OrderCard({ order, onPress, fr, lang }: { order: OrderItem; onPress: ()
 function TrackerTable({ rows, onOpen, fr, lang }: { rows: OrderItem[]; onOpen: (o: OrderItem) => void; fr: boolean; lang: 'en' | 'fr' }) {
   const head = 'text-caption-sm uppercase text-text-tertiary';
   return (
-    <View className="mx-[32px] mt-[12px] border border-border rounded-lg bg-bg-surface overflow-hidden">
+    <View className="mx-[32px] mt-[12px] border border-rim rounded-[24px] bg-bg-surface overflow-hidden" style={elevation.raised}>
       <View className="flex-row items-center gap-[12px] px-[16px] min-h-[40px] border-b border-border bg-bg-subtle">
         <Text className={`${head} flex-[2]`}>{fr ? 'Client' : 'Client'}</Text>
         <Text className={`${head} flex-[2]`}>{fr ? 'Article' : 'Item'}</Text>

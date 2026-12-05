@@ -213,7 +213,7 @@ export function CaptureView({
                   ? 'border-border bg-border/30'
                   : isCapturing
                   ? 'border-accent bg-accent/30'
-                  : 'border-white bg-bg-surface/20'
+                  : 'border-white bg-white/20'
               }`}
               style={{ minWidth: 72, minHeight: 72 }} // Ensure 72pt touch target
               accessibilityRole="button"
@@ -251,7 +251,7 @@ export function CaptureView({
       {/* Capturing indicator */}
       {isCapturing && (
         <View className="absolute inset-0 justify-center items-center bg-black/20 pointer-events-none">
-          <View className="bg-bg-surface/90 rounded-lg px-6 py-4">
+          <View className="bg-white/90 rounded-lg px-6 py-4">
             <Text className="text-text-primary text-body-md font-medium">Capturing...</Text>
           </View>
         </View>

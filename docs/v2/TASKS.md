@@ -103,7 +103,8 @@ Rules and references: [09-redesign-glass.md](09-redesign-glass.md). Surfaces onl
 | R5 | Sheets on glass, warm veil | ✅ | Not yet seen signed in on device |
 | R6 | Display type lighter; headers on the card | ✅ | |
 | R6b | Sign-in on the backdrop, form on glass | ✅ | Checked on the 13" simulator, both orientations |
-| R7 | Visit, profile, catalogue polish | ⬜ | After a signed-in device check; Yann's frames refine |
+| R8 | Glass through the signed-in app: no white page card, see-through pages, frosted panels with a white rim, pill buttons, gallery-size titles, Today's tiles, glass client list | ✅ | Seen signed in on the 13" simulator: Today, Clients, Orders. Visit, profile, catalogue not yet checked |
+| R7 | Visit, profile, catalogue polish | ⬜ | After R8; Yann's frames refine |
 
 ## Waiting on Foundry
 

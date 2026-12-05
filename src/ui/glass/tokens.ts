@@ -5,12 +5,15 @@
 
 /** Backdrop: soft colour pools on a pale gradient. A tint, never a hue. */
 export const backdrop = {
-  base: ['#EEF0F3', '#F1EFF0', '#F2ECE5'] as const, // cool top → warm foot (170°)
+  // Phase R8: richer than R1, since the pages are now see-through. Cool mist at the top,
+  // warm sand at the foot, a faint Lunettiq blue on the right, sage low right.
+  base: ['#E6EAF1', '#EEEAE7', '#F0E2D3'] as const, // cool top → warm foot
   pools: [
-    { cx: 0.0, cy: 0.0, rx: 0.42, ry: 0.55, color: '#FBFCFD', opacity: 1 }, // light, top left
-    { cx: 0.08, cy: 1.0, rx: 0.7, ry: 0.65, color: '#E9C9A9', opacity: 0.85 }, // sand/peach, at the foot
-    { cx: 0.62, cy: 0.5, rx: 0.6, ry: 0.45, color: '#FAF8F5', opacity: 0.8 }, // lighter middle, behind the page
-    { cx: 1.0, cy: 0.22, rx: 0.55, ry: 0.5, color: '#CFDCCD', opacity: 0.75 }, // faint sage, right
+    { cx: 0.05, cy: 0.0, rx: 0.5, ry: 0.5, color: '#FFFFFF', opacity: 0.95 }, // light, top left
+    { cx: 0.95, cy: 0.12, rx: 0.55, ry: 0.5, color: '#B7C6E8', opacity: 0.85 }, // Lunettiq blue mist, top right
+    { cx: 0.1, cy: 1.0, rx: 0.75, ry: 0.6, color: '#E8B48C', opacity: 0.8 }, // sand/peach, at the foot
+    { cx: 0.85, cy: 0.9, rx: 0.5, ry: 0.45, color: '#C3D6C2', opacity: 0.75 }, // sage, low right
+    { cx: 0.5, cy: 0.48, rx: 0.45, ry: 0.35, color: '#F8F5F1', opacity: 0.55 }, // soft light behind the content
   ],
 } as const;
 

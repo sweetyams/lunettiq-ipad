@@ -25,19 +25,20 @@ import { RX_REMINDER_DAY } from '@/src/features/orders/leadTime';
 import { useWalkInCounter, dayKey } from './useWalkInCounter';
 
 function Tile({ icon: Icon, title, hint, primary, onPress }: { icon: ComponentType<LucideProps>; title: string; hint: string; primary?: boolean; onPress: () => void }) {
+  // Phase R8: glass tiles; the one start that matters most is smoked glass.
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} className="flex-1 min-w-[200px]" style={{ alignSelf: 'stretch' }}>
       {({ pressed }) => (
         <View
-          className={`flex-1 rounded-lg p-[20px] min-h-[148px] justify-between border ${primary ? 'bg-accent border-accent' : 'bg-bg-surface border-border'} ${pressed ? 'opacity-80' : ''}`}
-          style={primary ? undefined : elevation.raised}
+          className={`flex-1 rounded-[28px] p-[24px] min-h-[176px] justify-between border ${primary ? 'bg-accent border-accent' : 'bg-bg-surface border-rim'}`}
+          style={[elevation.raised, pressed ? { transform: [{ scale: 0.985 }], opacity: 0.92 } : null]}
         >
-          <View className={`w-[44px] h-[44px] rounded-md items-center justify-center ${primary ? 'border border-text-inverse' : 'border border-border'}`}>
-            <Icon size={22} color={primary ? kitColors.inverse : kitColors.icon} />
+          <View className={`w-[48px] h-[48px] rounded-full items-center justify-center ${primary ? 'bg-white/10' : 'bg-bg-elevated border border-rim'}`}>
+            <Icon size={22} color={primary ? kitColors.inverse : kitColors.text} strokeWidth={1.5} />
           </View>
-          <View className="gap-[2px] mt-[16px]">
-            <Text className={`text-heading-lg ${primary ? 'text-accent-text' : 'text-text-primary'}`}>{title}</Text>
-            <Text className={`text-body-sm ${primary ? 'text-accent-text opacity-80' : 'text-text-tertiary'}`}>{hint}</Text>
+          <View className="gap-[4px] mt-[20px]">
+            <Text className={`text-display-sm ${primary ? 'text-accent-text' : 'text-text-primary'}`}>{title}</Text>
+            <Text className={`text-body-sm ${primary ? 'text-accent-text opacity-70' : 'text-text-tertiary'}`}>{hint}</Text>
           </View>
         </View>
       )}
@@ -68,7 +69,7 @@ function OpenProfileSheet({ onClose }: { onClose: () => void }) {
   }, [appts, recent, tr]);
   return (
     <Sheet visible onClose={onClose} title={tr('floor.openAProfile')} subtitle={tr('floor.openAProfileHint')}>
-      <View className="border border-border rounded-lg">
+      <View className="border border-rim bg-bg-surface rounded-[20px] overflow-hidden">
         {rows.length === 0 ? <Text className="p-[16px] text-body-sm text-text-tertiary">{tr('floor.noRecent')}</Text> : rows.map((r, i) => {
           const [f, ...l] = r.name.split(' ');
           return (
@@ -140,7 +141,7 @@ export function TodayStatus() {
           leading={<StatusDot tone={r.tone} />}
           title={r.label}
           subtitle={r.detail}
-          trailing={r.key === 'late' && !r.count ? null : <Badge tone={r.key === 'late' && r.count ? 'danger' : 'outline'}>{String(r.count)}</Badge>}
+          trailing={r.key === 'late' && !r.count ? null : r.key === 'late' ? <Badge tone="danger" pill>{String(r.count)}</Badge> : <Text className="text-heading-lg font-normal text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{r.count}</Text>}
           onPress={() => router.push(r.route as never)}
         />
       ))}
@@ -163,8 +164,8 @@ export function TrafficCounter() {
     <Section title={tr('floor.traffic')}>
       <View className="flex-row items-center gap-[16px]">
         <Pressable onPress={() => tapIn(key)} accessibilityRole="button" accessibilityLabel={`${tr('floor.tapIn')}. ${tr('floor.cameIn')} ${cameIn}`}
-          className="flex-1 flex-row items-center gap-[12px] rounded-lg border border-border px-[16px] min-h-[64px] active:bg-bg-subtle">
-          <View className="w-[40px] h-[40px] rounded-full bg-accent items-center justify-center"><Plus size={22} color={kitColors.inverse} /></View>
+          className="flex-1 flex-row items-center gap-[12px] rounded-full border border-rim bg-bg-elevated pl-[10px] pr-[20px] min-h-[68px] active:bg-bg-solid">
+          <View className="w-[48px] h-[48px] rounded-full bg-accent items-center justify-center"><Plus size={22} color={kitColors.inverse} /></View>
           <View>
             <Text className="text-display-sm text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{cameIn}</Text>
             <Text className="text-body-sm text-text-tertiary">{tr('floor.cameIn')}</Text>
@@ -175,7 +176,7 @@ export function TrafficCounter() {
           <Text className="text-body-sm text-text-tertiary">{tr('floor.helped')}</Text>
         </View>
         <Pressable onPress={() => undo(key)} disabled={!cameIn} accessibilityRole="button" accessibilityLabel={tr('floor.undo')} hitSlop={8}
-          className={`w-[44px] h-[44px] rounded-full border border-border items-center justify-center ${cameIn ? '' : 'opacity-40'}`}>
+          className={`w-[44px] h-[44px] rounded-full border border-rim bg-bg-elevated items-center justify-center ${cameIn ? '' : 'opacity-40'}`}>
           <Minus size={18} color={kitColors.icon} />
         </Pressable>
       </View>

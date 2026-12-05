@@ -89,8 +89,8 @@ export default function AppLayout() {
           headerShown: false,
           // Transparent tab bar background since we render our own floating bar
           tabBarStyle: { position: 'absolute', backgroundColor: 'transparent', borderTopWidth: 0, elevation: 0 },
-          // Phase R3: each screen is a white card floating on the backdrop.
-          sceneStyle: { margin: frame.gap, borderRadius: frame.radius, overflow: 'hidden', backgroundColor: frame.card },
+          // Phase R8: no white page card; screens sit on the backdrop and their panels are glass.
+          sceneStyle: { backgroundColor: 'transparent', paddingTop: frame.gap },
         }}
       >
         {/* V2 tabs (plan §4): Floor · Clients · Frames · Orders · Follow-ups · Review · Profile */}

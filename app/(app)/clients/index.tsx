@@ -9,7 +9,7 @@ import { useSessionStore } from '@/src/features/session/useSessionStore';
 import { toast } from '@/src/ui/useToastStore';
 import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { Avatar } from '@/src/ui/Avatar';
-import { Badge, Button, FilterChips, ListRow, PageHeader, Section, StatRow, formatPhone, kitColors } from '@/src/ui/kit';
+import { Badge, Button, FilterChips, ListRow, PageHeader, Section, StatRow, elevation, formatPhone, kitColors } from '@/src/ui/kit';
 import type { Client, ClientSearchParams } from '@/src/api/clients.types';
 import { useLayout, useKeyboard } from '@/src/ui/layout';
 import { useT, type TKey } from '@/src/i18n';
@@ -125,9 +125,12 @@ export default function ClientsScreen() {
 
       <View className="flex-1 flex-row">
         {/* List */}
-        <View className={twoPane ? 'border-r border-border' : 'flex-1'} style={twoPane ? { width: layout.listWidth } : undefined}>
+        <View
+          className={twoPane ? 'ml-[24px] mb-[120px] bg-bg-surface border border-rim rounded-[28px] overflow-hidden' : 'flex-1'}
+          style={twoPane ? [{ width: layout.listWidth }, elevation.raised] : undefined}
+        >
           <View className="px-[20px] pt-[16px] pb-[12px] gap-[12px]">
-            <View className="flex-row items-center bg-bg-page border border-border rounded-md px-[12px] min-h-[44px]">
+            <View className="flex-row items-center bg-bg-elevated border border-rim rounded-full px-[16px] min-h-[48px]">
               <Search size={18} color={kitColors.iconMuted} />
               <TextInput
                 value={searchQuery}

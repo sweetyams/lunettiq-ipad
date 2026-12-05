@@ -48,14 +48,17 @@ module.exports = {
         // (selected segment, pressed row, input well). See docs/v2/02-design-parity.md.
 
         // Backgrounds → bg-bg-{key}
+        // Phase R8 (glass): pages are see-through to the drifting backdrop; panels are
+        // frosted white over it; pressed/selected states are a faint warm tint, not grey.
         bg: {
-          page:            '#FFFFFF',
-          surface:         '#FFFFFF',               // cards/panels: white + border-border
-          'surface-hover': '#F7F7F7',
-          muted:           '#F7F7F7',               // accents only
-          subtle:          '#F7F7F7',               // accents only (alias)
+          page:            'transparent',
+          surface:         'rgba(255, 255, 255, 0.58)', // glass panel
+          'surface-hover': 'rgba(28, 22, 16, 0.04)',
+          muted:           'rgba(28, 22, 16, 0.04)',    // accents only
+          subtle:          'rgba(28, 22, 16, 0.04)',    // accents only (alias)
           inverse:         '#171717',
-          elevated:        '#FFFFFF',
+          elevated:        'rgba(255, 255, 255, 0.82)', // controls on glass (secondary buttons, inputs)
+          solid:           '#FFFFFF',                   // where something must be opaque
           overlay:         'rgba(10, 10, 10, 0.4)',
         },
 
@@ -73,11 +76,14 @@ module.exports = {
 
         // Borders → border-border, border-border-{key}
         border: {
-          DEFAULT: '#E4E4E7',     // --border
-          hover:   '#D4D4D8',
-          strong:  '#D4D4D8',
+          DEFAULT: 'rgba(28, 22, 16, 0.08)', // hairline on glass
+          hover:   'rgba(28, 22, 16, 0.14)',
+          strong:  'rgba(28, 22, 16, 0.14)',
           inverse: 'rgba(255, 255, 255, 0.18)',
         },
+
+        // Glass rim: the bright edge that makes a pane read as glass → border-rim
+        rim: 'rgba(255, 255, 255, 0.85)',
 
         // Focus ring → ring-focus-ring
         'focus-ring': '#A1A1AA',  // --ring
@@ -118,8 +124,8 @@ module.exports = {
 
         // Skeleton → bg-skeleton-bg, bg-skeleton-shimmer
         skeleton: {
-          bg:      '#F4F4F5',
-          shimmer: '#E4E4E7',
+          bg:      'rgba(28, 22, 16, 0.05)',
+          shimmer: 'rgba(28, 22, 16, 0.09)',
         },
 
         // ─── Legacy names (old navy/green palette) ─────────────────────────────
