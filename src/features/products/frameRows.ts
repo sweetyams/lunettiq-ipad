@@ -3,7 +3,10 @@ import { productKey } from '@/src/api/products.types';
 import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
 import { parseFrameTitle, type FrameFamily } from './families';
 import type { Product } from '@/src/api/products.types';
-import { humanise, metaValue } from './specs';
+import { metaValue } from './specs';
+
+/** "cat_eye" → "Cat eye". */
+const sentence = (v: string) => { const w = v.replace(/[_-]+/g, ' ').trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
 
 export interface FrameRow {
   key: string; label: string; swatch: string | null; families: FrameFamily[];
@@ -63,5 +66,5 @@ export function rowsByMeta(families: FrameFamily[], key: string): FrameRow[] {
   }
   return [...map.entries()]
     .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-    .map(([k, list]) => ({ key: k, label: humanise(k), swatch: null, families: list }));
+    .map(([k, list]) => ({ key: k, label: sentence(k), swatch: null, families: list }));
 }
