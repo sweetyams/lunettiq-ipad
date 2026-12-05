@@ -15,7 +15,7 @@ import { isNotMemberError } from './authErrors';
 
 // Lock screen colors — hardcoded for reliability (renders before token provider)
 const C = {
-  bg: '#03050C',
+  bg: '#03070C',
   text: '#FFFFFF',
   textMuted: 'rgba(255,255,255,0.5)',
   textSubtle: 'rgba(255,255,255,0.3)',

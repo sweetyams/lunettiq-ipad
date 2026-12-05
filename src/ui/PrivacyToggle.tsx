@@ -21,7 +21,7 @@ export function PrivacyToggle() {
       accessibilityRole="button"
     >
       {isStaffMode ? (
-        <Eye size={20} color="#0A153D" />
+        <Eye size={20} color="#011C4D" />
       ) : (
         <EyeOff size={20} color="#FFFFFF" />
       )}

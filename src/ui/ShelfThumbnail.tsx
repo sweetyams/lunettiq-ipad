@@ -11,7 +11,7 @@ interface ShelfThumbnailProps {
 
 const verdictColors = {
   loved: '#005D23',
-  liked: '#2D4A8A',
+  liked: '#023891',
   unsure: '#D4A017',
   rejected: '#6B6B6B'
 } as const;

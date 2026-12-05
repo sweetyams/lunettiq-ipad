@@ -9,13 +9,13 @@ export const kitColors = {
   icon: 'rgba(255,255,255,0.82)',
   iconMuted: 'rgba(255,255,255,0.5)',
   /** Icons on a white (primary) surface. */
-  inverse: '#0F1424',
+  inverse: '#0F1724',
   primary: '#FFFFFF',
   border: 'rgba(255,255,255,0.12)',
   subtle: 'rgba(255,255,255,0.06)',
   success: '#5EE0A6',
   warning: '#F6BE7A',
   danger: '#FF7A7A',
-  info: '#8CCBFF',
+  info: '#8FB5F0',
   brand: '#023891',
 } as const;

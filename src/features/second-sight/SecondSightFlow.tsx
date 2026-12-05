@@ -100,7 +100,7 @@ function CaptureView({ isVisible, onCapture, onClose }: CaptureViewProps) {
           accessibilityLabel="Take picture"
           className="w-18 h-18 bg-bg-surface rounded-full border-4 border-border justify-center items-center"
         >
-          <CameraIcon size={32} color="#0A153D" />
+          <CameraIcon size={32} color="#011C4D" />
         </Pressable>
       </View>
     </View>
@@ -552,9 +552,9 @@ export function SecondSightFlow({
             accessibilityLabel={currentStep === 1 ? "Cancel Second Sight" : "Previous step"}
           >
             {currentStep === 1 ? (
-              <X size={24} color="#0A153D" />
+              <X size={24} color="#011C4D" />
             ) : (
-              <ChevronLeft size={24} color="#0A153D" />
+              <ChevronLeft size={24} color="#011C4D" />
             )}
           </Pressable>
           

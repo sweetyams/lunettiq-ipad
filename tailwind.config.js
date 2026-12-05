@@ -71,7 +71,7 @@ module.exports = {
           tertiary:  'rgba(255, 255, 255, 0.5)',
           muted:     'rgba(255, 255, 255, 0.5)',
           dim:       'rgba(255, 255, 255, 0.36)',
-          inverse:   '#0F1424',   // text on a white surface
+          inverse:   '#0F1724',   // text on a white surface
           link:      '#FFFFFF',
           error:     '#FF7A7A',
         },
@@ -81,7 +81,7 @@ module.exports = {
           DEFAULT: 'rgba(255, 255, 255, 0.08)', // inputs and the rare rule; plates have none
           hover:   'rgba(255, 255, 255, 0.22)',
           strong:  'rgba(255, 255, 255, 0.22)',
-          inverse: 'rgba(15, 20, 36, 0.12)',
+          inverse: 'rgba(15, 23, 36, 0.12)',
         },
 
         // Glass rim: the bright edge that makes a pane read as glass → border-rim
@@ -102,7 +102,7 @@ module.exports = {
         accent: {
           DEFAULT: '#FFFFFF',
           hover:   'rgba(255, 255, 255, 0.86)',
-          text:    '#0F1424',
+          text:    '#0F1724',
         },
 
         // Status (Found UI): text colour, soft background, ring
@@ -115,9 +115,10 @@ module.exports = {
         warning:        '#F6BE7A',
         'warning-soft': 'rgba(246, 190, 122, 0.16)',
         'warning-ring': 'rgba(246, 190, 122, 0.4)',
-        info:           '#8CCBFF',
-        'info-soft':    'rgba(140, 203, 255, 0.16)',
-        'info-ring':    'rgba(140, 203, 255, 0.4)',
+        // Info is the brand blue's light shade (blue 300 in src/ui/glass/tokens.ts), not a sky blue.
+        info:           '#8FB5F0',
+        'info-soft':    'rgba(143, 181, 240, 0.16)',
+        'info-ring':    'rgba(143, 181, 240, 0.4)',
 
         // Commerce
         sale:      '#E7000B',
@@ -136,7 +137,7 @@ module.exports = {
         // migrated in Phase D; audit:design reports any remaining use.
         navy:     '#171717',
         green:    '#008053',
-        blue:     '#0077BA',
+        blue:     '#2E6FD6',
         warmGrey: '#E4E4E7',
         offWhite: '#FFFFFF',
         charcoal: '#0A0A0A',
