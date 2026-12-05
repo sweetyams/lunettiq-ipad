@@ -7,6 +7,7 @@ import { useAuthenticate, AuthenticateResponse } from '@/src/api/useDeviceAuth';
 import { useBiometric } from './useBiometric';
 import { APIError } from '@/src/api/client';
 import { Wordmark } from '@/src/ui/Wordmark';
+import { Backdrop, GlassPane } from '@/src/ui/glass';
 import { useUser } from '@clerk/clerk-expo';
 import { useTenantStore } from '@/src/features/tenant/useTenantStore';
 
@@ -14,7 +15,7 @@ import { isNotMemberError } from './authErrors';
 
 // Lock screen colors — hardcoded for reliability (renders before token provider)
 const C = {
-  bg: '#111111',
+  bg: '#03050C',
   text: '#FFFFFF',
   textMuted: 'rgba(255,255,255,0.5)',
   textSubtle: 'rgba(255,255,255,0.3)',
@@ -113,6 +114,8 @@ export function PinLockScreen({ onUnlock, isAuthReady = true, onSignOut, onChang
 
   return (
     <View style={styles.overlay}>
+      {/* The app's own ground, at the same point in its drift, so unlocking changes nothing behind. */}
+      <Backdrop />
       <View style={styles.screen}>
         {/* Branding — shared with the splash and sign-in */}
         <View style={styles.branding}>
@@ -121,15 +124,17 @@ export function PinLockScreen({ onUnlock, isAuthReady = true, onSignOut, onChang
 
         {/* PIN pad — centered */}
         <View style={styles.pinContent}>
-          <PinPad
-            title="Enter your PIN"
-            variant="dark"
-            onComplete={handlePinComplete}
-            error={pinError}
-            disabled={isPending}
-            remainingAttempts={remainingAttempts}
-            lockedUntil={lockedUntil}
-          />
+          <GlassPane radius={44} frost style={{ paddingHorizontal: 44, paddingVertical: 40 }}>
+            <PinPad
+              title="Enter your PIN"
+              variant="dark"
+              onComplete={handlePinComplete}
+              error={pinError}
+              disabled={isPending}
+              remainingAttempts={remainingAttempts}
+              lockedUntil={lockedUntil}
+            />
+          </GlassPane>
         </View>
 
         {notMember ? (

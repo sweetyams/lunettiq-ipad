@@ -10,7 +10,6 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-nat
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, cancelAnimation, type SharedValue } from 'react-native-reanimated';
 import { backdrop, motion } from './tokens';
 import { useGlassPrefs } from './useGlassPrefs';
-import { useAppSide } from '@/src/features/floor/useAppSide';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const noise = require('../../../assets/noise.png');
@@ -84,7 +83,8 @@ export function Backdrop() {
   const { width, height } = useWindowDimensions();
   const { reduceMotion } = useGlassPrefs();
   const clock = useSharedValue(0);
-  const ground = backdrop[useAppSide((st) => st.side)];
+  // One ground for the whole app (owner, Dec 5): the floor, the desk, the PIN screen. Pages change over it.
+  const ground = backdrop.floor;
 
   useEffect(() => {
     cancelAnimation(clock);

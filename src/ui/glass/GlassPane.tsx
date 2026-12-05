@@ -44,7 +44,7 @@ export function GlassPane({ children, radius = 28, strong, frost, flat, style, c
             <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
               <Defs>
                 <LinearGradient id="glass-sheen" x1="0" y1="0" x2="0.35" y2="1">
-                  <Stop offset="0" stopColor={glass.sheen} stopOpacity={frost ? 0.16 : 0.1} />
+                  <Stop offset="0" stopColor={glass.sheen} stopOpacity={frost ? 0.18 : 0.12} />
                   <Stop offset="0.5" stopColor={glass.sheen} stopOpacity={0} />
                 </LinearGradient>
               </Defs>

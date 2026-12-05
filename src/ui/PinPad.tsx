@@ -28,8 +28,8 @@ const SCHEME = {
   dark: {
     text: '#FFFFFF',
     textMuted: 'rgba(255,255,255,0.5)',
-    border: 'rgba(255,255,255,0.18)',
-    buttonBg: 'rgba(255,255,255,0.06)',
+    border: 'rgba(255,255,255,0.2)',
+    buttonBg: 'rgba(255,255,255,0.1)',
     dotFilled: '#FFFFFF',     // text-inverse
     dotEmpty: 'transparent',
     dotBorder: 'rgba(255,255,255,0.4)',
@@ -213,6 +213,8 @@ export function PinPad({
                     {
                       backgroundColor: colors.buttonBg,
                       borderColor: colors.border,
+                      // On glass (lock screen) the keys are round glass beads.
+                      ...(variant === 'dark' ? { borderRadius: 36 } : null),
                       opacity: isDisabled ? 0.4 : 1,
                     },
                   ]}

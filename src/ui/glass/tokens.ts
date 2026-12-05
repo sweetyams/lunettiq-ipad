@@ -9,19 +9,18 @@
  */
 export const backdrop = {
   floor: {
-    base: ['#04060F', '#060A1C', '#03040C'] as const,
-    // One colour, many depths (owner's references, Dec 5): a near-black room with one bright
-    // body of blue that runs from saturated royal out to a pale, almost white-blue edge
-    // (Paper's grain gradient, in blue). No second hue. The first, third and last moving pools
-    // roam the whole screen (Backdrop); the pale one rides just outside the royal one, so the
-    // light side always ends lighter. The rest stay dim so the dark side stays dark.
+    base: ['#03050C', '#040816', '#020309'] as const,
+    // Lunettiq's brand blue (#023891) with two neighbours, a lighter and a darker one, on a
+    // near-black room (owner, Dec 5; Paper's grain gradient is the model). No second hue.
+    // The first, third and last moving pools roam the whole screen (Backdrop); the pale one
+    // rides just outside the brand blue, so the light side ends lighter. The rest stay dim.
     pools: [
-      { cx: 0.2, cy: 0.24, rx: 0.85, ry: 0.5, color: '#2456E8', opacity: 0.85 },
-      { cx: 0.88, cy: 0.14, rx: 0.6, ry: 0.4, color: '#132A7A', opacity: 0.5 },
-      { cx: 0.45, cy: 0.56, rx: 0.7, ry: 0.3, color: '#6FA2F2', opacity: 0.6 },
-      { cx: 0.9, cy: 0.7, rx: 0.6, ry: 0.36, color: '#2F5FD0', opacity: 0.3 },
-      { cx: 0.15, cy: 0.86, rx: 0.6, ry: 0.3, color: '#5568C8', opacity: 0.2 },
-      { cx: 0.55, cy: 0.42, rx: 0.5, ry: 0.26, color: '#D2E4FF', opacity: 0.6 },
+      { cx: 0.2, cy: 0.24, rx: 0.85, ry: 0.5, color: '#023891', opacity: 0.95 },
+      { cx: 0.88, cy: 0.14, rx: 0.6, ry: 0.4, color: '#011C4D', opacity: 0.55 },
+      { cx: 0.45, cy: 0.56, rx: 0.7, ry: 0.3, color: '#2E6FD6', opacity: 0.45 },
+      { cx: 0.9, cy: 0.7, rx: 0.6, ry: 0.36, color: '#023891', opacity: 0.3 },
+      { cx: 0.15, cy: 0.86, rx: 0.6, ry: 0.3, color: '#011C4D', opacity: 0.3 },
+      { cx: 0.55, cy: 0.42, rx: 0.5, ry: 0.26, color: '#8FB5F0', opacity: 0.42 },
       { cx: 0.5, cy: 1.02, rx: 0.9, ry: 0.26, color: '#02030A', opacity: 0.8, still: true },
     ],
     /** Film grain over the ground (assets/noise.png, tiled). */
@@ -41,8 +40,8 @@ export const aura = {
   tones: {
     /** The lit lead card: skin-warm sand into rose, a pale bloom, a cool corner. Lighter than the ground. */
     sand: { base: '#7A6457', pools: [pool(0.3, 0.25, 0.8, 0.75, '#C39A7B', 0.9), pool(0.85, 0.85, 0.7, 0.7, '#B07F6C', 0.8), pool(0.55, 0.7, 0.45, 0.35, '#D6CCC4', 0.55), pool(1.0, 0.05, 0.5, 0.5, '#5E5A60', 0.7)] },
-    /** The lit lead card on the blue ground: pale sky into royal, one soft bloom. Same hue as the ground, lighter. */
-    sky: { base: '#3E5FA8', pools: [pool(0.3, 0.3, 0.85, 0.8, '#8FB2E8', 0.9), pool(0.9, 0.9, 0.7, 0.7, '#3558B8', 0.85), pool(0.55, 0.68, 0.45, 0.32, '#CFE0F8', 0.5), pool(1.0, 0.0, 0.5, 0.5, '#1B2F78', 0.75)] },
+    /** The lit lead card on the blue ground: the brand blue (#023891), lit by its lighter neighbour, one soft bloom. */
+    sky: { base: '#0B3A8C', pools: [pool(0.3, 0.3, 0.85, 0.8, '#5C8FE0', 0.8), pool(0.9, 0.9, 0.7, 0.7, '#023891', 0.9), pool(0.55, 0.68, 0.45, 0.32, '#A9C6F2', 0.38), pool(1.0, 0.0, 0.5, 0.5, '#011C4D', 0.8)] },
     ember: { base: '#241C17', pools: [pool(0.22, 0.3, 0.75, 0.85, '#C9844F', 0.85), pool(0.92, 0.88, 0.7, 0.75, '#8E4E5C', 0.7), pool(0.95, 0.05, 0.5, 0.55, '#5F6F92', 0.45)] },
     mauve: { base: '#2A2029', pools: [pool(0.5, 0.45, 0.9, 0.9, '#C79CC4', 0.8), pool(0.42, 0.52, 0.4, 0.35, '#D08A6C', 0.75), pool(0.9, 1.0, 0.6, 0.5, '#6F7FB0', 0.55)] },
     moss: { base: '#1B1D17', pools: [pool(0.2, 0.2, 0.8, 0.8, '#7C8A63', 0.7), pool(0.9, 0.7, 0.7, 0.8, '#B89A62', 0.6), pool(0.6, 1.1, 0.6, 0.5, '#3E5148', 0.6)] },
@@ -53,22 +52,22 @@ export type AuraTone = keyof typeof aura.tones;
 
 export const glass = {
   /** Floating surfaces (tab bar, chips): dark smoked glass. */
-  fill: 'rgba(14,18,34,0.42)',
+  fill: 'rgba(10,14,30,0.34)',
   /** Cards on the floor's drifting ground: lighter, lets the colour through. */
-  frost: 'rgba(255,255,255,0.08)',
+  frost: 'rgba(255,255,255,0.07)',
   /** The lit edge of a frost card. */
-  frostRim: 'rgba(255,255,255,0.16)',
+  frostRim: 'rgba(255,255,255,0.18)',
   /** The edge of smoked glass (tab bar, chips), and the brighter top edge every pane gets. */
-  rim: 'rgba(255,255,255,0.1)',
-  rimTop: 'rgba(255,255,255,0.34)',
+  rim: 'rgba(255,255,255,0.12)',
+  rimTop: 'rgba(255,255,255,0.38)',
   sheen: '#FFFFFF',
   frostTint: 'systemUltraThinMaterialDark' as const,
   /** Sheets and forms: nearly solid, so the page behind never competes with a form. */
-  fillStrong: 'rgba(26,23,20,0.96)',
+  fillStrong: 'rgba(12,16,28,0.96)',
   /** Reduce Transparency: solid. */
-  solid: '#1C1915',
+  solid: '#0E1220',
   /** Toasts: solid, a shade lighter than a sheet so they read over one. */
-  toast: '#2B2723',
+  toast: '#1C2233',
   /** A choice row inside a sheet; `rowOn` when chosen. */
   row: 'rgba(255,255,255,0.06)',
   rowOn: 'rgba(255,255,255,0.14)',
@@ -77,7 +76,7 @@ export const glass = {
   /** Fill of a glass chip over its blur. */
   chip: 'rgba(255,255,255,0.12)',
   /** Behind an open sheet. */
-  veil: 'rgba(8,6,4,0.6)',
+  veil: 'rgba(2,4,10,0.6)',
   blur: 80,
   tint: 'dark' as const,
   shadow: { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 36, shadowOffset: { width: 0, height: 20 } },
