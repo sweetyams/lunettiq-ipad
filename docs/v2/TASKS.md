@@ -87,7 +87,7 @@ Brief: [07-dec4-call.md](07-dec4-call.md). Foundry asks: [08-foundry-requests-de
 | D1 | Checkout from the iPad: visit cart → Foundry sale → QR / link on the client's phone | 🔄 | Built on Foundry's routes (`POST /api/clients/{id}/checkout` + poll / Square payment / cancel, Idempotency-Key, flow answers as `configData`). ⏸ Foundry branch `claude/ipad-dec4-api-8247f2` not merged; not yet run against a dev server on it |
 | D2 | Rx photo during the visit, saved to the client | 🔄 | Photo uploads with its content type; in a visit the prescription links the visit's Rx orders (no email) and rides on the checkout lines. ⏸ same Foundry branch (real R2 signer) |
 | D3 | Receipts for iPad sales: send now, later date, print | 🔄 | Offered once the sale is paid (Foundry refuses before). ⏸ same Foundry branch |
-| D4b | Insurance on the profile: renewal month, 1/2-year cycle, coverage | ✅ | Writes Foundry's agreed fields: `annualAllowance` = coverage cents, `renewalDate`, `renewalCycleYears`. Last claim kept in notes until Foundry agrees a field. Writing needs a manager today (owner decision) |
+| D4b | Insurance on the profile: renewal month, 1/2-year cycle, coverage | ✅ | Writes Foundry's agreed fields: `annualAllowance` = coverage cents, `renewalDate`, `renewalCycleYears`. Last claim kept in notes until Foundry agrees a field. Saving needs `org:multi_pair:insurance`, which editors have (owner: "Yes, editors"; marketing branch `claude/lunettiq-mkt-dec4-50c06e`). Open: saving with the multi-pair module off |
 | D4 | Design pass | 🔄 | Direction set by Willem Dec 4: glass, gradients, museum-calm (Pinterest board + Foundry sidebar). See Phase R |
 
 ## Phase R · Glass redesign (added Dec 4)

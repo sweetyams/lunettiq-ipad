@@ -17,6 +17,7 @@ const ALL_PERMISSIONS: Permission[] = [
   'org:rx-pipeline:read', 'org:rx-pipeline:write',
   'org:rx:write', 'org:rx:verify', 'org:rx:sign_off',
   'org:multi_pair:read', 'org:multi_pair:recommend', 'org:multi_pair:manage',
+  'org:multi_pair:insurance', // save insurance details (editors and up; Dec 4)
   'org:receipts:read', 'org:receipts:write',
   'org:loyalty:read', 'org:loyalty:write',
   'org:second-sight:read', 'org:second-sight:write',
