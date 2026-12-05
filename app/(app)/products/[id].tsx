@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { ScrollView, View, Text, Pressable, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { Check, ChevronLeft, Glasses, Heart, Plus } from 'lucide-react-native';
+import { Camera, Check, ChevronLeft, Glasses, Heart, Plus } from 'lucide-react-native';
 import { useProduct } from '@/src/api/useProducts';
 import { useSuggestions } from '@/src/api/useSuggestions';
 import { useCreateProductInteraction } from '@/src/api/useProductInteractions';
@@ -122,6 +122,13 @@ export default function ProductDetailScreen() {
     toast.success('Added to the tray', `${title} · ${activeClientName ?? 'visit'}`);
   };
 
+  // A photo of the client wearing this frame: it joins the tray, then the camera opens filed under it.
+  const takePhoto = () => {
+    if (!activeClientId) return;
+    if (!inTray) addToTray();
+    router.push({ pathname: '/clients/[id]/fitting', params: { id: activeClientId, productId: key, productName: title } });
+  };
+
   // No visit open: the frame goes in the guest tray, to be given to a client later.
   const addToGuestTray = () => {
     const added = useGuestTrayStore.getState().add({
@@ -156,6 +163,7 @@ export default function ProductDetailScreen() {
             {staff ? (
               <Button label={saved ? 'Saved' : 'Save to wishlist'} icon={Heart} variant="ghost" onPress={save} disabled={saved || !variant} loading={addToWishlist.isPending} />
             ) : null}
+            <Button label="Photo" icon={Camera} onPress={takePhoto} />
             <Button label="Choose lenses" icon={Glasses} onPress={() => setOrdering({})} />
             <Button label={inTray ? 'In the tray' : 'Add to tray'} icon={Plus} variant="primary" onPress={addToTray} disabled={inTray} />
           </>

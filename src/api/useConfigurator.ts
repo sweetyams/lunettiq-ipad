@@ -30,19 +30,26 @@ import type { SnapshotGroup, SnapshotChoice, SnapshotPriceRule } from './configu
  * (wrapped in standard { data, error, meta } envelope which api.get unwraps).
  * We normalise into { channels: [] } for consistent consumer access.
  */
-export function useConfiguratorResolve(productId: string | null) {
-  return useQuery({
-    queryKey: ['configurator', 'resolve', productId],
+/** The resolve request on its own, so other code can ask which flow a product uses (queryClient.fetchQuery). */
+export function configuratorResolveQuery(productId: string) {
+  return {
+    queryKey: ['configurator', 'resolve', productId] as const,
     queryFn: async (): Promise<ConfiguratorResolveResult> => {
       const channels = await api.get<ResolvedChannel[]>(
         '/api/storefront/configurator/resolve',
-        { params: { productId: productId! } },
+        { params: { productId } },
       );
       // API returns raw array; wrap into the shape consumers expect
       return { channels: Array.isArray(channels) ? channels : [] };
     },
-    enabled: !!productId,
     staleTime: 5 * 60 * 1000, // 5 min — flows don't change often
+  };
+}
+
+export function useConfiguratorResolve(productId: string | null) {
+  return useQuery({
+    ...configuratorResolveQuery(productId ?? ''),
+    enabled: !!productId,
   });
 }
 

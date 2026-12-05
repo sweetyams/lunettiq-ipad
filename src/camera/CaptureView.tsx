@@ -114,7 +114,7 @@ export function CaptureView({
   if (!permission) {
     return (
       <View className="flex-1 bg-black justify-center items-center">
-        <Text className="text-text-inverse text-body-md mb-lg">Loading camera...</Text>
+        <Text className="text-white text-body-md mb-lg">Loading camera...</Text>
       </View>
     );
   }
@@ -123,19 +123,19 @@ export function CaptureView({
     return (
       <View className="flex-1 bg-black justify-center items-center px-xl">
         <CameraOff size={48} color="white" className="mb-lg" />
-        <Text className="text-text-inverse text-heading-xl text-center mb-md">
-          Camera Permission Required
+        <Text className="text-white text-heading-xl text-center mb-md">
+          The camera is off
         </Text>
-        <Text className="text-text-inverse text-body-md text-center mb-lg opacity-80">
-          This app needs camera access to capture fitting photos
+        <Text className="text-white text-body-md text-center mb-lg opacity-80">
+          Allow the camera to take photos of the client in their frames.
         </Text>
         <Pressable
           onPress={handlePermissionRequest}
-          className="bg-accent rounded-md px-lg py-sm"
+          className="bg-accent rounded-full px-[24px] min-h-[48px] justify-center"
           accessibilityRole="button"
           accessibilityLabel="Grant camera permission"
         >
-          <Text className="text-text-inverse text-body-md font-medium">Grant Permission</Text>
+          <Text className="text-accent-text text-body-md font-medium">Allow the camera</Text>
         </Pressable>
       </View>
     );

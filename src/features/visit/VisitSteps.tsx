@@ -229,31 +229,6 @@ export function LifestyleStep({ client, done }: { client: Client; done: boolean 
   );
 }
 
-export function QuoteStep({ onOrder }: { onOrder: (frame: FrameTried) => void }) {
-  const tr = useT();
-  const { framesTried, updateFrameVerdict } = useSessionStore();
-  const loved = framesTried.filter((f) => f.verdict === 'loved' || f.verdict === 'liked');
-  return (
-    <StepPage title={tr('visit.quoteTitle')} hint={tr('visit.quoteHint')}>
-      {loved.length === 0 ? (
-        <Text className="text-body-md text-text-tertiary">{tr('visit.quoteEmpty')}</Text>
-      ) : (
-        <Section padded={false}>
-          {loved.map((f, i) => (
-            <ListRow key={f.id} divider={i > 0} title={f.productName}
-              trailing={
-                <View className="flex-row items-center gap-[10px]">
-                  <VerdictPicker value={f.verdict ?? null} label={f.productName} onChange={(v) => updateFrameVerdict(f.id, v)} />
-                  <Button label={tr('visit.order')} size="sm" variant="primary" onPress={() => onOrder(f)} />
-                </View>
-              } />
-          ))}
-        </Section>
-      )}
-    </StepPage>
-  );
-}
-
 export function CloseStep({ minutes, onEnd, client }: { minutes: number; onEnd: () => void; client?: Client }) {
   const tr = useT();
   const lang = useLangStore((st) => st.uiLang);

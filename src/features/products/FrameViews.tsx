@@ -20,7 +20,9 @@ import { rowsByColour, rowsByGroup, rowsByMeta } from './frameRows';
 import type { FrameFamily } from './families';
 import type { Product } from '@/src/api/products.types';
 
-export function FrameRows({ families, group, meta, filterData, subtitle, onOpen }: {
+export function FrameRows({ families, group, meta, filterData, subtitle, onOpen, topInset = 0 }: {
+  /** Space kept clear at the top for a bar floating over the list. */
+  topInset?: number;
   families: FrameFamily[]; group?: FilterGroup;
   /** No filter group for it: rows from this product metafield instead (e.g. `frame_shape`). */
   meta?: string; filterData?: FiltersResponse; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily, member?: Product) => void;
@@ -28,7 +30,7 @@ export function FrameRows({ families, group, meta, filterData, subtitle, onOpen 
   const lang = useLangStore((st) => st.uiLang);
   const rows = useMemo(() => (group && filterData ? rowsByGroup(families, group, filterData.products, lang) : meta ? rowsByMeta(families, meta) : rowsByColour(families)), [families, group, meta, filterData, lang]);
   return (
-    <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 20, paddingBottom: 160, gap: 36 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag">
+    <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: topInset + 20, paddingBottom: 160, gap: 36 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag">
       {rows.map((row) => (
         <View key={row.key} className="gap-[14px]">
           <View className="flex-row items-baseline gap-[10px] px-[44px]">
@@ -55,7 +57,7 @@ export function FrameRows({ families, group, meta, filterData, subtitle, onOpen 
   );
 }
 
-export function FrameFlip({ families, subtitle, onOpen }: { families: FrameFamily[]; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily) => void }) {
+export function FrameFlip({ families, subtitle, onOpen, topInset = 0 }: { topInset?: number; families: FrameFamily[]; subtitle: (f: FrameFamily) => string; onOpen: (f: FrameFamily) => void }) {
   const { width, height } = useWindowDimensions();
   const staff = usePrivacyStore((s) => s.mode) === 'staff';
   const [index, setIndex] = useState(0);
@@ -67,7 +69,7 @@ export function FrameFlip({ families, subtitle, onOpen }: { families: FrameFamil
     if (i !== index) setIndex(i);
   };
   return (
-    <View className="flex-1 pt-[20px]">
+    <View className="flex-1" style={{ paddingTop: topInset + 20 }}>
       <FlatList
         horizontal
         data={families}

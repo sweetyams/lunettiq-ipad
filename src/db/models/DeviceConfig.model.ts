@@ -8,7 +8,8 @@ export class DeviceConfig extends Model {
 
   @text('location_id') locationId!: string;
   @text('staff_id') staffId!: string;
-  @readonly @date('last_full_sync_at') lastFullSyncAt?: Date;
+  // Written at the end of every full sync (it was @readonly, so the second sync on a device failed).
+  @date('last_full_sync_at') lastFullSyncAt?: Date;
   @readonly @date('last_incremental_sync_at') lastIncrementalSyncAt?: Date;
   @text('app_version') appVersion!: string;
   @field('upload_on_cellular') uploadOnCellular!: boolean;

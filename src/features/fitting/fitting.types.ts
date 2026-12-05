@@ -1,6 +1,10 @@
 export type Verdict = 'loved' | 'liked' | 'unsure' | 'rejected';
 
+/** What a photo is for: the two angles the styled portrait needs, or a free shot of the moment. */
+export type Pose = 'front' | 'angle' | 'moment';
+
 export interface SessionPhoto {
+  pose?: Pose;
   id: string;
   localUri: string;
   thumbnailUri: string;

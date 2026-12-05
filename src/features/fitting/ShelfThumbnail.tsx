@@ -40,7 +40,7 @@ export function ShelfThumbnail({ photo, isSelected, onPress, onToggleSelect }: S
       >
         {isSelected ? <Check size={14} color={kitColors.inverse} strokeWidth={3} /> : null}
       </Pressable>
-      <Text className="text-body-sm text-text-secondary" numberOfLines={1}>{photo.productName ?? 'Not linked'}</Text>
+      <Text className="text-body-sm text-text-secondary" numberOfLines={1}>{photo.pose === 'front' ? 'Front · ' : photo.pose === 'angle' ? '45° · ' : ''}{photo.productName ?? 'Not linked'}</Text>
     </View>
   );
 }

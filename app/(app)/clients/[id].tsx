@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, Play, CalendarPlus } from 'lucide-react-native';
+import { Camera, ChevronLeft, Play, CalendarPlus } from 'lucide-react-native';
 
 import { useClient } from '@/src/api/useClients';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
@@ -67,6 +67,17 @@ export default function ClientProfileScreen() {
     return tag ? tag.replace('member-', '').toUpperCase() : null;
   }, [client?.tags]);
 
+  // A photo of the client: opens their visit if none is open, then the camera.
+  const handlePhoto = () => {
+    if (!client) return;
+    const { mode: m, activeClientId: open, activeClientName: openName } = useSessionStore.getState();
+    if (m !== 'idle' && open !== client.id) {
+      toast.warning('Another visit is open', `End ${openName ?? 'that'} visit before starting a new one.`);
+      return;
+    }
+    if (m === 'idle') startSession(client.id, clientName);
+    router.push(`/clients/${client.id}/fitting`);
+  };
   const latestRx = prescriptions?.[0]; // newest first
   const nextVisit = upcoming?.[0];
 
@@ -175,6 +186,7 @@ export default function ClientProfileScreen() {
           </View>
           <View className="flex-row items-center gap-[8px]">
             {staff ? <Button label="Book" icon={CalendarPlus} variant="ghost" onPress={() => router.push(`/appointments?book=${client.id}`)} /> : null}
+            <Button label="Photo" icon={Camera} onPress={handlePhoto} />
             <Button label="Start visit" icon={Play} variant="primary" onPress={handleStartSession} />
           </View>
         </View>

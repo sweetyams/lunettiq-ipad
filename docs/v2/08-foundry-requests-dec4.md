@@ -132,3 +132,35 @@
 | D4b.1–D4b.3 | 2026-12-04 | 🟡 `annualAllowance` = coverage cents, `renewalDate` = month, `renewalCycleYears` 1\|2 (marketing session's migration 0460). GET also derives `lastClaimedAt` (from sent receipts) and `nextEligibleAt`, which the iPad prefers; a manually entered last claim rides in notes. Floor staff: ✅ POST/PATCH now need `org:multi_pair:insurance`, which editors have (owner decided; marketing branch `claude/lunettiq-mkt-dec4-50c06e`). Open: the routes still refuse when the multi-pair module is off |
 
 Foundry branch: `claude/ipad-dec4-api-8247f2` (`6595f0711`, `469b18674`), local, not pushed; ships held for the owner (payments). Shapes: shared notes `foundry-ipad-api-dec4.md`.
+
+---
+
+## D5 · Dec 5 asks (owner, after the mini walk)
+
+### D5.1 (P1) · Configurator flows for the iPad only
+
+**Today.** The iPad asks `GET /api/storefront/configurator/resolve?productId=…` and takes `channels[0].flowId`. It gets the website's flow: on lunettiq-demo, Lens Type shows "Non-Prescription Clear" and every prescription lens as "Coming soon". Staff in store cannot sell prescription lenses from the iPad.
+
+**Ask.** Let a flow, a step and an option be limited to a surface, and resolve by it.
+
+- The iPad already sends `X-Found-Surface: tablet` on every call. `resolve` should answer the flow for that surface (or take `?surface=tablet`), falling back to the web flow when there is no tablet one.
+- In the flow editor: a "Where this shows" filter on the flow, on each step and on each option (`web`, `tablet`, both). Example: prescription lenses on for `tablet`, still "Coming soon" on `web`.
+- `price` and checkout must accept the tablet flow's ids the same way.
+
+Nothing changes on the iPad once `resolve` answers the tablet flow.
+
+### D5.2 (P1) · Client photos with pose and frame, then an AI editorial portrait
+
+**Today.** The iPad takes consented photos of the client in a frame during a visit. Each photo now carries the frame (`productId`) and a pose: `front`, `angle` (45°) or `moment` (free shot). They stay on the iPad: nothing is uploaded yet.
+
+**Ask.**
+
+1. `POST /api/media/upload` (or the R2 signer used for prescriptions) should accept `context: "fitting"`, `customerId`, `sessionId`, `productId`, `pose`, `consentAt`, and list them back: `GET /api/clients/{id}/photos?productId=`.
+2. A generate call joining the client's front + 45° photos with the frame's product shot (and optionally an inspiration shot, like the existing inspo + product module): `POST /api/clients/{id}/portraits { productId, photoIds[], inspirationId? }` → job id → image URL. Result is stored on the client and can be sent in a message ("your favourites, styled").
+3. Consent: generation and sending only with the photo consent recorded on the visit; delete removes sources and results.
+
+The iPad will upload on capture and show the portrait in the client's file and in the end-of-visit message once these exist.
+
+### D5.3 (P0, already known) · Rx order create still 500 on the deployed demo
+
+`POST /api/admin/rx-pipeline/orders` → 500 on lunettiq-demo (Dec 5, 10:35). The fix is on `claude/ipad-dec4-api-8247f2`, not deployed. Until it ships, "Create order and pay" on the new Quote step cannot be tested end to end.

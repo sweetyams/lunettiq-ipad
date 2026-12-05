@@ -36,7 +36,9 @@ import { isDraftClient } from '@/src/features/clients/QuickClientSheet';
 import { MessageSheet } from '@/src/features/messages/MessageSheet';
 import { joinFrames } from '@/src/features/messages/templates';
 import { useLangStore } from '@/src/i18n';
-import { VisitStepRail, StepFooter, WelcomeStep, FileStep, LifestyleStep, QuoteStep, CloseStep, useStepFacts } from '@/src/features/visit/VisitSteps';
+import { VisitStepRail, StepFooter, WelcomeStep, FileStep, LifestyleStep, CloseStep, useStepFacts } from '@/src/features/visit/VisitSteps';
+import { QuoteBuilder } from '@/src/features/visit/QuoteBuilder';
+import type { LensDraft } from '@/src/features/visit/quote';
 
 
 function HeaderIcon({ icon: Icon, label, onPress }: { icon: typeof Camera; label: string; onPress: () => void }) {
@@ -87,8 +89,15 @@ export default function SessionWorkspaceScreen() {
   const fr = lang === 'fr';
   const styleActive = Object.values(style).some((v) => v && v !== 'any');
   // Order flow: configurator → summary, for one tray frame.
-  const [ordering, setOrdering] = useState<{ product: Product; variantId?: string; cart?: CartResult; price?: ConfiguratorPriceSummary } | null>(null);
+  const [ordering, setOrdering] = useState<{ product: Product; variantId?: string; cart?: CartResult; price?: ConfiguratorPriceSummary; draftFor?: string } | null>(null);
+  // Quote step: lens choices per tray frame, kept here so they survive moving between steps.
+  const [quoteDrafts, setQuoteDrafts] = useState<Record<string, LensDraft | undefined>>({});
 
+  /** The camera, filed under the frame they have on when opened from a tray row. */
+  const openCamera = (frame?: { productId: string; productName: string }) => {
+    startFitting();
+    router.push(frame ? { pathname: '/clients/[id]/fitting', params: { id, productId: frame.productId, productName: frame.productName } } : `/clients/${id}/fitting`);
+  };
   const inTray = useMemo(() => new Set(framesTried.map((f) => f.productId)), [framesTried]);
   const suggested = useMemo(() => new Set((suggestions ?? []).map((s: { productId: string }) => s.productId)), [suggestions]);
 
@@ -128,6 +137,12 @@ export default function SessionWorkspaceScreen() {
       return;
     }
     setOrdering({ product, variantId: frame.variantId });
+  }, [allProducts]);
+
+  /** Quote step: choose lenses for a frame without creating its order yet. */
+  const configureForQuote = useCallback((frame: FrameTried) => {
+    const product = allProducts.find((p) => productKey(p) === frame.productId);
+    if (product) setOrdering({ product, variantId: frame.variantId, draftFor: frame.id });
   }, [allProducts]);
 
   const fitRange = enrichment?.frameWidthMm && enrichment?.bridgeWidthMm
@@ -176,7 +191,7 @@ export default function SessionWorkspaceScreen() {
         <View className="flex-row items-center">
           <HeaderIcon icon={Presentation} label={fr ? 'Montrer au client' : 'Show client'} onPress={() => setPanel('present')} />
           <HeaderIcon icon={MessageSquare} label={fr ? 'Message au client' : 'Message the client'} onPress={() => setPanel(isDraftClient(client) ? 'contact' : 'message')} />
-          <HeaderIcon icon={Camera} label={fr ? 'Photos d’essayage' : 'Fitting photos'} onPress={() => { startFitting(); router.push(`/clients/${id}/fitting`); }} />
+          <HeaderIcon icon={Camera} label={fr ? 'Photos d’essayage' : 'Fitting photos'} onPress={() => openCamera()} />
           <HeaderIcon icon={Smartphone} label={fr ? 'Remettre au client' : 'Hand to client'} onPress={handToClient} />
         </View>
         <Button label={fr ? 'Terminer' : 'End visit'} variant="primary" onPress={() => setShowEnd(true)} />
@@ -273,9 +288,12 @@ export default function SessionWorkspaceScreen() {
                           {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 256) }} contentFit="contain" style={{ width: '100%', height: '100%' }} /> : null}
                         </View>
                         <Text className="flex-1 text-body-md font-medium text-text-primary" numberOfLines={2}>{frame.productName}</Text>
-                        {isLoved ? <Button label="Order" size="sm" onPress={() => startOrder(frame)} /> : null}
                       </View>
                       <VerdictPicker value={frame.verdict} onChange={(v) => updateFrameVerdict(frame.id, v)} label={frame.productName} />
+                      <View className="flex-row items-center gap-[8px]">
+                        <Button label="Photo" icon={Camera} size="sm" variant="secondary" onPress={() => openCamera(frame)} />
+                        {isLoved ? <Button label="Order" size="sm" onPress={() => startOrder(frame)} /> : null}
+                      </View>
                     </View>
                   );
                 })
@@ -307,7 +325,7 @@ export default function SessionWorkspaceScreen() {
       ) : step === 'welcome' ? <WelcomeStep client={client} />
         : step === 'file' ? <FileStep client={client} />
         : step === 'lifestyle' ? <LifestyleStep client={client} done={facts.hasLifestyle} />
-        : step === 'quote' ? <QuoteStep onOrder={startOrder} />
+        : step === 'quote' ? <QuoteBuilder client={client} products={allProducts} drafts={quoteDrafts} onDrafts={setQuoteDrafts} onConfigure={configureForQuote} />
         : <CloseStep client={client} minutes={Math.max(1, Math.round((Date.now() - (sessionStartedAt ?? Date.now())) / 60_000))} onEnd={() => setShowEnd(true)} />}
       <StepFooter onEnd={() => setShowEnd(true)} />
 
@@ -317,8 +335,16 @@ export default function SessionWorkspaceScreen() {
           productId={ordering.product.id ?? ordering.product.shopifyId}
           productName={titleOf(ordering.product)}
           basePrice={ordering.product.priceMin ? Math.round(Number(ordering.product.priceMin) * 100) : 0}
+          completeLabel={ordering.draftFor ? (fr ? 'Ajouter au devis' : 'Add to the quote') : undefined}
           onClose={() => setOrdering(null)}
-          onComplete={(cart, price) => setOrdering((o) => (o ? { ...o, cart, price } : o))}
+          onComplete={(cart, price) => {
+            if (ordering.draftFor) {
+              setQuoteDrafts((d) => ({ ...d, [ordering.draftFor!]: { cart, price } }));
+              setOrdering(null);
+            } else {
+              setOrdering((o) => (o ? { ...o, cart, price } : o));
+            }
+          }}
         />
       ) : null}
       {ordering?.cart && ordering.price ? (

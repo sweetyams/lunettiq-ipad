@@ -46,7 +46,8 @@ function GuestTraySheet({ onClose }: { onClose: () => void }) {
   const [dupes, setDupes] = useState<Match[] | null>(null);
 
   // Look for them on file as details are typed.
-  const typed = guestQuery(details);
+  const [find, setFind] = useState('');
+  const typed = find.trim().length >= 2 ? find.trim() : guestQuery(details);
   const [q, setQ] = useState(typed);
   useEffect(() => {
     const timer = setTimeout(() => setQ(typed), 300);
@@ -113,23 +114,12 @@ function GuestTraySheet({ onClose }: { onClose: () => void }) {
           ))}
         </View>
 
-        <View className="gap-[12px]">
-          <Text className="text-heading-md text-text-primary">{tr('tray.who')}</Text>
-          <Text className="text-body-sm text-text-tertiary">{tr('tray.whoHint')}</Text>
-          <View className="flex-row gap-[12px]">
-            <TextField className="flex-1" label={tr('find.firstName')} value={details.firstName} onChangeText={(v) => { setDupes(null); setDetails({ firstName: v }); }} autoCapitalize="words" autoCorrect={false} />
-            <TextField className="flex-1" label={tr('find.lastName')} value={details.lastName} onChangeText={(v) => { setDupes(null); setDetails({ lastName: v }); }} autoCapitalize="words" autoCorrect={false} />
-          </View>
-          <View className="flex-row gap-[12px]">
-            <TextField className="flex-1" label={tr('find.phone')} value={details.phone} onChangeText={(v) => { setDupes(null); setDetails({ phone: v }); }} keyboardType="phone-pad" error={phoneError} />
-            <TextField className="flex-1" label={tr('find.email')} value={details.email} onChangeText={(v) => { setDupes(null); setDetails({ email: v }); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={emailError} />
-          </View>
-          <TextField label={tr('tray.notes')} value={details.notes} onChangeText={(v) => setDetails({ notes: v })} multiline placeholder={tr('tray.notesHint')} />
-        </View>
-
-        {q || dupes ? (
+        <View className="gap-[10px]">
+          <Text className="text-heading-md text-text-primary">{tr('tray.onFile')}</Text>
+          <Text className="text-body-sm text-text-tertiary">{tr('tray.onFileHint')}</Text>
+          <TextField label={tr('tray.findLabel')} value={find} onChangeText={(v) => { setDupes(null); setFind(v); }} autoCapitalize="words" autoCorrect={false} placeholder={tr('tray.findHint')} />
+          {q || dupes ? (
           <View className="gap-[10px]">
-            <Text className="text-heading-md text-text-primary">{tr('tray.onFile')}</Text>
             {matches.length === 0 ? (
               <Text className="text-body-sm text-text-tertiary">{isFetching ? tr('find.searching') : tr('tray.noneOnFile', { q })}</Text>
             ) : matches.map((m) => {
@@ -146,7 +136,23 @@ function GuestTraySheet({ onClose }: { onClose: () => void }) {
               );
             })}
           </View>
-        ) : null}
+          ) : null}
+        </View>
+
+        <View className="gap-[12px]">
+          <Text className="text-heading-md text-text-primary">{tr('tray.who')}</Text>
+          <Text className="text-body-sm text-text-tertiary">{tr('tray.whoHint')}</Text>
+          <View className="flex-row gap-[12px]">
+            <TextField className="flex-1" label={tr('find.firstName')} value={details.firstName} onChangeText={(v) => { setDupes(null); setDetails({ firstName: v }); }} autoCapitalize="words" autoCorrect={false} />
+            <TextField className="flex-1" label={tr('find.lastName')} value={details.lastName} onChangeText={(v) => { setDupes(null); setDetails({ lastName: v }); }} autoCapitalize="words" autoCorrect={false} />
+          </View>
+          <View className="flex-row gap-[12px]">
+            <TextField className="flex-1" label={tr('find.phone')} value={details.phone} onChangeText={(v) => { setDupes(null); setDetails({ phone: v }); }} keyboardType="phone-pad" error={phoneError} />
+            <TextField className="flex-1" label={tr('find.email')} value={details.email} onChangeText={(v) => { setDupes(null); setDetails({ email: v }); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={emailError} />
+          </View>
+          <TextField label={tr('tray.notes')} value={details.notes} onChangeText={(v) => setDetails({ notes: v })} multiline placeholder={tr('tray.notesHint')} />
+        </View>
+
       </View>
     </Sheet>
   );

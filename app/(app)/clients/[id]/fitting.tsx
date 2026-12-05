@@ -1,7 +1,7 @@
-import { View, Text, ScrollView } from 'react-native';
+import { View, Text, ScrollView, Pressable } from 'react-native';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Camera, Smartphone } from 'lucide-react-native';
+import { Camera, Check, Smartphone } from 'lucide-react-native';
 import { CameraCapturedPicture } from 'expo-camera';
 import { useFittingStore } from '@/src/features/fitting/useFittingStore';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
@@ -14,16 +14,23 @@ import { HandedToClientView } from '@/src/features/fitting/HandedToClientView';
 import { CaptureView } from '@/src/camera/CaptureView';
 import { Button, elevation, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
-import type { SessionPhoto } from '@/src/features/fitting/fitting.types';
+import type { Pose, SessionPhoto } from '@/src/features/fitting/fitting.types';
+import { useLangStore } from '@/src/i18n';
+
+const POSES: Pose[] = ['front', 'angle', 'moment'];
 
 export default function FittingScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, productId: askedId, productName: askedName } = useLocalSearchParams<{ id: string; productId?: string; productName?: string }>();
+  const fr = useLangStore((s) => s.uiLang) === 'fr';
+  /** The frame they have on: every photo is filed under it. Comes from where the camera was opened, or picked here. */
+  const [wearing, setWearing] = useState<{ id: string; name: string } | null>(askedId ? { id: askedId, name: askedName ?? '' } : null);
+  const [pose, setPose] = useState<Pose>('front');
   const router = useRouter();
   const [showCompareView, setShowCompareView] = useState(false);
   const [selectedPhotoForDetail, setSelectedPhotoForDetail] = useState<SessionPhoto | null>(null);
   
   // Stores
-  const { activeClientId, activeClientName, sessionId, mode, startFitting: startSessionFitting, endFitting: endSessionFitting } = useSessionStore();
+  const { activeClientId, activeClientName, sessionId, framesTried, startFitting: startSessionFitting, endFitting: endSessionFitting } = useSessionStore();
   const { handedToClient, handToClient } = usePrivacyStore();
   const {
     isActive,
@@ -85,8 +92,9 @@ export default function FittingScreen() {
       localUri: photo.uri,
       thumbnailUri: photo.uri, // TODO: Generate proper thumbnail
       r2Key: null,
-      productId: null,
-      productName: null,
+      productId: wearing?.id ?? null,
+      productName: wearing?.name || null,
+      pose,
       verdict: null,
       notes: '',
       clientVisible: true,
@@ -96,7 +104,18 @@ export default function FittingScreen() {
     };
 
     addPhoto(sessionPhoto);
+    // Front, then 45°, then free shots: the two angles are what the styled portrait is made from.
+    if (pose === 'front') setPose('angle');
+    else if (pose === 'angle') setPose('moment');
   };
+
+  const worn = (p: SessionPhoto) => (wearing ? p.productId === wearing.id : !p.productId);
+  const has = (k: Pose) => photos.some((p) => p.pose === k && worn(p));
+  const poseLabel: Record<Pose, string> = fr ? { front: 'De face', angle: 'À 45°', moment: 'Sur le vif' } : { front: 'Front', angle: '45°', moment: 'The moment' };
+  const poseHint: Record<Pose, string> = fr
+    ? { front: 'Regard vers l’appareil, visage au centre, lumière égale.', angle: 'Tourner un peu la tête d’un côté, le regard suit.', moment: 'Une photo libre : un sourire, le miroir, la boutique.' }
+    : { front: 'Looking at the camera, face centred, even light.', angle: 'Turn the head a little to one side, eyes follow.', moment: 'A free shot: a smile, the mirror, the shop.' };
+  const trayFrames = framesTried.filter((f, i, all) => all.findIndex((x) => x.productId === f.productId) === i);
 
   const handleConsentResponse = (granted: boolean) => {
     setConsent(granted);
@@ -149,6 +168,38 @@ export default function FittingScreen() {
         {photos.length > 0 ? <Button label="Hand to client" icon={Smartphone} variant="ghost" onPress={handToClient} /> : null}
         <Button label="Back to visit" variant="primary" onPress={handleExit} />
       </View>
+
+      {consentStatus !== 'declined' ? (
+        <View className="px-[32px] py-[12px] gap-[10px] border-b border-border">
+          <View className="flex-row items-center gap-[8px] flex-wrap">
+            {POSES.map((k) => {
+              const on = pose === k;
+              return (
+                <Pressable key={k} onPress={() => setPose(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={poseLabel[k]}
+                  className={`flex-row items-center gap-[6px] h-[44px] px-[16px] rounded-full ${on ? 'bg-accent' : 'bg-bg-elevated'}`}>
+                  {k !== 'moment' && has(k) ? <Check size={16} color={on ? kitColors.inverse : kitColors.text} strokeWidth={2.5} /> : null}
+                  <Text className={`text-body-md ${on ? 'text-accent-text' : 'text-text-primary'}`}>{poseLabel[k]}</Text>
+                </Pressable>
+              );
+            })}
+            <Text className="flex-1 text-body-sm text-text-secondary" numberOfLines={2}>{poseHint[pose]}</Text>
+          </View>
+          {trayFrames.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+              <Text className="text-body-sm text-text-tertiary">{fr ? 'Porte' : 'Wearing'}</Text>
+              {trayFrames.map((f) => {
+                const on = wearing?.id === f.productId;
+                return (
+                  <Pressable key={f.id} onPress={() => { setWearing(on ? null : { id: f.productId, name: f.productName }); setPose('front'); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={f.productName}
+                    className={`h-[40px] px-[14px] rounded-full justify-center ${on ? 'bg-accent' : 'bg-bg-elevated'}`}>
+                    <Text className={`text-body-sm ${on ? 'text-accent-text' : 'text-text-primary'}`} numberOfLines={1}>{f.productName}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : wearing?.name ? <Text className="text-body-sm text-text-tertiary">{fr ? 'Porte' : 'Wearing'} · {wearing.name}</Text> : null}
+        </View>
+      ) : null}
 
       <View className="flex-1 bg-chrome-bg">
         {consentStatus === 'declined' ? (

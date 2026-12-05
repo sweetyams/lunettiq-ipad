@@ -138,13 +138,14 @@ See [01-foundry-handoff-hot-leads.md](01-foundry-handoff-hot-leads.md).
 
 | # | Task | Status |
 |---|---|---|
-| 2.1 | Quote builder (TPS/TVQ, insurance, loyalty) | ⬜ |
+| 2.1 | Quote builder (TPS/TVQ, insurance, loyalty) | 🟡 Dec 5: lenses on every loved frame, apply to all, one prescription, cost breakdown, straight to checkout. Taxes still come from checkout; order create waits on Foundry (08 §D5.3) |
 | 2.2 | Multi-pair bundle in the quote | ⬜ |
 | 2.3 | Close: Bought (Square deposit recorded) | ⬜ |
 | 2.4 | Close: Bought, no Rx (Awaiting Rx + OD link SMS) | ⬜ |
 | 2.5 | Close: No sale → hot lead | ✅ (via 0.1/0.2) |
 | 2.6 | Receipts at close (send / schedule / print) | ⬜ |
 | 3.1 | Orders kanban | ⬜ |
+| D5 | Dec 5 (owner): floating glass filter bar on Frames · tray "Attach to a client" · client photos from tray row, frame page and profile, with Front / 45° / moment poses per frame | ✅ on the iPad; upload + AI portrait and iPad-only flows are Foundry asks (08 §D5) |
 
 ## Later sprints
 

@@ -1,5 +1,6 @@
 import { View, Text, FlatList, TextInput, useWindowDimensions, RefreshControl } from 'react-native';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { GlassPane } from '@/src/ui/glass';
 import { useRouter } from 'expo-router';
 import { ScanLine, Search, SlidersHorizontal } from 'lucide-react-native';
 import { useProducts } from '@/src/api/useProducts';
@@ -55,6 +56,8 @@ export default function FramesScreen() {
   const lang = useLangStore((st) => st.uiLang);
   const { data: promo } = usePromotion();
   const [limit, setLimit] = useState(PAGE);
+  // Height of the floating bar over the list; the lists start below it and scroll under it.
+  const [barH, setBarH] = useState(148);
 
   useEffect(() => {
     const t = setTimeout(() => { setDebounced(query.trim()); setLimit(PAGE); }, 250);
@@ -150,63 +153,75 @@ export default function FramesScreen() {
         meta={inVisit ? <Badge tone="success" dot>Visit open</Badge> : undefined}
         actions={<>{inVisit ? null : <GuestTrayButton />}<Button label="Scan" icon={ScanLine} onPress={() => router.push('/products/scanner')} /></>}
       />
-      <View className="flex-row items-center gap-[12px] px-[32px] pt-[16px]">
-        <View className="flex-1 flex-row items-center gap-[10px] bg-bg-elevated rounded-full px-[18px] min-h-[48px]">
-          <Search size={18} color={kitColors.iconMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search by name, shape or colour"
-            placeholderTextColor={kitColors.iconMuted}
-            className="flex-1 text-body-md text-text-primary"
-            autoCapitalize="none"
-            autoCorrect={false}
-            accessibilityLabel="Search frames"
+      {/* Frames scroll under a floating glass bar (search, filters, views) rather than being cut off at its edge. */}
+      <View className="flex-1">
+        {/* The list starts below the bar's rounded corners, so nothing shows in them. */}
+        <View className="flex-1" style={{ marginTop: 32 }}>
+        {isLoading && !data ? <LoadingState /> : error && !data ? <ErrorState error={error} onRetry={refetch} /> : families.length === 0 ? (
+          <EmptyState message={debounced || activeFilters || kind !== 'all' ? 'No frames match. Try fewer filters.' : 'No frames in the catalogue yet.'} actionLabel={debounced || activeFilters || kind !== 'all' ? 'Clear search and filters' : undefined} onAction={debounced || activeFilters || kind !== 'all' ? clear : undefined} />
+        ) : view.startsWith('by:') ? (
+          <FrameRows topInset={barH - 32} families={families} group={rowGroup} meta={view === 'by:~shape' ? 'frame_shape' : undefined} filterData={filterData} subtitle={familyLine} onOpen={open} />
+        ) : view === 'flip' ? (
+          <FrameFlip topInset={barH - 32} families={families} subtitle={familyLine} onOpen={open} />
+        ) : (
+          <FlatList
+            key={`grid-${numColumns}`}
+            data={families}
+            keyExtractor={(f) => f.key}
+            numColumns={numColumns}
+            renderItem={renderItem}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={{ paddingHorizontal: 24, paddingTop: barH - 20, paddingBottom: 140 }}
+            scrollIndicatorInsets={{ top: barH - 32 }}
+            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+            onEndReached={() => { if ((data?.data?.length ?? 0) < total) setLimit((l) => l + PAGE); }}
+            onEndReachedThreshold={0.6}
+            ListFooterComponent={(data?.data?.length ?? 0) < total ? <Text className="text-body-sm text-text-tertiary text-center py-[16px]">Loading more…</Text> : null}
           />
+        )}
         </View>
-        <Button label={activeFilters ? `Filters · ${activeFilters}` : 'Filters'} icon={SlidersHorizontal} variant={activeFilters ? 'primary' : 'secondary'} onPress={() => setShowFilters(true)} />
-      </View>
-      <View className="px-[32px] pt-[12px] flex-row items-center gap-[16px] flex-wrap">
-        <FilterChips<Kind>
-          value={kind}
-          onChange={setKind}
-          options={[{ key: 'all', label: 'All' }, { key: 'optical', label: 'Optical' }, { key: 'sun', label: 'Sun' }]}
-        />
-        <FilterChips<Layout>
-          value={view}
-          onChange={setView}
-          options={layouts}
-        />
-      </View>
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 24, right: 24 }}>
+          <GlassPane radius={32} frost className="p-[12px] gap-[12px]">
+            <View onLayout={(e) => setBarH(Math.ceil(e.nativeEvent.layout.height) + 24)} className="gap-[12px]">
+            <View className="flex-row items-center gap-[12px]">
+              <View className="flex-1 flex-row items-center gap-[10px] bg-bg-elevated rounded-full px-[18px] min-h-[48px]">
+                <Search size={18} color={kitColors.iconMuted} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search by name, shape or colour"
+                  placeholderTextColor={kitColors.iconMuted}
+                  className="flex-1 text-body-md text-text-primary"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  accessibilityLabel="Search frames"
+                />
+              </View>
+              <Button label={activeFilters ? `Filters · ${activeFilters}` : 'Filters'} icon={SlidersHorizontal} variant={activeFilters ? 'primary' : 'secondary'} onPress={() => setShowFilters(true)} />
+            </View>
+            <View className="flex-row items-center gap-[16px] flex-wrap">
+              <FilterChips<Kind>
+                value={kind}
+                onChange={setKind}
+                options={[{ key: 'all', label: 'All' }, { key: 'optical', label: 'Optical' }, { key: 'sun', label: 'Sun' }]}
+              />
+              <FilterChips<Layout>
+                value={view}
+                onChange={setView}
+                options={layouts}
+              />
+            </View>
 
-      {promotionApplies(promo, undefined) && promo?.messages?.banner?.en ? (
-        <View className="mx-[32px] mt-[12px] px-[16px] py-[10px] rounded-md border border-border bg-bg-subtle">
-          <Text className="text-body-sm text-text-primary">{promo.messages.banner.en}</Text>
+            {promotionApplies(promo, undefined) && promo?.messages?.banner?.en ? (
+              <View className="px-[16px] py-[10px] rounded-md border border-border bg-bg-subtle">
+                <Text className="text-body-sm text-text-primary">{promo.messages.banner.en}</Text>
+              </View>
+            ) : null}
+            </View>
+          </GlassPane>
         </View>
-      ) : null}
-
-      {isLoading && !data ? <LoadingState /> : error && !data ? <ErrorState error={error} onRetry={refetch} /> : families.length === 0 ? (
-        <EmptyState message={debounced || activeFilters || kind !== 'all' ? 'No frames match. Try fewer filters.' : 'No frames in the catalogue yet.'} actionLabel={debounced || activeFilters || kind !== 'all' ? 'Clear search and filters' : undefined} onAction={debounced || activeFilters || kind !== 'all' ? clear : undefined} />
-      ) : view.startsWith('by:') ? (
-        <FrameRows families={families} group={rowGroup} meta={view === 'by:~shape' ? 'frame_shape' : undefined} filterData={filterData} subtitle={familyLine} onOpen={open} />
-      ) : view === 'flip' ? (
-        <FrameFlip families={families} subtitle={familyLine} onOpen={open} />
-      ) : (
-        <FlatList
-          key={`grid-${numColumns}`}
-          data={families}
-          keyExtractor={(f) => f.key}
-          numColumns={numColumns}
-          renderItem={renderItem}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 140 }}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
-          onEndReached={() => { if ((data?.data?.length ?? 0) < total) setLimit((l) => l + PAGE); }}
-          onEndReachedThreshold={0.6}
-          ListFooterComponent={(data?.data?.length ?? 0) < total ? <Text className="text-body-sm text-text-tertiary text-center py-[16px]">Loading more…</Text> : null}
-        />
-      )}
+      </View>
 
       <FilterSheet
         visible={showFilters}
