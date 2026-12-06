@@ -107,6 +107,12 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
     if (e instanceof APIError && e.code === 'SHOPIFY_WRITE_BLOCKED') {
       return fr ? 'Les liens de paiement sont désactivés pour cette boutique.' : 'Payment links are switched off for this store.';
     }
+    if (e instanceof APIError && e.code === 'DRAFT_ORDER_FAILED') {
+      // Shopify refused the draft: retrying won't help, so say what Shopify said and the way out.
+      return fr
+        ? `Shopify a refusé la commande (${e.message}). Encaissez au terminal Square et prévenez un gestionnaire.`
+        : `Shopify refused the order (${e.message}). Take it on the Square terminal and tell a manager.`;
+    }
     return describeError(e).message;
   };
 
