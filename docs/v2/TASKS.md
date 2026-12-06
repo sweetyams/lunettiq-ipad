@@ -129,7 +129,7 @@ Plan and map: [12-power-up-plan.md](12-power-up-plan.md). Foundry asks: [13-foun
 | P5 | Sign-off moves the order to Ready for lab | ✅ | Transition with the permit Foundry recorded at signing. Not run on live: no approvals there |
 | P6 | Pickup hand-over: balance, counselling, picked up | ✅ | Records the balance taken at the till (charges nothing), the dispense record when the order has an approved review, then Picked up. Not run on live: no order ready for pickup |
 | P7 | Rx expiry and "expiring soon" | ✅ | 5 years from the exam, soon within 60 days; profile, Clinical, quote. Unit tested; live has no dated Rx |
-| P8 | Follow-up tasks | ⬜ | `/api/admin/tasks`; per-client list is F4 |
+| P8 | Follow-up tasks | ✅ | Staff only, on the profile: open follow-ups (overdue, today, snoozed), done or snoozed in one tap, add one for yourself (Foundry reminds at 9am). Add, snooze and done checked on live with Willem Shepherd; the test task is completed. Filtered on the device until F4 |
 | P9 | Unified timeline in History | ✅ | Foundry orders, Rx orders, appointments, frames tried or saved, and merges join History, from `GET /api/clients/{id}/timeline`. Checked on live (Willem Shepherd: 2 Rx orders, #D124 Cancelled, #1040, frames tried on) |
 | P10 | Hold a frame for a client | ⏸ | F1: editors can't hold |
 | P11 | Ask another store for a frame | ⏸ | F2: editors can't transfer |

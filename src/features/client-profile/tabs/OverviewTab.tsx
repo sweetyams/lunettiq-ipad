@@ -9,6 +9,7 @@ import { Badge, Button, KeyValue, Section, StatusDot, formatDate, formatDollars,
 import type { ClientProfile, WishlistItem } from '@/src/api/clients.types';
 import { HandoffSection, CollectionSection } from '../ClientFileSections';
 import { RxOrdersSection, PurchasesSection } from '../ClientOrdersSections';
+import { FollowUpsSection } from '../ClientTasksSection';
 
 export type ProfileSheet = 'insurance' | 'lifestyle' | 'multipair' | 'preferences' | 'contact' | 'notes' | 'tags';
 
@@ -81,6 +82,7 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
       {/* Left column: who they are */}
       <View className="flex-1 gap-[20px]">
         {staff ? <HandoffSection clientId={clientId} /> : null}
+        {staff ? <FollowUpsSection clientId={clientId} clientName={[client.firstName, client.lastName].filter(Boolean).join(' ')} /> : null}
         <CollectionSection clientId={clientId} />
         <Section title="Contact" action={staff ? { label: 'Edit', onPress: () => onOpenSheet('contact') } : undefined}>
           <KeyValue
