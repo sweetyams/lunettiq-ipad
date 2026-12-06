@@ -12,7 +12,10 @@
  *   POST   /api/clients/{clientId}/checkout/{orderId}/send     email or text the link (Idempotency-Key)
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from './client';
+import { api, APIError, queryClient } from './client';
+import type { ConfiguratorSnapshot } from './configurator.types';
+import { websiteFlowFor } from './storeFlows';
+import { toWebsiteConfigData } from './storeFlowCheckout';
 import { resolveEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
 import {
   newIdempotencyKey, readCheckoutStatus, toCheckoutBody, toSendLinkBody, toSquarePaymentBody,
@@ -23,12 +26,36 @@ export * from './checkoutMapping';
 
 const base = (clientId: string) => `/api/clients/${encodeURIComponent(clientId)}/checkout`;
 
+const snapshot = (flowId: string) =>
+  queryClient.fetchQuery({
+    queryKey: ['configurator', 'snapshot', flowId],
+    queryFn: () => api.get<ConfiguratorSnapshot>('/api/storefront/configurator/snapshot', { params: { flowId } }),
+    staleTime: 5 * 60 * 1000,
+  });
+
+/**
+ * Lines configured in a store copy go to Foundry as the website flow they came from, which is the flow Foundry
+ * allows for the product (storeFlowCheckout.ts). Throws STORE_OPTION_NOT_SOLD naming a priced option only the copy has.
+ */
+export async function withWebsiteFlows(orders: CheckoutCreateInput['orders']): Promise<CheckoutCreateInput['orders']> {
+  return Promise.all(orders.map(async (o) => {
+    const web = o.configData ? websiteFlowFor(o.configData.flowId) : null;
+    if (!o.configData || !web) return o;
+    const [store, website] = await Promise.all([snapshot(o.configData.flowId), snapshot(web)]);
+    const r = toWebsiteConfigData(o.configData, web, store, website);
+    if (!r.ok) throw new APIError('STORE_OPTION_NOT_SOLD', r.missing.join(', '), { missing: r.missing });
+    return { ...o, configData: r.configData };
+  }));
+}
+
 export function useCreateCheckout() {
   return useMutation({
-    mutationFn: ({ idempotencyKey, ...input }: Omit<CheckoutCreateInput, 'locationId'> & { idempotencyKey?: string }) =>
-      api.post<CheckoutCreated>(base(input.clientId), toCheckoutBody({ ...input, locationId: resolveEffectiveLocationId() }), {
+    mutationFn: async ({ idempotencyKey, ...input }: Omit<CheckoutCreateInput, 'locationId'> & { idempotencyKey?: string }) => {
+      const orders = await withWebsiteFlows(input.orders);
+      return api.post<CheckoutCreated>(base(input.clientId), toCheckoutBody({ ...input, orders, locationId: resolveEffectiveLocationId() }), {
         headers: { 'Idempotency-Key': idempotencyKey ?? newIdempotencyKey('checkout') },
-      }),
+      });
+    },
   });
 }
 

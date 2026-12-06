@@ -15,3 +15,8 @@ export const STORE_FLOW_FOR: Readonly<Record<string, string>> = {
 export function storeFlowFor(flowId: string): string {
   return STORE_FLOW_FOR[flowId] ?? flowId;
 }
+
+/** The website flow a store copy was made from, or null when `flowId` is no store copy. */
+export function websiteFlowFor(flowId: string): string | null {
+  return Object.entries(STORE_FLOW_FOR).find(([, copy]) => copy === flowId)?.[0] ?? null;
+}
