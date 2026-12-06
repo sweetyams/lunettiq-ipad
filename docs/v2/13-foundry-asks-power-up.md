@@ -31,3 +31,6 @@ These come from the power-up plan ([12-power-up-plan.md](12-power-up-plan.md)). 
 - `POST /api/admin/prescriptions/{id}/verify`: the verified and discrepancy emails read `customerEmail`, which doesn't exist, so they likely never send.
 - `POST /api/inventory/{itemId}/flag` updates by id only (no project filter) and writes no audit row.
 - The storefront siblings' `available` means "product active", not "in stock". Rename it, or add a real stock field.
+- `GET /api/inventory` loads every inventory item of the tenant on each call, even with `itemId`. The iPad asks once per family (by the colours' shared SKU start) to keep that down; a family-level stock route (`GET /api/product-families/{id}/stock`) would be lighter.
+- `POST /api/admin/dispense-events` needs an approved remote-approval request and its signer. Orders that never went through remote approval (all of live today) can't get a dispense record; the iPad notes the counselling on the order instead. Allow a dispense record keyed by the order alone.
+- An Rx order stays `awaiting_rx` after the in-store checkout it was linked to is cancelled (Willem Shepherd, Dec 6: "The in-store checkout was cancelled"). Cancel the order with it, or flag it.

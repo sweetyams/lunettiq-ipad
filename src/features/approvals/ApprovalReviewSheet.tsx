@@ -138,9 +138,13 @@ export function ApprovalReviewSheet({ id, onClose }: { id: string; onClose: () =
       return;
     }
     signOff.mutate(
-      { id, payload: { reauth: { method: 'surface_pin', token: `pin:${signer.staffId}:${Date.now()}` }, attestationVersion: ATTESTATION.version } },
+      { id, orderId: v?.orderId, payload: { reauth: { method: 'surface_pin', token: `pin:${signer.staffId}:${Date.now()}` }, attestationVersion: ATTESTATION.version } },
       {
-        onSuccess: () => { toast.success('Signed off', 'The order goes to the lab.'); done(); },
+        onSuccess: (r) => {
+          if (r.advanced === 'failed') toast.info('Signed off', 'The order is still in review: move it to Ready for lab from Orders.');
+          else toast.success('Signed off', 'The order is ready for the lab.');
+          done();
+        },
         onError: (e) => { setMode('review'); toast.error('Not signed off', signOffErrorMessage(e)); void refetch(); },
       },
     );

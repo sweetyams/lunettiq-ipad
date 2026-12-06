@@ -19,7 +19,7 @@ const humanizeStates = (text: string, lang: 'en' | 'fr') =>
   text.replace(/\b(awaiting_rx|rx_submitted|optician_review|ready_for_lab|at_lab|received_from_lab|ready_for_pickup|ready_to_ship)\b/g, (st) => stageForState(st, lang));
 
 const stageForState = (state: string, lang: 'en' | 'fr') => stageLabel(toOrderItem({ id: '', state, createdAt: new Date().toISOString() }).stage, lang);
-import { collapseEvents, useAddOrderNote, useOrderTimeline, useRequestApproval, useTransitionOrder } from '@/src/api/useOrderDetail';
+import { COUNSELLING, collapseEvents, useAddOrderNote, useHandOver, useOrderTimeline, useRequestApproval, useTransitionOrder, type CounsellingKey } from '@/src/api/useOrderDetail';
 import { RxCaptureSheet } from '@/src/features/rx/RxCaptureSheet';
 import { MessageSheet } from '@/src/features/messages/MessageSheet';
 import type { TemplateKey } from '@/src/features/messages/templates';
@@ -28,7 +28,7 @@ import { RX_REMINDER_DAY } from './leadTime';
 
 const LATE_TONE: Record<'on_time' | 'running_late' | 'late', BadgeTone> = { on_time: 'neutral', running_late: 'warning', late: 'danger' };
 
-type Panel = null | 'rx' | 'message' | 'receiving' | 'credential' | 'delay' | 'note';
+type Panel = null | 'rx' | 'message' | 'receiving' | 'credential' | 'delay' | 'note' | 'handover';
 
 const EVENT_LABEL: Record<string, { en: string; fr: string }> = {
   state_change: { en: 'Moved', fr: 'Étape' },
@@ -53,6 +53,10 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
   const transition = useTransitionOrder();
   const addNote = useAddOrderNote();
   const requestApproval = useRequestApproval();
+  const handOver = useHandOver();
+  const [counselled, setCounselled] = useState<CounsellingKey[]>([]);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [balanceTaken, setBalanceTaken] = useState(false);
 
   const [panel, setPanel] = useState<Panel>(null);
   const [messageTemplates, setMessageTemplates] = useState<TemplateKey[]>(['ready_for_pickup']);
@@ -60,7 +64,7 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
   const [credential, setCredential] = useState('');
   const [text, setText] = useState('');
 
-  const busy = transition.isPending || addNote.isPending || requestApproval.isPending;
+  const busy = transition.isPending || addNote.isPending || requestApproval.isPending || handOver.isPending;
   const msg = (keys: TemplateKey[]) => { setMessageTemplates(keys); setPanel('message'); };
 
   const move = async (toState: string, note?: string, cred?: string): Promise<boolean> => {
@@ -103,9 +107,7 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
         break;
       case 'receiving_check': setFailed([]); setPanel('receiving'); break;
       case 'message_ready': msg(['ready_for_pickup']); break;
-      case 'picked_up':
-        if (await move('picked_up', fr ? 'Récupérée par le client' : 'Picked up by the client')) { toast.success(fr ? 'Commande remise' : 'Order handed over'); onClose(); }
-        break;
+      case 'picked_up': setCounselled([]); setAcknowledged(false); setBalanceTaken(false); setPanel('handover'); break;
       case 'mark_delayed': setText(''); setPanel('delay'); break;
       case 'add_note': setText(''); setPanel('note'); break;
     }
@@ -128,6 +130,30 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
     }
   };
 
+  // The hand-over (P6): the balance taken at the till, the counselling, the client's OK, then Picked up.
+  const owes = order.balanceCents > 0;
+  const canFinish = counselled.length === COUNSELLING.length && acknowledged && (!owes || balanceTaken);
+  const finishHandOver = async () => {
+    try {
+      const r = await handOver.mutateAsync({
+        orderId: order.id,
+        collectedCents: owes && balanceTaken ? order.balanceCents : 0,
+        counselling: Object.fromEntries(COUNSELLING.map((c) => [c.key, counselled.includes(c.key)])) as Record<CounsellingKey, boolean>,
+        clientAcknowledged: acknowledged,
+      });
+      toast.success(fr ? 'Commande remise' : 'Order handed over',
+        r.dispense === 'recorded' ? (fr ? 'Conseils notés au dossier de l’opticien.' : 'Counselling recorded on the optician’s file.')
+          : r.dispense === 'failed' ? (fr ? 'Le dossier de l’opticien n’a pas été écrit; noté sur la commande.' : 'Couldn’t write the optician’s record; it’s noted on the order.')
+          : undefined);
+      setPanel(null);
+      onClose();
+    } catch (e) {
+      toast.error(fr ? 'Remise non enregistrée' : 'Couldn’t record the hand-over', e instanceof Error ? e.message : undefined);
+      setPanel(null);
+      onClose();
+    }
+  };
+
   const actionLabel: Record<OrderAction, string> = {
     add_rx: fr ? 'Ajouter l’ordonnance (photo ou fichier)' : 'Upload or take a photo of the Rx',
     remind_rx: fr ? 'Envoyer un rappel' : 'Send a reminder',
@@ -138,7 +164,7 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
     arrived: fr ? 'Reçue du labo' : 'Arrived from the lab',
     receiving_check: fr ? 'Vérifier la boîte' : 'Check the box',
     message_ready: fr ? 'Prévenir le client' : 'Tell the client it’s ready',
-    picked_up: fr ? 'Remise au client' : 'Picked up',
+    picked_up: fr ? 'Remettre au client' : 'Hand over',
     mark_delayed: fr ? 'Retard' : 'Delayed',
     add_note: fr ? 'Note' : 'Note',
   };
@@ -242,6 +268,49 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
               </Pressable>
             );
           })}
+        </View>
+      </Sheet>
+
+      {/* Hand-over at pickup */}
+      <Sheet
+        visible={panel === 'handover'}
+        onClose={() => setPanel(null)}
+        wide
+        title={fr ? 'Remise au client' : 'Hand over'}
+        subtitle={fr ? 'Cochez chaque point avec le client.' : 'Go through each point with the client.'}
+        secondary={{ label: fr ? 'Plus tard' : 'Later', onPress: () => setPanel(null) }}
+        primary={{ label: fr ? 'Remis au client' : 'Handed over', onPress: finishHandOver, loading: busy, disabled: !canFinish }}
+      >
+        <View className="gap-[16px]">
+          {owes ? (
+            <Pressable onPress={() => setBalanceTaken((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: balanceTaken }}
+              className="flex-row items-center gap-[12px] px-[16px] min-h-[56px] border border-border rounded-lg">
+              {balanceTaken ? <Check size={20} color={kitColors.success} /> : <Square size={20} color={kitColors.iconMuted} />}
+              <Text className="flex-1 text-body-md text-text-primary">
+                {fr ? `Solde de ${formatMoney(order.balanceCents)} encaissé à la caisse` : `Balance of ${formatMoney(order.balanceCents)} taken at the till`}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text className="text-body-md text-text-secondary">{fr ? 'Rien à payer : la commande est réglée.' : 'Nothing to pay: the order is paid in full.'}</Text>
+          )}
+          <View className="border border-border rounded-lg">
+            {COUNSELLING.map((c, i) => {
+              const on = counselled.includes(c.key);
+              return (
+                <Pressable key={c.key} onPress={() => setCounselled((l) => (on ? l.filter((k) => k !== c.key) : [...l, c.key]))}
+                  accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                  className={`flex-row items-center gap-[12px] px-[16px] min-h-[52px] ${i ? 'border-t border-border' : ''}`}>
+                  {on ? <Check size={20} color={kitColors.success} /> : <Square size={20} color={kitColors.iconMuted} />}
+                  <Text className="flex-1 text-body-md text-text-primary">{c.label[lang]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable onPress={() => setAcknowledged((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: acknowledged }}
+            className="flex-row items-center gap-[12px] px-[16px] min-h-[56px] border border-border rounded-lg">
+            {acknowledged ? <Check size={20} color={kitColors.success} /> : <Square size={20} color={kitColors.iconMuted} />}
+            <Text className="flex-1 text-body-md text-text-primary">{fr ? 'Le client a reçu ses lunettes et les conseils' : 'The client received their glasses and the advice'}</Text>
+          </Pressable>
         </View>
       </Sheet>
 

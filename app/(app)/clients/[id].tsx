@@ -25,7 +25,7 @@ import { OverviewTab, type ProfileSheet } from '@/src/features/client-profile/ta
 import { ClinicalTab } from '@/src/features/client-profile/tabs/ClinicalTab';
 import { HistoryTab } from '@/src/features/client-profile/tabs/HistoryTab';
 import { RelationshipsTab } from '@/src/features/client-profile/tabs/RelationshipsTab';
-import { rxStatus, rxTypeLabel } from '@/src/features/client-profile/tabs/rxFormat';
+import { expiryLine, rxStatus, rxTypeLabel } from '@/src/features/client-profile/tabs/rxFormat';
 import { useLayout } from '@/src/ui/layout';
 import { handoffLine, readHandoff } from '@/src/features/client-profile/clientFile';
 import { useLangStore } from '@/src/i18n';
@@ -146,8 +146,8 @@ export default function ClientProfileScreen() {
               <Text className="text-body-md font-medium text-text-primary">
                 {latestRx.prescribedAt ? `Exam ${formatDate(latestRx.prescribedAt)}` : rxTypeLabel(latestRx)}
               </Text>
-              {latestRx.prescribedBy || latestRx.clinicName ? (
-                <Text className="text-body-sm text-text-tertiary">{[latestRx.prescribedBy, latestRx.clinicName].filter(Boolean).join(' · ')}</Text>
+              {latestRx.prescribedBy || latestRx.clinicName || expiryLine(latestRx) ? (
+                <Text className="text-body-sm text-text-tertiary">{[latestRx.prescribedBy, latestRx.clinicName, expiryLine(latestRx)].filter(Boolean).join(' · ')}</Text>
               ) : null}
               <View className="flex-row">
                 <Badge tone={rxBadge.tone} dot={rxBadge.tone !== 'neutral'}>{rxBadge.label}</Badge>

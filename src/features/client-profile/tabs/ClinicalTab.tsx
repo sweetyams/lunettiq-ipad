@@ -5,7 +5,7 @@ import { useClientEnrichment } from '@/src/api/useClients';
 import { useInteractions } from '@/src/api/useInteractions';
 import { Badge, KeyValue, Section, formatDate } from '@/src/ui/kit';
 import type { Prescription } from '@/src/api/prescriptions.types';
-import { formatDiopter, formatPlain, rxStatus, rxTypeLabel } from './rxFormat';
+import { expiryLine, formatDiopter, formatPlain, rxStatus, rxTypeLabel } from './rxFormat';
 
 interface ClinicalTabProps {
   clientId: string;
@@ -41,7 +41,7 @@ function RxTable({ rx }: { rx: Prescription }) {
 function RxEntry({ rx, first }: { rx: Prescription; first: boolean }) {
   const status = rxStatus(rx);
   const date = formatDate(rx.prescribedAt ?? rx.createdAt);
-  const meta = [rx.type ? rxTypeLabel(rx) : null, rx.prescribedBy, rx.clinicName].filter(Boolean).join(' · ');
+  const meta = [rx.type ? rxTypeLabel(rx) : null, rx.prescribedBy, rx.clinicName, expiryLine(rx)].filter(Boolean).join(' · ');
   return (
     <View className={`px-[20px] py-[16px]`}>
       <View className="flex-row items-center justify-between gap-[12px]">

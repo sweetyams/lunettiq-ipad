@@ -16,7 +16,7 @@ import type { Client } from '@/src/api/clients.types';
 import { useSessionStore, type FrameTried } from '@/src/features/session/useSessionStore';
 import { CheckoutSheet } from '@/src/features/checkout/CheckoutSheet';
 import { InsuranceFormSheet } from '@/src/features/client-profile/InsuranceFormSheet';
-import { rxStatus } from '@/src/features/client-profile/tabs/rxFormat';
+import { expiryLine, rxStatus } from '@/src/features/client-profile/tabs/rxFormat';
 import { Badge, Button, KeyValue, Section, formatDate, formatDollars, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore, useT } from '@/src/i18n';
@@ -141,7 +141,7 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
     ...prescriptions.map((rx) => ({
       id: rx.id as string | null,
       title: rx.prescribedAt ? `${fr ? 'Examen' : 'Exam'} ${formatDate(rx.prescribedAt)}` : fr ? 'Ordonnance' : 'Prescription',
-      sub: [rx.prescribedBy, rx.clinicName].filter(Boolean).join(' · ') || (fr ? 'Prescripteur non noté' : 'Prescriber not recorded'),
+      sub: [rx.prescribedBy, rx.clinicName, expiryLine(rx, fr)].filter(Boolean).join(' · ') || (fr ? 'Prescripteur non noté' : 'Prescriber not recorded'),
       badge: rxStatus(rx),
     })),
   ];

@@ -66,7 +66,7 @@ export function PurchasesSection({ clientId }: { clientId: string }) {
   const shown = all ? orders : orders.slice(0, SHOWN);
   const more = orders.length - SHOWN;
   return (
-    <Section title={fr ? 'Achats' : 'Purchases'} count={orders.length || undefined} padded={orders.length === 0}
+    <Section title={fr ? 'Achats' : 'Purchases'} padded={orders.length === 0}
       action={more > 0 ? { label: all ? (fr ? 'Moins' : 'Show less') : (fr ? `Tout voir (${orders.length})` : `Show all ${orders.length}`), onPress: () => setAll((v) => !v) } : undefined}>
       {isLoading ? <Text className="text-body-sm text-text-tertiary">{fr ? 'Chargement…' : 'Loading…'}</Text>
         : error ? <Text className="text-body-sm text-text-tertiary">{fr ? 'Impossible de charger les achats.' : 'Couldn’t load purchases. Check the connection.'}</Text>

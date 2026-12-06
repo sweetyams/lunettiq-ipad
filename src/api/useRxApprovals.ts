@@ -145,14 +145,49 @@ export function useRejectApproval() {
   });
 }
 
+/** What a sign-off did: Foundry's signature, and whether the order moved on to Ready for lab. */
+export interface SignOffResult {
+  signatureId: string | null;
+  /** 'moved': the iPad moved it; 'already': Foundry had (ask F7); 'failed': it still waits in review. */
+  advanced: 'moved' | 'already' | 'failed';
+}
+
+/**
+ * Sign off, then move the order on (power-up P5). Foundry's sign-off links the approval but leaves the
+ * order in optician_review (ask F7), so the signed order sat in review until someone sent it on. The move
+ * carries the optician's permit as Foundry recorded it at signing.
+ */
 export function useSignOffApproval() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: SignOffPayload }) =>
-      api.post<RxApproval>(`/api/admin/rx-approvals/${id}/sign-off`, payload),
-    onSuccess: (data) => {
+    mutationFn: async ({ id, orderId, payload }: { id: string; orderId?: string | null; payload: SignOffPayload }): Promise<SignOffResult> => {
+      const signed = await api.post<{ signatureId?: string } | null>(`/api/admin/rx-approvals/${id}/sign-off`, payload);
+      const signatureId = signed?.signatureId ?? null;
+      if (!orderId) return { signatureId, advanced: 'failed' };
+      let permit: string | null = null;
+      try {
+        const detail = await api.get<FoundryApprovalDetail>(`/api/admin/rx-approvals/${id}`);
+        permit = detail?.signature?.permitNumberAtSigning ?? null;
+      } catch { /* the signature id stands in */ }
+      try {
+        await api.post(`/api/admin/rx-pipeline/orders/${orderId}/transition`, {
+          toState: 'ready_for_lab',
+          note: 'Signed off by the optician on the iPad',
+          credential: permit ?? (signatureId ? `signature:${signatureId}` : 'signed-off'),
+        });
+        return { signatureId, advanced: 'moved' };
+      } catch {
+        // Already moved on (Foundry advanced it, or someone else did): nothing left to do.
+        try {
+          const order = await api.get<{ state?: string }>(`/api/admin/rx-pipeline/orders/${orderId}`);
+          if (order?.state && order.state !== 'optician_review') return { signatureId, advanced: 'already' };
+        } catch { /* fall through */ }
+        return { signatureId, advanced: 'failed' };
+      }
+    },
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['rx-approvals'] });
-      qc.setQueryData(['rx-approvals', data.id], data);
+      qc.invalidateQueries({ queryKey: ['rx-pipeline'] });
     },
   });
 }

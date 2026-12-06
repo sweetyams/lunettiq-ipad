@@ -243,3 +243,73 @@ export function useCaptureRx() {
     },
   });
 }
+
+/** The counselling Foundry's dispense record asks for (remote-approval dispenseEventSchema), in its order. */
+export const COUNSELLING = [
+  { key: 'adaptationExplained', label: { en: 'Explained how long it takes to get used to them', fr: 'Expliqué le temps d’adaptation' } },
+  { key: 'usageGuidance', label: { en: 'When and how to wear them', fr: 'Quand et comment les porter' } },
+  { key: 'careInstructions', label: { en: 'How to clean and store them', fr: 'Comment les nettoyer et les ranger' } },
+  { key: 'whenToComeBack', label: { en: 'When to come back (adjustment, discomfort)', fr: 'Quand revenir (ajustement, inconfort)' } },
+  { key: 'questionsAnswered', label: { en: 'Answered their questions', fr: 'Répondu à leurs questions' } },
+] as const;
+export type CounsellingKey = (typeof COUNSELLING)[number]['key'];
+
+export interface HandOverInput {
+  orderId: string;
+  /** Balance taken at the till now, in cents (0 when nothing is owed). The iPad records it; it charges nothing. */
+  collectedCents: number;
+  counselling: Record<CounsellingKey, boolean>;
+  clientAcknowledged: boolean;
+}
+
+export interface HandOverResult {
+  /** The optician's dispense record: written, or why not (no approved review for the order, or Foundry refused). */
+  dispense: 'recorded' | 'no_approval' | 'failed';
+}
+
+/**
+ * Hand the glasses over (power-up P6): record the balance taken at the till (collect-payment), the
+ * counselling and the client's acknowledgement (dispense-events, when the order has an approved optician
+ * review: Foundry needs its request and signer), then Picked up. Payment is recorded before the move:
+ * Foundry only takes it while the order is ready for pickup or picked up.
+ */
+export function useHandOver() {
+  const invalidate = useInvalidateOrder();
+  return useMutation({
+    mutationFn: async (input: HandOverInput): Promise<HandOverResult> => {
+      if (input.collectedCents > 0) {
+        await api.post(`/api/admin/rx-pipeline/orders/${input.orderId}/collect-payment`, {
+          amountCents: input.collectedCents,
+          note: `Balance of $${(input.collectedCents / 100).toFixed(2)} taken at pickup (iPad)`,
+        });
+      }
+      let dispense: HandOverResult['dispense'] = 'no_approval';
+      try {
+        const approved = await api.get<Array<{ id: string; orderId: string }>>('/api/admin/rx-approvals', { params: { status: 'approved', limit: '200' } });
+        const request = (Array.isArray(approved) ? approved : []).find((r) => r.orderId === input.orderId);
+        if (request) {
+          const detail = await api.get<{ signature?: { opticianId?: string | null } | null }>(`/api/admin/rx-approvals/${request.id}`);
+          const opticianId = detail?.signature?.opticianId;
+          if (opticianId) {
+            await api.post('/api/admin/dispense-events', {
+              requestId: request.id, orderId: input.orderId, type: 'pickup', opticianId, contactMethod: 'in_person',
+              counselling: input.counselling, clientAcknowledged: input.clientAcknowledged,
+            });
+            dispense = 'recorded';
+          } else dispense = 'failed';
+        }
+      } catch {
+        dispense = 'failed';
+      }
+      const done = COUNSELLING.filter((c) => input.counselling[c.key]).length;
+      await api.post(`/api/admin/rx-pipeline/orders/${input.orderId}/transition`, {
+        toState: 'picked_up',
+        note: `Handed over in store · counselling ${done}/${COUNSELLING.length}${input.clientAcknowledged ? ' · client acknowledged' : ''}`,
+      });
+      return { dispense };
+    },
+    onSuccess: (_, { orderId }) => invalidate(orderId),
+    // A payment may already be recorded: reload so a retry sees the new balance and doesn't record it twice.
+    onError: (_, { orderId }) => invalidate(orderId),
+  });
+}

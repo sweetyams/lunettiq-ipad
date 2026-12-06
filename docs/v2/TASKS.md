@@ -122,13 +122,13 @@ Plan and map: [12-power-up-plan.md](12-power-up-plan.md). Foundry asks: [13-foun
 | # | Task | Status | Notes |
 |---|---|---|---|
 | P0 | Map today vs. Foundry, ranked plan, Foundry asks | ✅ | Docs 12 and 13 |
-| P1 | Stock in every store on frame page and tray | ⬜ | `GET /api/inventory?itemId=` |
-| P2 | Other colours show where they're in stock | ⬜ | `GET /api/product-families/{id}/members` |
-| P3 | Purchase history on the profile | ⬜ | `GET /api/clients/{id}/orders`; lines are F5 |
-| P4 | Client's Rx orders on the profile | ⬜ | Filtered on the device until F3 |
-| P5 | Sign-off moves the order to Ready for lab | ⬜ | F7 |
-| P6 | Pickup hand-over: balance, counselling, picked up | ⬜ | `collect-payment`, `dispense-events` |
-| P7 | Rx expiry and "expiring soon" | ⬜ | 5 years until F9 |
+| P1 | Stock in every store on frame page and tray | ✅ | Checked on live (FORME Yellow: 4 here · 6 Notre Dame · 5 basement). Frame → family members → `GET /api/inventory?q=<SKU start>&fields=names` |
+| P2 | Other colours show where they're in stock | ✅ | Colour dots marked (here / other store / none) on live; tray chips say it in words |
+| P3 | Purchase history on the profile | ✅ | Staff only. Checked on live (Willem Shepherd: #1040, cancelled #D124 left out of the total). Lines wait on F5 |
+| P4 | Client's Rx orders on the profile | ✅ | Checked on live (both test clients); a row opens the order sheet. Filtered on the device until F3 |
+| P5 | Sign-off moves the order to Ready for lab | ✅ | Transition with the permit Foundry recorded at signing. Not run on live: no approvals there |
+| P6 | Pickup hand-over: balance, counselling, picked up | ✅ | Records the balance taken at the till (charges nothing), the dispense record when the order has an approved review, then Picked up. Not run on live: no order ready for pickup |
+| P7 | Rx expiry and "expiring soon" | ✅ | 5 years from the exam, soon within 60 days; profile, Clinical, quote. Unit tested; live has no dated Rx |
 | P8 | Follow-up tasks | ⬜ | `/api/admin/tasks`; per-client list is F4 |
 | P9 | Unified timeline in History | ⬜ | `GET /api/clients/{id}/timeline` |
 | P10 | Hold a frame for a client | ⏸ | F1: editors can't hold |

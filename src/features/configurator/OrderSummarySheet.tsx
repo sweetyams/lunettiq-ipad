@@ -8,7 +8,7 @@ import { Check } from 'lucide-react-native';
 import { useCreateRxOrder } from '@/src/api/useRxPipeline';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { Field, KeyValue, Section, Sheet, TextField, Badge, formatDate, kitColors } from '@/src/ui/kit';
-import { rxStatus } from '@/src/features/client-profile/tabs/rxFormat';
+import { expiryLine, rxStatus } from '@/src/features/client-profile/tabs/rxFormat';
 import { toast } from '@/src/ui/useToastStore';
 import type { CartResult, ConfiguratorPriceSummary } from '@/src/api/configurator.types';
 
@@ -109,7 +109,7 @@ export function OrderSummarySheet({
                   ...prescriptions.map((rx) => ({
                     id: rx.id as string | null,
                     title: rx.prescribedAt ? `Exam ${formatDate(rx.prescribedAt)}` : 'Prescription',
-                    sub: [rx.prescribedBy, rx.clinicName].filter(Boolean).join(' · ') || 'Prescriber not recorded',
+                    sub: [rx.prescribedBy, rx.clinicName, expiryLine(rx)].filter(Boolean).join(' · ') || 'Prescriber not recorded',
                     badge: rxStatus(rx),
                   }))].map((o, i) => {
                   const on = rxId === o.id;
