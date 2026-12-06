@@ -22,7 +22,7 @@ import type { Client, ClientProfile } from '@/src/api/clients.types';
 import { VISIT_STEPS, VISIT_PURPOSES, isSunPath, nextStep, prevStep, stepDone, type StepFacts, type VisitStep } from './steps';
 import { RxCaptureSheet } from '@/src/features/rx/RxCaptureSheet';
 import { MeasurementsSheet } from '@/src/features/client-profile/MeasurementsSheet';
-import { readMeasurements, summarize } from '@/src/features/client-profile/measurements';
+import { measurementWarnings, readMeasurements, summarize } from '@/src/features/client-profile/measurements';
 import { ContactCaptureSheet } from './VisitExtras';
 import { HandoffSheet } from '@/src/features/client-profile/ClientFileSheets';
 import { handoffLine, readHandoff } from '@/src/features/client-profile/clientFile';
@@ -235,7 +235,10 @@ export function FileStep({ client }: { client: Client }) {
   const fr = useLangStore((st) => st.uiLang) === 'fr';
   const { purposes } = useSessionStore();
   const sun = isSunPath(purposes);
-  const measured = summarize(readMeasurements((client as ClientProfile).enrichment?.customFields)[0]);
+  const lastReading = readMeasurements((client as ClientProfile).enrichment?.customFields)[0];
+  const measured = summarize(lastReading);
+  // Uneven or missing PD / heights on the last reading; a missing PD counts once frames are going to be ordered.
+  const measureWarnings = measurementWarnings(lastReading?.values ?? {}, fr, !sun && purposes.includes('glasses'));
   const row = (label: string, value: string | null, onPress: () => void, divider: boolean, opts?: { optional?: boolean; extra?: { label: string; onPress: () => void } }) => (
     <ListRow
       divider={divider}
@@ -265,6 +268,11 @@ export function FileStep({ client }: { client: Client }) {
         {row(fr ? 'Mesures (EP, hauteurs, lecture)' : 'Measurements (PD, heights, reading)', measured, () => setSheet('measure'), true, { optional: true })}
         {row(tr('visit.fit'), fit, () => setSheet('fit'), true)}
       </Section>
+      {measureWarnings.length ? (
+        <View className="gap-[4px]">
+          {measureWarnings.map((w) => <Text key={w.text} className="text-body-sm text-warning">{w.text}</Text>)}
+        </View>
+      ) : null}
       {!latest && !sun ? (
         <Text className="text-body-sm text-text-tertiary">
           {fr ? 'Pas d’ordonnance? Lisez leur paire actuelle au frontofocomètre (Mesures) et commencez une sélection de montures à essayer.'

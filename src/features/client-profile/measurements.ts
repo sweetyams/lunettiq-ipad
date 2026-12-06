@@ -141,3 +141,43 @@ export function summarize(record: MeasurementRecord | undefined): string | null 
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
+
+export interface MeasurementWarning {
+  /** Field key the warning sits under (`pd` or `ocHeight`). */
+  field: 'pd' | 'ocHeight';
+  text: string;
+}
+
+const num = (v: string | undefined) => {
+  const n = Number((v ?? '').trim().replace(',', '.'));
+  return (v ?? '').trim() && Number.isFinite(n) ? n : null;
+};
+
+/**
+ * Checks across fields (owner notes, Dec 6): PD missing, or one eye far from the other (30 / 21 is a typo or a
+ * mis-read); the same for heights. Warnings, not errors: a real asymmetry exists, so staff can still save.
+ * `strict` (at the order) also flags a missing PD; while typing, blanks are fine.
+ */
+export function measurementWarnings(values: Record<string, string>, fr: boolean, strict = false): MeasurementWarning[] {
+  const out: MeasurementWarning[] = [];
+  const od = num(values['pd.od']), os = num(values['pd.os']), bi = num(values.pdBinocular);
+  if (od == null && os == null && bi == null) {
+    if (strict) out.push({ field: 'pd', text: fr ? 'Pas d’EP : prenez-la avant de commander.' : 'No PD yet: take it before ordering.' });
+  } else if ((od == null) !== (os == null) && bi == null) {
+    out.push({ field: 'pd', text: fr ? `EP de l’œil ${od == null ? 'droit' : 'gauche'} manquante.` : `PD for the ${od == null ? 'right' : 'left'} eye is missing.` });
+  }
+  if (od != null && os != null) {
+    if (Math.abs(od - os) > 2) {
+      out.push({ field: 'pd', text: fr ? `EP inégale : ${od} / ${os} mm. Reprenez la mesure.` : `PD uneven: ${od} / ${os} mm. Measure again.` });
+    } else if (bi != null && Math.abs(od + os - bi) > 1) {
+      out.push({ field: 'pd', text: fr ? `EP mono ${od} + ${os} = ${od + os} mm, mais totale ${bi} mm.` : `Mono PD ${od} + ${os} = ${od + os} mm, but total is ${bi} mm.` });
+    }
+  }
+  const hOd = num(values['ocHeight.od']), hOs = num(values['ocHeight.os']);
+  if ((hOd == null) !== (hOs == null)) {
+    out.push({ field: 'ocHeight', text: fr ? `Hauteur de l’œil ${hOd == null ? 'droit' : 'gauche'} manquante.` : `Height for the ${hOd == null ? 'right' : 'left'} eye is missing.` });
+  } else if (hOd != null && hOs != null && Math.abs(hOd - hOs) > 2) {
+    out.push({ field: 'ocHeight', text: fr ? `Hauteurs inégales : ${hOd} / ${hOs} mm. Vérifiez la monture et reprenez.` : `Heights uneven: ${hOd} / ${hOs} mm. Check the frame sits level and measure again.` });
+  }
+  return out;
+}

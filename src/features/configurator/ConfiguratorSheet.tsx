@@ -26,6 +26,8 @@ import {
 import { visibleSteps, isSelectable, stepComplete, pruneSelections, defaultSelections, t } from './flow';
 import { Badge, Button, KeyValue, Section, Sheet, kitColors } from '@/src/ui/kit';
 import { glass } from '@/src/ui/glass';
+import { LensGuideSheet } from '@/src/features/visit/LensGuide';
+import { useLangStore } from '@/src/i18n';
 import type {
   SnapshotStep,
   SnapshotGroup,
@@ -535,6 +537,7 @@ export function ConfiguratorSheet({
             <SummaryStep steps={steps} allChoices={allChoices} selections={selections} colourSelections={colourSelections} lensColours={lensColoursRaw} priceSummary={priceSummary} onGoToStep={handleGoToStep} />
           ) : (
             <View>
+              <LensGuideLink />
               {currentStep?.description?.en ? <Text className="text-body-md text-text-secondary mb-[16px]">{currentStep.description.en}</Text> : null}
               {currentStep?.groups.map((group) => (
                 <GroupSection
@@ -555,5 +558,17 @@ export function ConfiguratorSheet({
         </View>
       )}
     </Sheet>
+  );
+}
+
+/** "Lens guide": thickness, tints, progressives and coatings shown as pictures while the client chooses. */
+function LensGuideLink() {
+  const fr = useLangStore((s) => s.uiLang) === 'fr';
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="flex-row justify-end mb-[12px]">
+      <Button label={fr ? 'Guide des verres' : 'Lens guide'} size="sm" variant="secondary" onPress={() => setOpen(true)} />
+      {open ? <LensGuideSheet visible onClose={() => setOpen(false)} /> : null}
+    </View>
   );
 }

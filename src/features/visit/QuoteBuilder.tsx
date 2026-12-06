@@ -25,6 +25,7 @@ import { flowOf, frameOnly, lensesOn, quoteLines, type LensDraft } from './quote
 import { frameVariantId } from '@/src/features/products/frameVariant';
 import { FrameKindBadge } from '@/src/features/tray/TrayFrameTools';
 import { Image } from 'expo-image';
+import { LensGuideSheet } from './LensGuide';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { frame as frameTokens } from '@/src/ui/glass';
 
@@ -56,7 +57,10 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
   const [rxId, setRxId] = useState<string | null>(visitPrescriptionId);
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState<string | null>(null);
-  const [open, setOpen] = useState<null | 'checkout' | 'insurance'>(null);
+  const [open, setOpen] = useState<null | 'checkout' | 'insurance' | 'guide'>(null);
+  // The stronger eye of the chosen (or latest) prescription, so the lens guide opens on their own thickness.
+  const guideRx = prescriptions.find((p) => p.id === rxId) ?? prescriptions[0];
+  const guideSph = guideRx ? [guideRx.sphereOd, guideRx.sphereOs].filter((n): n is number => typeof n === 'number').sort((a, b) => Math.abs(b) - Math.abs(a))[0] ?? null : null;
 
   const loved = useMemo(() => framesTried.filter((f) => f.verdict === 'loved' || f.verdict === 'liked' || f.verdict === 'unsure'), [framesTried]);
   const isOut = (f: FrameTried) => (f.verdict === 'unsure') !== toggled.has(f.id);
@@ -153,10 +157,14 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
 
   return (
     <ScrollView className="flex-1" contentContainerStyle={{ padding: compact ? 20 : 32, paddingBottom: 48, gap: compact ? 18 : 24 }} keyboardShouldPersistTaps="handled">
-      <View className="gap-[4px]">
-        <Text className="text-display-sm text-text-primary">{tr('visit.quoteTitle')}</Text>
-        <Text className="text-body-md text-text-tertiary">{tr('visit.quoteHint')}</Text>
+      <View className="flex-row items-start gap-[16px]">
+        <View className="flex-1 gap-[4px]">
+          <Text className="text-display-sm text-text-primary">{tr('visit.quoteTitle')}</Text>
+          <Text className="text-body-md text-text-tertiary">{tr('visit.quoteHint')}</Text>
+        </View>
+        <Button label={fr ? 'Guide des verres' : 'Lens guide'} size="sm" variant="secondary" onPress={() => setOpen('guide')} />
       </View>
+      {open === 'guide' ? <LensGuideSheet visible sph={guideSph} onClose={() => setOpen(null)} /> : null}
 
       {rows.length === 0 ? (
         <Text className="text-body-md text-text-tertiary">{tr('visit.quoteEmpty')}</Text>
