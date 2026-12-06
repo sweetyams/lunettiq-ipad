@@ -16,6 +16,7 @@ export const en = {
   },
   tabs: {
     manage: 'Today',
+    appointments: 'Schedule',
     flipManage: 'Manage',
     flipFloor: 'Floor',
     flipManageA11y: 'Go to Manage: schedule, orders, follow-ups and settings',

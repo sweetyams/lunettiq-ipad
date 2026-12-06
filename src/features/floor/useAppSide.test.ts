@@ -10,7 +10,7 @@ describe('sideOfRoute', () => {
   });
   it('leaves shared and unknown routes alone', () => {
     expect(sideOfRoute('clients')).toBeNull();
-    expect(sideOfRoute('appointments')).toBeNull();
+    expect(sideOfRoute('appointments')).toBe('manage');
   });
   it('gives every side a first tab to land on', () => {
     expect(SIDE_TABS.floor[0]).toBe('home');

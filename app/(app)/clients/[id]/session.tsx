@@ -150,7 +150,11 @@ export default function SessionWorkspaceScreen() {
       <View className="flex-1 bg-bg-page items-center justify-center gap-[12px]">
         <Text className="text-heading-lg text-text-primary">No visit in progress</Text>
         <Text className="text-body-md text-text-tertiary">Start a visit from Floor or the client’s profile.</Text>
-        <Button label="Back to Floor" onPress={() => router.replace('/home')} />
+        {/* Replace this screen in the Clients stack, so the Clients tab never reopens on it. */}
+        <View className="flex-row gap-[12px]">
+          <Button label="Open their profile" variant="primary" onPress={() => router.replace(`/clients/${id}`)} />
+          <Button label="Client list" onPress={() => router.dismissTo('/clients')} />
+        </View>
       </View>
     );
   }

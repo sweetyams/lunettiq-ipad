@@ -14,6 +14,7 @@ export const fr: Dictionary = {
   },
   tabs: {
     manage: 'Aujourd’hui',
+    appointments: 'Horaire',
     flipManage: 'Gestion',
     flipFloor: 'Plancher',
     flipManageA11y: 'Aller à Gestion : horaire, commandes, suivis et réglages',

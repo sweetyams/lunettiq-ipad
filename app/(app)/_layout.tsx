@@ -107,12 +107,12 @@ export default function AppLayout() {
         <Tabs.Screen name="products" options={{ title: 'Frames' }} />
         {/* Manage side (doc 11): the day's desk, then the queues */}
         <Tabs.Screen name="manage" options={{ title: 'Today' }} />
+        <Tabs.Screen name="appointments" options={{ title: 'Schedule' }} />
         <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
         <Tabs.Screen name="follow-ups" options={{ title: 'Follow-ups' }} />
         <Tabs.Screen name="review" options={{ title: 'Approvals' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-        {/* Not tabs: Schedule is reached from Floor; tools from Profile */}
-        <Tabs.Screen name="appointments" options={{ href: null }} />
+        {/* Not a tab: tools are reached from Profile */}
         <Tabs.Screen name="more" options={{ href: null }} />
       </Tabs>
     </View>
