@@ -6,12 +6,14 @@ const facts = (over: Partial<StepFacts> = {}): StepFacts => ({
 });
 
 describe('visit spine', () => {
-  it('walks Welcome → File → Lifestyle → Frames → Quote → Close', () => {
-    expect(VISIT_STEPS).toEqual(['welcome', 'file', 'lifestyle', 'frames', 'quote', 'close']);
-    expect(nextStep('frames')).toBe('quote');
+  it('walks Welcome → Lifestyle → Frames → File → Quote → Close', () => {
+    expect(VISIT_STEPS).toEqual(['welcome', 'lifestyle', 'frames', 'file', 'quote', 'close']);
+    expect(nextStep('frames')).toBe('file');
+    expect(nextStep('file')).toBe('quote');
     expect(nextStep('close')).toBeNull();
     expect(prevStep('welcome')).toBeNull();
-    expect(prevStep('file')).toBe('welcome');
+    expect(prevStep('file')).toBe('frames');
+    expect(prevStep('lifestyle')).toBe('welcome');
   });
 
   it('marks steps done from what is on file, never Close', () => {

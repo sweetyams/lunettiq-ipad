@@ -53,6 +53,8 @@ export interface VisitCheckout {
 export interface StartSessionOptions {
   /** Links the visit to the appointment it came from. */
   appointmentId?: string;
+  /** Open on this step instead of Welcome (Home's "Ask a few questions" opens on Lifestyle). */
+  step?: VisitStep;
 }
 
 export interface SessionState {
@@ -175,7 +177,7 @@ export const useSessionStore = create<SessionState & SessionActions>()(
           framesTried: [],
           sessionNotes: '',
           notesLastSavedAt: null,
-          step: 'welcome',
+          step: options?.step ?? 'welcome',
           purposes: [],
           visitOrders: [],
           checkout: null,

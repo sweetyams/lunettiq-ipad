@@ -16,6 +16,8 @@ import { useLayout } from '@/src/ui/layout';
 import { Aura, GlassPane, PressCard, Rise, glass } from '@/src/ui/glass';
 import { Grain } from '@/src/ui/glass/Grain';
 import { useT, useLangStore } from '@/src/i18n';
+import { useQuickClient } from '@/src/features/clients/useQuickClient';
+import { TrafficPill } from '@/src/features/floor/FloorFunnel';
 
 /**
  * One way a visit begins: a tall card, its name at the foot. The lead card is lit (its own warm
@@ -64,10 +66,12 @@ function Moment({ chip, title, sub, height, order, onPress, lead, compact, child
 }
 
 /**
- * Home, floor side (doc 11): the three ways a visit begins, and nothing else.
- *  - Someone's here: new or returning, one flow (Find).
+ * Home, floor side (doc 11): the ways a visit begins, and nothing else.
+ *  - Someone's here: find them, see who's booked, or someone new (each a button).
  *  - Start with frames: straight to the frames; the person is added later.
+ *  - Ask a few questions: a visit that opens on the lifestyle questions (owner notes, Dec 6).
  *  - A pickup: the pairs that are ready, as frames.
+ * The people counter sits top right (tap + per walk-in).
  * The day's numbers, schedule and queues live on the Manage side.
  */
 export default function HomeScreen() {
@@ -85,6 +89,8 @@ export default function HomeScreen() {
   const activeName = useSessionStore((s) => s.activeClientName);
   const queryClient = useQueryClient();
   const [ending, setEnding] = useState(false);
+  const quickClient = useQuickClient((s) => s.show);
+  const busy = () => { toast.warning(tr('floor.visitOpenTitle'), tr('floor.visitOpenBody', { name: activeName ?? '' })); };
 
   useFocusEffect(
     useCallback(() => {
@@ -116,7 +122,8 @@ export default function HomeScreen() {
         {/* The greeting is a caption, not a headline: the cards are the screen. */}
         <Rise order={0} className="flex-row items-center gap-[10px] px-[8px]">
           <View className="w-[6px] h-[6px] rounded-full bg-success" />
-          <Text className="text-body-md text-text-secondary" numberOfLines={1}>{dateLabel} · {greeting}{firstName ? `, ${firstName}` : ''}</Text>
+          <Text className="flex-1 text-body-md text-text-secondary" numberOfLines={1}>{dateLabel} · {greeting}{firstName ? `, ${firstName}` : ''}</Text>
+          <TrafficPill />
         </Rise>
 
         {visitOpen ? (
@@ -128,25 +135,41 @@ export default function HomeScreen() {
         <View className="flex-row">
           <Moment lead order={1} compact={compact} height={tall} chip={tr('floor.mHereChip')} title={tr('floor.mHere')} sub={tr('floor.mHereSub')}
             onPress={() => router.push('/clients')}>
-            {/* What the next screen does, said plainly. No field here: it would look typable and is not. */}
+            {/* Three ways in, each its own button: Someone new opens the new-client sheet and starts the visit. */}
             <View className="flex-row flex-wrap gap-[8px] mt-[14px]">
-              {[tr('floor.mHereFind'), tr('floor.mHereToday'), tr('floor.mHereNew')].map((label) => (
-                <View key={label} className="h-[40px] px-[16px] rounded-full justify-center" style={{ backgroundColor: glass.chip }}>
-                  <Text className="text-body-md text-text-primary">{label}</Text>
-                </View>
+              {([
+                [tr('floor.mHereFind'), () => router.push('/clients')],
+                [tr('floor.mHereToday'), () => router.push('/appointments')],
+                [tr('floor.mHereNew'), () => (visitOpen ? busy() : quickClient({ startVisit: true }))],
+              ] as const).map(([label, onPress], i) => (
+                <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+                  className={`h-[44px] px-[18px] rounded-full justify-center ${i === 2 ? 'bg-accent' : ''}`} style={i === 2 ? undefined : { backgroundColor: glass.chip }}>
+                  <Text className={`text-body-md ${i === 2 ? 'font-medium text-text-inverse' : 'text-text-primary'}`}>{label}</Text>
+                </Pressable>
               ))}
             </View>
           </Moment>
         </View>
-        <View className="flex-row" style={{ gap }}>
-          <Moment order={2} compact={compact} height={short} chip={tr('floor.mFramesChip')} title={tr('floor.mFrames')} sub={tr('floor.mFramesSub')}
-            onPress={() => router.push('/products')} />
-          <Moment order={3} compact={compact} height={short} chip={tr('floor.mPickupChip')} title={tr('floor.mPickup')} sub={pickups ? tr('floor.mPickupSub', { count: pickups }) : tr('floor.mPickupNone')}
-            onPress={() => router.push('/home/pickup')} />
-        </View>
+        {/* Frames first, the questions and pickups: three across on a wide iPad; two, then pickups, on a narrow one. */}
+        {(() => {
+          const frames = <Moment order={2} compact={compact} height={short} chip={tr('floor.mFramesChip')} title={tr('floor.mFrames')} sub={tr('floor.mFramesSub')}
+            onPress={() => router.push('/products')} />;
+          const ask = <Moment order={3} compact={compact} height={short} chip={tr('floor.mAskChip')} title={tr('floor.mAsk')} sub={tr('floor.mAskSub')}
+            onPress={() => (visitOpen ? busy() : quickClient({ startVisit: true, anonymous: true, step: 'lifestyle' }))} />;
+          const pickup = (h?: number) => <Moment order={4} compact={compact} height={h} chip={tr('floor.mPickupChip')} title={tr('floor.mPickup')} sub={pickups ? tr('floor.mPickupSub', { count: pickups }) : tr('floor.mPickupNone')}
+            onPress={() => router.push('/home/pickup')} />;
+          return layout.width >= 1100 ? (
+            <View className="flex-row" style={{ gap }}>{frames}{ask}{pickup(short)}</View>
+          ) : (
+            <>
+              <View className="flex-row" style={{ gap }}>{frames}{ask}</View>
+              <View className="flex-row">{pickup()}</View>
+            </>
+          );
+        })()}
 
         {next ? (
-          <Rise order={4}>
+          <Rise order={5}>
             <GlassPane radius={28} frost flat className="flex-row items-center gap-[16px] px-[24px] py-[16px]">
               <Avatar firstName={(next.clientName ?? '').split(' ')[0] ?? ''} lastName={(next.clientName ?? '').split(' ').slice(1).join(' ')} size="md" />
               <View className="flex-1">
@@ -155,10 +178,7 @@ export default function HomeScreen() {
                 </Text>
                 <Text className="text-body-lg text-text-primary" numberOfLines={1}>{next.clientName ?? tr('floor.client')}</Text>
               </View>
-              <Button label={tr('clients.startVisit')} onPress={() => {
-                if (visitOpen) { toast.warning(tr('floor.visitOpenTitle'), tr('floor.visitOpenBody', { name: activeName ?? '' })); return; }
-                startVisit(next);
-              }} />
+              <Button label={tr('clients.startVisit')} onPress={() => (visitOpen ? busy() : startVisit(next))} />
             </GlassPane>
           </Rise>
         ) : null}

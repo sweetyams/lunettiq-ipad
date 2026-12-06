@@ -3,7 +3,9 @@
  * Pure definitions — the step rail and the visit screen render from these, and the
  * current step is persisted in useSessionStore so a visit resumes after a restart.
  */
-export const VISIT_STEPS = ['welcome', 'file', 'lifestyle', 'frames', 'quote', 'close'] as const;
+// Owner notes, Dec 6: lifestyle and frames come before the file (Rx, measurements), so the visit
+// starts with the person and the glasses, and the paperwork lands once there is something to order.
+export const VISIT_STEPS = ['welcome', 'lifestyle', 'frames', 'file', 'quote', 'close'] as const;
 export type VisitStep = (typeof VISIT_STEPS)[number];
 
 export const VISIT_PURPOSES = ['glasses', 'sunglasses', 'contacts', 'exam', 'adjustment', 'pickup'] as const;

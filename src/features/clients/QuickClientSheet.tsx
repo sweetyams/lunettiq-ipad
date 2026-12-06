@@ -18,6 +18,7 @@ import type { DuplicateClient } from '@/src/api/duplicateCheck';
 import { useSessionStore } from '@/src/features/session/useSessionStore';
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore } from '@/src/i18n';
+import type { VisitStep } from '@/src/features/visit/steps';
 
 export const DRAFT_TAG = 'draft-profile';
 
@@ -39,11 +40,13 @@ interface Props {
   startVisit?: boolean;
   /** Start in "no name" mode (walk-in "Start without details"). */
   anonymous?: boolean;
+  /** The step the visit opens on (default Welcome). */
+  startStep?: VisitStep;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function QuickClientSheet({ visible, onClose, startVisit: startDefault = false, anonymous = false }: Props) {
+export function QuickClientSheet({ visible, onClose, startVisit: startDefault = false, anonymous = false, startStep }: Props) {
   const lang = useLangStore((s) => s.uiLang);
   const fr = lang === 'fr';
   const router = useRouter();
@@ -66,7 +69,7 @@ export function QuickClientSheet({ visible, onClose, startVisit: startDefault = 
   const open = (id: string, name: string) => {
     onClose();
     if (visit && mode === 'idle') {
-      startSession(id, name);
+      startSession(id, name, startStep ? { step: startStep } : undefined);
       router.push(`/clients/${id}/session`);
     } else {
       if (visit) toast.warning(fr ? 'Une visite est déjà ouverte' : 'Another visit is open', fr ? 'Profil créé; terminez l’autre visite d’abord.' : 'Profile created; end the other visit first.');

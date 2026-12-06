@@ -98,3 +98,29 @@ export function TrafficCounter() {
     </Section>
   );
 }
+
+/**
+ * The people counter, small, for the top right of Home (owner notes, Dec 6): tap + when anyone walks in;
+ * hold to take one back. Visits started count as helped (HelpedCounterBridge).
+ */
+export function TrafficPill() {
+  const tr = useT();
+  const location = useEffectiveLocationId();
+  const key = dayKey(location);
+  const day = useWalkInCounter((s) => s.days[key]);
+  const { tapIn, undo } = useWalkInCounter();
+  const privacy = usePrivacyStore((s) => s.mode);
+  if (privacy === 'client') return null;
+  const cameIn = day?.cameIn ?? 0;
+  const helped = day?.helped ?? 0;
+  return (
+    <Pressable onPress={() => tapIn(key)} onLongPress={() => cameIn && undo(key)} delayLongPress={450}
+      accessibilityRole="button" accessibilityHint={tr('floor.pillHint')}
+      accessibilityLabel={`${tr('floor.tapIn')}. ${tr('floor.cameIn')} ${cameIn}, ${tr('floor.helped')} ${helped}`}
+      className="flex-row items-center gap-[10px] rounded-full border border-rim bg-bg-elevated pl-[6px] pr-[16px] min-h-[48px] active:bg-bg-solid">
+      <View className="w-[36px] h-[36px] rounded-full bg-accent items-center justify-center"><Plus size={18} color={kitColors.inverse} /></View>
+      <Text className="text-body-lg font-semibold text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{cameIn}</Text>
+      <Text className="text-body-sm text-text-tertiary">{tr('floor.cameIn')} · {helped} {tr('floor.helped').toLowerCase()}</Text>
+    </Pressable>
+  );
+}

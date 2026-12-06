@@ -23,9 +23,9 @@ import { TraySidebar } from '@/src/features/tray/TraySidebar';
 
 /** The one New client sheet, opened from the tab bar, Floor, walk-in or anywhere else. */
 function GlobalQuickClient() {
-  const { open, startVisit, anonymous, hide } = useQuickClient();
+  const { open, startVisit, anonymous, step, hide } = useQuickClient();
   if (!open) return null;
-  return <QuickClientSheet visible startVisit={startVisit} anonymous={anonymous} onClose={hide} />;
+  return <QuickClientSheet visible startVisit={startVisit} anonymous={anonymous} startStep={step} onClose={hide} />;
 }
 
 /** Counts "helped" on the store traffic counter each time a visit starts. */
