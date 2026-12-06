@@ -3,7 +3,7 @@
  * lenses chosen for one frame can go on all of them, one prescription covers them all, the
  * cost adds up frame by frame, and the last button creates the orders and opens checkout.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react-native';
@@ -21,6 +21,7 @@ import { Badge, Button, KeyValue, Section, formatDate, formatDollars, kitColors 
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore, useT } from '@/src/i18n';
 import { flowOf, frameOnly, lensesOn, quoteLines, type LensDraft } from './quote';
+import { frameVariantId } from '@/src/features/products/frameVariant';
 
 const money = (cents: number) => formatDollars(cents / 100);
 const titleOf = (p: Product) => (typeof p.title === 'string' ? p.title : p.title?.en ?? p.title?.fr ?? '');
@@ -61,6 +62,14 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
   const toOrder = rows.filter((r) => !r.ordered && !left.has(r.frame.id) && r.product);
   const { lines, subtotalCents } = quoteLines(toOrder.map((r) => ({ id: r.frame.id, name: r.frame.productName, baseCents: r.baseCents })), drafts);
   const orderedCents = visitOrders.reduce((sum, o) => sum + o.quoteCents, 0);
+  // An order already made without a variant gets its frame's variant, so it can be paid.
+  useEffect(() => {
+    for (const o of visitOrders) {
+      if (o.variantId) continue;
+      const product = products.find((p) => idOf(p) === o.productId);
+      if (product) void frameVariantId(qc, product).then((variantId) => { if (variantId) addVisitOrder({ ...o, variantId }); });
+    }
+  }, [visitOrders, products, addVisitOrder, qc]);
   const paid = !!checkout?.paidAt;
 
   /** The lenses chosen for one frame, on every other frame that takes the same lens options. */
@@ -101,12 +110,14 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
       for (const r of toOrder) {
         const product = r.product!;
         const draft = drafts[r.frame.id] ?? frameOnly(r.baseCents);
+        // A frame can reach the tray without its variant; the order needs one to be paid.
+        const variantId = r.frame.variantId ?? await frameVariantId(qc, product);
         const order = await createOrder.mutateAsync({
-          clientId: client.id, productId: idOf(product), productName: titleOf(product), variantId: r.frame.variantId, sessionId,
+          clientId: client.id, productId: idOf(product), productName: titleOf(product), variantId, sessionId,
           prescriptionId: flowOf(draft) ? rxId : null, notes: '', cart: draft.cart, price: draft.price,
         });
         addVisitOrder({
-          rxOrderId: order.id, productId: idOf(product), productName: titleOf(product), variantId: r.frame.variantId,
+          rxOrderId: order.id, productId: idOf(product), productName: titleOf(product), variantId,
           attributes: draft.cart.attributes, addonLines: draft.cart.addonLines, configData: draft.cart.configData,
           quoteCents: Math.round(draft.price.total), createdAt: Date.now(),
         });

@@ -40,6 +40,8 @@ import { useLangStore } from '@/src/i18n';
 import { VisitStepRail, StepFooter, WelcomeStep, FileStep, LifestyleStep, CloseStep, useStepFacts } from '@/src/features/visit/VisitSteps';
 import { QuoteBuilder } from '@/src/features/visit/QuoteBuilder';
 import type { LensDraft } from '@/src/features/visit/quote';
+import { frameVariantId, listedFrameVariantId } from '@/src/features/products/frameVariant';
+import { useQueryClient } from '@tanstack/react-query';
 
 
 function HeaderIcon({ icon: Icon, label, onPress }: { icon: typeof Camera; label: string; onPress: () => void }) {
@@ -111,6 +113,7 @@ export default function SessionWorkspaceScreen() {
     return Number(suggested.has(productKey(b))) - Number(suggested.has(productKey(a)));
   }), [products, suggested, style, styleActive, search]);
 
+  const qc = useQueryClient();
   const addToTray = useCallback((key: string) => {
     const product = allProducts.find((p) => productKey(p) === key || p.id === key);
     if (!product) return;
@@ -122,6 +125,8 @@ export default function SessionWorkspaceScreen() {
       id: `${productKey(product)}-${Date.now()}`,
       productId: productKey(product),
       productName: titleOf(product),
+      // The variant Shopify sells the frame as: without it the order can't go on a payment link.
+      variantId: listedFrameVariantId(product),
       imageUrl: product.images[0]?.url,
       verdict: undefined,
       notes: '',
@@ -137,14 +142,14 @@ export default function SessionWorkspaceScreen() {
       toast.info('Find the frame first', 'Search the catalogue for it, then order from the tray.');
       return;
     }
-    setOrdering({ product, variantId: frame.variantId });
-  }, [allProducts]);
+    void frameVariantId(qc, product).then((v) => setOrdering({ product, variantId: frame.variantId ?? v }));
+  }, [allProducts, qc]);
 
   /** Quote step: choose lenses for a frame without creating its order yet. */
   const configureForQuote = useCallback((frame: FrameTried) => {
     const product = allProducts.find((p) => productKey(p) === frame.productId);
-    if (product) setOrdering({ product, variantId: frame.variantId, draftFor: frame.id });
-  }, [allProducts]);
+    if (product) void frameVariantId(qc, product).then((v) => setOrdering({ product, variantId: frame.variantId ?? v, draftFor: frame.id }));
+  }, [allProducts, qc]);
 
   const fitRange = enrichment?.frameWidthMm && enrichment?.bridgeWidthMm
     ? `${Math.max(44, enrichment.frameWidthMm - 3)}–${enrichment.frameWidthMm + 3} □ ${enrichment.bridgeWidthMm - 2}–${enrichment.bridgeWidthMm + 2}`
