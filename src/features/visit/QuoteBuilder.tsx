@@ -11,6 +11,7 @@ import { useCreateRxOrder } from '@/src/api/useRxPipeline';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useClientInsurance } from '@/src/api/useInsurance';
 import { configuratorResolveQuery } from '@/src/api/useConfigurator';
+import { storeFlowFor } from '@/src/api/storeFlows';
 import { productKey, type Product } from '@/src/api/products.types';
 import type { Client } from '@/src/api/clients.types';
 import { useSessionStore, type FrameTried } from '@/src/features/session/useSessionStore';
@@ -90,7 +91,9 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
       if (r.frame.id === fromId || !r.product) continue;
       try {
         const resolved = await qc.fetchQuery(configuratorResolveQuery(idOf(r.product)));
-        if (resolved.channels[0]?.flowId === flow) next[r.frame.id] = lensesOn(r.baseCents, from);
+        const web = resolved.channels[0]?.flowId;
+        // Quotes name the store's copy of a flow; older ones the website flow itself.
+        if (web && (web === flow || storeFlowFor(web) === flow)) next[r.frame.id] = lensesOn(r.baseCents, from);
         else skipped += 1;
       } catch {
         skipped += 1;

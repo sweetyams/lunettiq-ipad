@@ -18,7 +18,7 @@ import { Image } from 'expo-image';
 import { ChevronRight, ChevronLeft, Check, ExternalLink } from 'lucide-react-native';
 import {
   useConfiguratorResolve,
-  useConfiguratorSnapshot,
+  useStoreFlowSnapshot,
   useLensColours,
   serializeSelections,
   computePriceDelta,
@@ -322,8 +322,8 @@ export function ConfiguratorSheet({
   );
   const firstChannel = resolveData?.channels?.[0];
 
-  // Load the snapshot
-  const { data: snapshot, isLoading: loadingSnapshot, error: snapshotError, refetch: refetchSnapshot } = useConfiguratorSnapshot(
+  // Load the snapshot: the store's own copy of that flow when there is one (every Rx lens, no appointment step)
+  const { snapshot, flowId: snapshotFlowId, isLoading: loadingSnapshot, error: snapshotError, refetch: refetchSnapshot } = useStoreFlowSnapshot(
     firstChannel?.flowId ?? null
   );
 
@@ -451,12 +451,12 @@ export function ConfiguratorSheet({
       lensColoursRaw,
       colourSelections
     );
-    const flowId = firstChannel?.flowId;
+    const flowId = snapshotFlowId;
     onComplete(
       flowId ? { ...cartResult, configData: toCheckoutConfigData(flowId, selections, colourSelections) } : cartResult,
       priceSummary,
     );
-  }, [snapshot, selections, allGroups, allChoices, lensColoursRaw, colourSelections, priceSummary, onComplete, firstChannel?.flowId]);
+  }, [snapshot, selections, allGroups, allChoices, lensColoursRaw, colourSelections, priceSummary, onComplete, snapshotFlowId]);
 
   const handleClose = useCallback(() => {
     // Reset state on close
