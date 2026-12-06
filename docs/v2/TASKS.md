@@ -115,6 +115,28 @@ Rules and references: [09-redesign-glass.md](09-redesign-glass.md). Surfaces onl
 | G5 | Photography in place of auras | ⬜ | Needs store / frame images from the owner |
 | R7 | Visit, profile, catalogue polish | ⬜ | After G; Yann's frames refine |
 
+## Phase P · Power-up: inventory, clients, Rx (added Dec 6)
+
+Plan and map: [12-power-up-plan.md](12-power-up-plan.md). Foundry asks: [13-foundry-asks-power-up.md](13-foundry-asks-power-up.md). Branch `claude/ipad-power-up-ca7f88`.
+
+| # | Task | Status | Notes |
+|---|---|---|---|
+| P0 | Map today vs. Foundry, ranked plan, Foundry asks | ✅ | Docs 12 and 13 |
+| P1 | Stock in every store on frame page and tray | ⬜ | `GET /api/inventory?itemId=` |
+| P2 | Other colours show where they're in stock | ⬜ | `GET /api/product-families/{id}/members` |
+| P3 | Purchase history on the profile | ⬜ | `GET /api/clients/{id}/orders`; lines are F5 |
+| P4 | Client's Rx orders on the profile | ⬜ | Filtered on the device until F3 |
+| P5 | Sign-off moves the order to Ready for lab | ⬜ | F7 |
+| P6 | Pickup hand-over: balance, counselling, picked up | ⬜ | `collect-payment`, `dispense-events` |
+| P7 | Rx expiry and "expiring soon" | ⬜ | 5 years until F9 |
+| P8 | Follow-up tasks | ⬜ | `/api/admin/tasks`; per-client list is F4 |
+| P9 | Unified timeline in History | ⬜ | `GET /api/clients/{id}/timeline` |
+| P10 | Hold a frame for a client | ⏸ | F1: editors can't hold |
+| P11 | Ask another store for a frame | ⏸ | F2: editors can't transfer |
+| P12 | Merge duplicates (managers) | ⬜ | `POST /api/clients/{id}/merge` |
+| P13 | Verify an Rx (opticians) | ⬜ | `POST /api/admin/prescriptions/{id}/verify` |
+| P14 | Remove a link; loyalty balance | ⬜ | |
+
 ## Waiting on Foundry
 
 See [01-foundry-handoff-hot-leads.md](01-foundry-handoff-hot-leads.md).
