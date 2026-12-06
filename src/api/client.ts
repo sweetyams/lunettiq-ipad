@@ -118,8 +118,8 @@ class FoundryAPI {
     
     if (__DEV__) {
       console.log(`[API] ${method} ${path} → ${response.status} (${text.length} bytes)`);
-      if (response.status === 401) {
-        console.log(`[API] 401 body: ${text}`);
+      if (response.status >= 400) {
+        console.log(`[API] ${response.status} body: ${text.substring(0, 500)}`);
       }
       if (!text.startsWith('{')) {
         console.warn(`[API] Non-JSON response: ${text.substring(0, 200)}`);

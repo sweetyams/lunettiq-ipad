@@ -6,7 +6,6 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { qrPath } from './qr';
-import { kitColors } from './colors';
 
 interface QrCodeProps {
   value: string;
@@ -23,7 +22,8 @@ export function QrCode({ value, size = 280, accessibilityLabel }: QrCodeProps) {
     <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel ?? 'QR code'} style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`}>
         <Rect x={0} y={0} width={box} height={box} fill="#FFFFFF" />
-        <Path d={d} fill={kitColors.text} transform={`translate(${quiet} ${quiet})`} />
+        {/* Always black on white, whatever the app's theme: phone cameras read dark modules on light. */}
+        <Path d={d} fill="#000000" transform={`translate(${quiet} ${quiet})`} />
       </Svg>
     </View>
   );
