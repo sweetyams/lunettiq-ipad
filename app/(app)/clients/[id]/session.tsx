@@ -1,11 +1,9 @@
 import { View, Text, Pressable, TextInput, ScrollView, FlatList } from 'react-native';
-import { frame as frameTokens, pageEdge } from '@/src/ui/glass';
+import { pageEdge } from '@/src/ui/glass';
 import { useVisitElapsed } from '@/src/features/session/elapsed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Image } from 'expo-image';
-import { sizedImage } from '@/src/ui/imageUrl';
-import { Camera, Check, Search, Smartphone, ChevronRight, ShoppingBag, MessageSquare, Presentation, Sparkles } from 'lucide-react-native';
+import { Camera, Check, Search, Smartphone, ChevronRight, MessageSquare, Sparkles } from 'lucide-react-native';
 
 import { useProducts } from '@/src/api/useProducts';
 import { searchProducts } from '@/src/features/products/search';
@@ -23,7 +21,7 @@ import { ErrorState } from '@/src/ui/ErrorState';
 import { EmptyState } from '@/src/ui/EmptyState';
 import { toast } from '@/src/ui/useToastStore';
 import {
-  Badge, Button, FilterChips, KeyValue, Section, StatusDot, TextField, VerdictPicker, kitColors,
+  Badge, Button, FilterChips, KeyValue, Section, StatusDot, TextField, kitColors,
 } from '@/src/ui/kit';
 import { EndSessionSheet } from '@/src/features/session/EndSessionSheet';
 import { ConfiguratorSheet } from '@/src/features/configurator/ConfiguratorSheet';
@@ -31,7 +29,8 @@ import { OrderSummarySheet } from '@/src/features/configurator/OrderSummarySheet
 import type { CartResult, ConfiguratorPriceSummary } from '@/src/api/configurator.types';
 import { productKey, type Product, type ProductListParams } from '@/src/api/products.types';
 import { useLayout } from '@/src/ui/layout';
-import { TraySheet, StyleFinderSheet, PresentationView, ContactCaptureSheet, SecondPairPrompt } from '@/src/features/visit/VisitExtras';
+import { StyleFinderSheet, ContactCaptureSheet } from '@/src/features/visit/VisitExtras';
+import { useTrayPanel } from '@/src/features/tray/TraySidebar';
 import { rankProducts, type StyleAnswers } from '@/src/features/visit/styleFinder';
 import { isDraftClient } from '@/src/features/clients/QuickClientSheet';
 import { MessageSheet } from '@/src/features/messages/MessageSheet';
@@ -41,7 +40,7 @@ import { VisitStepRail, StepFooter, WelcomeStep, FileStep, LifestyleStep, CloseS
 import { QuoteBuilder } from '@/src/features/visit/QuoteBuilder';
 import type { LensDraft } from '@/src/features/visit/quote';
 import { frameVariantId } from '@/src/features/products/frameVariant';
-import { TrayFrameTools, trayFrameFrom } from '@/src/features/tray/TrayFrameTools';
+import { trayFrameFrom } from '@/src/features/tray/TrayFrameTools';
 import { useQueryClient } from '@tanstack/react-query';
 
 
@@ -67,7 +66,7 @@ export default function SessionWorkspaceScreen() {
   const handToClient = usePrivacyStore((s) => s.handToClient);
   const {
     mode, activeClientId, sessionId, sessionStartedAt, framesTried, sessionNotes,
-    setSessionNotes, addFrameTried, updateFrameVerdict, startFitting, step, addVisitOrder,
+    setSessionNotes, addFrameTried, startFitting, step, addVisitOrder,
   } = useSessionStore();
 
   const { data: client, isLoading: clientLoading, error: clientError, refetch: refetchClient } = useClient(id);
@@ -87,7 +86,7 @@ export default function SessionWorkspaceScreen() {
   const { data: suggestions } = useSuggestions(id, { limit: 12 });
 
   const [showEnd, setShowEnd] = useState(false);
-  const [panel, setPanel] = useState<null | 'tray' | 'style' | 'present' | 'contact' | 'message'>(null);
+  const [panel, setPanel] = useState<null | 'style' | 'contact' | 'message'>(null);
   const [style, setStyle] = useState<StyleAnswers>({});
   const lang = useLangStore((st) => st.uiLang);
   const fr = lang === 'fr';
@@ -141,6 +140,20 @@ export default function SessionWorkspaceScreen() {
     if (product) void frameVariantId(qc, product).then((v) => setOrdering({ product, variantId: frame.variantId ?? v, draftFor: frame.id }));
   }, [allProducts, qc]);
 
+  // The tray sidebar (TraySidebar) asks for lenses, an order or a photo; this screen has the configurator and camera.
+  const trayIntent = useTrayPanel((s) => s.intent);
+  const setTrayIntent = useTrayPanel((s) => s.setIntent);
+  useEffect(() => {
+    if (!trayIntent || activeClientId !== id) return;
+    const frame = framesTried.find((f) => f.id === trayIntent.frameId);
+    setTrayIntent(null);
+    if (!frame) return;
+    if (trayIntent.kind === 'lenses') configureForQuote(frame);
+    else if (trayIntent.kind === 'order') startOrder(frame);
+    else openCamera(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trayIntent, activeClientId, id]);
+
   const fitRange = enrichment?.frameWidthMm && enrichment?.bridgeWidthMm
     ? `${Math.max(44, enrichment.frameWidthMm - 3)}–${enrichment.frameWidthMm + 3} □ ${enrichment.bridgeWidthMm - 2}–${enrichment.bridgeWidthMm + 2}`
     : null;
@@ -169,7 +182,7 @@ export default function SessionWorkspaceScreen() {
   return (
     <View className="flex-1 bg-bg-page">
       {/* Header */}
-      <View className="flex-row flex-wrap items-center gap-x-[12px] gap-y-[8px] py-[16px] border-b border-border" style={{ paddingHorizontal: pageEdge(layout.width) }}>
+      <View className="flex-row items-center gap-[12px] py-[16px] border-b border-border" style={{ paddingHorizontal: pageEdge(layout.width) }}>
         <Pressable onPress={() => router.push(`/clients/${id}`)} accessibilityRole="button" accessibilityLabel={`Open ${name}'s profile`} className="flex-row items-center gap-[12px] flex-shrink">
           <Avatar firstName={client.firstName ?? ''} lastName={client.lastName ?? ''} size="md" />
           <View className="flex-shrink">
@@ -186,15 +199,15 @@ export default function SessionWorkspaceScreen() {
           </View>
         </Pressable>
         <View className="flex-1" />
-        <Button label={`${fr ? 'Plateau' : 'Tray'}${framesTried.length ? ` · ${framesTried.length}` : ''}`} icon={ShoppingBag} onPress={() => setPanel('tray')} />
-        {/* Secondary visit actions as icons so the header fits portrait 11" on one line. */}
-        <View className="flex-row items-center">
-          <HeaderIcon icon={Presentation} label={fr ? 'Montrer au client' : 'Show client'} onPress={() => setPanel('present')} />
+        {/* The tray (and Present) live in the right-edge sidebar; the header keeps to one line (owner, Dec 6). */}
+        <View className="flex-row items-center flex-shrink-0">
           <HeaderIcon icon={MessageSquare} label={fr ? 'Message au client' : 'Message the client'} onPress={() => setPanel(isDraftClient(client) ? 'contact' : 'message')} />
           <HeaderIcon icon={Camera} label={fr ? 'Photos d’essayage' : 'Fitting photos'} onPress={() => openCamera()} />
           <HeaderIcon icon={Smartphone} label={fr ? 'Remettre au client' : 'Hand to client'} onPress={handToClient} />
         </View>
-        <Button label={fr ? 'Terminer' : 'End visit'} variant="primary" onPress={() => setShowEnd(true)} />
+        <View className="flex-shrink-0">
+          <Button label={fr ? 'Terminer' : 'End visit'} variant="primary" onPress={() => setShowEnd(true)} />
+        </View>
       </View>
 
       <VisitStepRail facts={facts} />
@@ -270,38 +283,10 @@ export default function SessionWorkspaceScreen() {
           {/* Visit rail */}
           <ScrollView
             className="flex-grow-0 border-l border-border" style={{ width: trayWidth }}
-            contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 16 }}
+            contentContainerStyle={{ padding: 20, paddingRight: 72, paddingBottom: 140, gap: 16 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <SecondPairPrompt />
-            <Section title="Tray" count={framesTried.length || undefined} padded={framesTried.length === 0} action={framesTried.length ? { label: fr ? 'Revoir' : 'Review', onPress: () => setPanel('tray') } : undefined}>
-              {framesTried.length === 0 ? (
-                <Text className="text-body-sm text-text-tertiary">Tap frames in the catalogue as they try them on. Record a reaction for each; it drives follow-ups.</Text>
-              ) : (
-                framesTried.slice().reverse().map((frame, i) => {
-                  // Love or Maybe can be ordered: a maybe is often a yes once the lenses are priced.
-                  const orderable = frame.verdict === 'loved' || frame.verdict === 'liked' || frame.verdict === 'unsure';
-                  return (
-                    <View key={frame.id} className={`px-[16px] py-[12px] gap-[10px] ${i > 0 ? 'border-t border-border' : ''}`}>
-                      <View className="flex-row items-center gap-[12px]">
-                        <View className="w-[64px] h-[44px] rounded-md overflow-hidden" style={{ backgroundColor: frameTokens.photo }}>
-                          {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 256) }} contentFit="cover" style={{ width: '100%', height: '100%' }} /> : null}
-                        </View>
-                        <Text className="flex-1 text-body-md font-medium text-text-primary" numberOfLines={2}>{frame.productName}</Text>
-                      </View>
-                      <VerdictPicker value={frame.verdict} onChange={(v) => updateFrameVerdict(frame.id, v)} label={frame.productName} />
-                      <View className="flex-row items-center gap-[8px]">
-                        <Button label="Photo" icon={Camera} size="sm" variant="secondary" onPress={() => openCamera(frame)} />
-                        {orderable ? <Button label={fr ? 'Commander' : 'Order'} size="sm" onPress={() => startOrder(frame)} /> : null}
-                      </View>
-                      <TrayFrameTools frame={frame} products={allProducts} fr={fr} onLenses={configureForQuote} />
-                    </View>
-                  );
-                })
-              )}
-            </Section>
-
             <Section title="Client" action={{ label: 'Profile', onPress: () => router.push(`/clients/${id}`) }}>
               <KeyValue
                 rows={[
@@ -381,9 +366,7 @@ export default function SessionWorkspaceScreen() {
         />
       ) : null}
 
-      {panel === 'tray' ? <TraySheet visible clientId={id} products={allProducts} onClose={() => setPanel(null)} onOrder={startOrder} onLenses={(f) => { setPanel(null); configureForQuote(f); }} /> : null}
       {panel === 'style' ? <StyleFinderSheet visible initial={style} onApply={setStyle} onClose={() => setPanel(null)} /> : null}
-      <PresentationView visible={panel === 'present'} onClose={() => setPanel(null)} clientFirstName={isDraftClient(client) ? null : client.firstName} clientId={isDraftClient(client) ? undefined : id} />
       {panel === 'contact' ? <ContactCaptureSheet visible clientId={id} onClose={() => setPanel(null)} /> : null}
       {panel === 'message' ? (
         <MessageSheet visible onClose={() => setPanel(null)}

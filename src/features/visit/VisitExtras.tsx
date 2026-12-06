@@ -1,11 +1,9 @@
 /**
  * Visit additions from the gap checklist (Visit, tray and products):
- * - TraySheet: open and review the tray from any step; each frame large, with its
- *   colours, features, the Rx fit note, the client's reaction and Order.
  * - StyleFinderSheet: guided questions → frame suggestions.
  * - PresentationView: polished client-facing "Your selection" screen + share.
  * - ContactCaptureSheet: "Send you your choices" with a no-marketing promise.
- * - SecondPairPrompt: when the tray narrows to two favourites.
+ * - SecondPairPrompt: once more than one frame is in the tray (the tray itself is TraySidebar).
  */
 import { Backdrop, glass, frame as frameTokens } from '@/src/ui/glass';
 import { useLayout } from '@/src/ui/layout';
@@ -15,112 +13,42 @@ import { Modal } from '@/src/ui/Modal';
 import { Image } from 'expo-image';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { Sparkles, X, Share2, ShieldCheck } from 'lucide-react-native';
-import { Badge, Button, ChoiceChips, Field, Sheet, TextField, VerdictPicker, kitColors } from '@/src/ui/kit';
+import { Button, Sheet, TextField, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
-import { useLangStore, useT, type Lang } from '@/src/i18n';
+import { useLangStore, useT } from '@/src/i18n';
 import { StepThrough, quizLabels, type QuizAnswers, type QuizStep } from '@/src/features/quiz';
-import { useProduct } from '@/src/api/useProducts';
-import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useClient, useUpdateClient } from '@/src/api/useClients';
 import { useSessionStore, type FrameTried } from '@/src/features/session/useSessionStore';
 import { DRAFT_TAG, isDraftClient } from '@/src/features/clients/QuickClientSheet';
 import { MessageSheet } from '@/src/features/messages/MessageSheet';
 import { joinFrames } from '@/src/features/messages/templates';
-import { frameSizeOf, rxFitFlags } from './rxFit';
 import { STYLE_QUESTIONS, namedPicks, type StyleAnswers } from './styleFinder';
-import type { Product } from '@/src/api/products.types';
-import { FrameKindBadge, SimilarFrames, TrayFrameTools } from '@/src/features/tray/TrayFrameTools';
 
 const isLoved = (f: FrameTried) => f.verdict === 'loved' || f.verdict === 'liked';
-/** Love or Maybe: both can be ordered. */
-const isOrderable = (f: FrameTried) => isLoved(f) || f.verdict === 'unsure';
 
-// ─── Tray ────────────────────────────────────────────────────────────────────
-
-function TrayFrame({ frame, clientId, lang, onOrder, onLenses, products, first }: { frame: FrameTried; clientId: string; lang: Lang; onOrder: (f: FrameTried) => void; onLenses?: (f: FrameTried) => void; products: Product[]; first: boolean }) {
-  const fr = lang === 'fr';
-  const { updateFrameVerdict } = useSessionStore();
-  const { data: product } = useProduct(frame.productId);
-  const { data: rx } = usePrescriptions({ clientId });
-  const flags = useMemo(() => (product ? rxFitFlags(rx?.[0], frameSizeOf(product)) : []), [product, rx]);
-  const features = (product?.tags ?? []).filter((t) => !/^(member-|_|draft)/.test(t)).slice(0, 6);
-  const price = product?.priceMin ? `$${Number(product.priceMin).toFixed(0)}` : null;
-  const narrow = useLayout().width < 600;
-  return (
-    <View className={`gap-[16px] py-[16px] ${first ? '' : 'border-t border-border'}`} style={{ flexDirection: narrow ? 'column' : 'row' }}>
-      {/* The studio photo fills its box (it is shot on this same light grey), so no bands either side. */}
-      <View className="rounded-lg overflow-hidden" style={{ width: narrow ? '100%' : 200, aspectRatio: narrow ? 2.2 : 200 / 140, backgroundColor: frameTokens.photo }}>
-        {frame.imageUrl ? <Image source={{ uri: sizedImage(frame.imageUrl, 750) }} accessibilityLabel={frame.productName} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
-      </View>
-      <View className="flex-1 gap-[10px]">
-        <View className="flex-row items-center gap-[10px]">
-          <Text className="flex-1 text-heading-lg text-text-primary" numberOfLines={2}>{frame.productName}</Text>
-          <FrameKindBadge frame={frame} products={products} fr={fr} />
-          {price ? <Text className="text-body-md text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{price}</Text> : null}
-        </View>
-        {features.length ? <Text className="text-body-sm text-text-tertiary" numberOfLines={2}>{features.join(' · ')}</Text> : null}
-        {flags.map((f) => (
-          <View key={f.key} className="flex-row items-start gap-[8px]">
-            <Badge tone={f.severity === 'caution' ? 'warning' : 'info'} dot>{fr ? 'Note Rx' : 'Rx note'}</Badge>
-            <Text className="flex-1 text-body-sm text-text-secondary">{f.message[lang]}</Text>
-          </View>
-        ))}
-        <View className="flex-row items-center gap-[10px] mt-[4px]">
-          <VerdictPicker value={frame.verdict} onChange={(v) => updateFrameVerdict(frame.id, v)} label={frame.productName} />
-          <View className="flex-1" />
-          {isOrderable(frame) ? <Button label={fr ? 'Commander' : 'Order'} size="sm" variant="primary" onPress={() => onOrder(frame)} /> : null}
-        </View>
-        <TrayFrameTools frame={frame} products={products} fr={fr} onLenses={onLenses} colours />
-        <SimilarFrames frame={frame} products={products} fr={fr} />
-      </View>
-    </View>
-  );
-}
-
-export function TraySheet({ visible, onClose, clientId, products, onOrder, onLenses, onAddOn }: {
-  visible: boolean; onClose: () => void; clientId: string; products: Product[]; onOrder: (f: FrameTried) => void; onLenses?: (f: FrameTried) => void; onAddOn?: () => void;
-}) {
-  const lang = useLangStore((s) => s.uiLang);
-  const fr = lang === 'fr';
-  const { framesTried } = useSessionStore();
-  const [filter, setFilter] = useState<'all' | 'loved'>('all');
-  const list = (filter === 'loved' ? framesTried.filter(isLoved) : framesTried).slice().reverse();
-  const loved = framesTried.filter(isLoved).length;
-  return (
-    <Sheet visible={visible} onClose={onClose}
-      title={fr ? 'Plateau' : 'Tray'}
-      subtitle={fr ? `${framesTried.length} essayées · ${loved} aimées` : `${framesTried.length} tried · ${loved} loved`}
-      secondary={{ label: fr ? 'Fermer' : 'Close', onPress: onClose }}>
-      <View className="gap-[12px]">
-        <View className="flex-row items-center gap-[12px]">
-          <ChoiceChips options={[{ key: 'all', label: fr ? 'Toutes' : 'All' }, { key: 'loved', label: fr ? 'Aimées' : 'Loved' }]} value={filter} onChange={(v: 'all' | 'loved' | null) => setFilter(v ?? 'all')} />
-          <View className="flex-1" />
-          {onAddOn ? <Button label={fr ? 'Options de verres' : 'Lens add-ons'} size="sm" onPress={onAddOn} /> : null}
-        </View>
-        <SecondPairPrompt />
-        {list.length === 0
-          ? <Text className="text-body-md text-text-tertiary py-[24px]">{fr ? 'Rien ici encore.' : 'Nothing here yet.'}</Text>
-          : list.map((f, i) => <TrayFrame key={f.id} first={i === 0} frame={f} clientId={clientId} lang={lang} products={products} onLenses={onLenses} onOrder={(x) => { onClose(); onOrder(x); }} />)}
-      </View>
-    </Sheet>
-  );
-}
-
-/** Two favourites left: the moment to offer the second pair (gap checklist, Sales). */
+/**
+ * The second pair, with its free upgrade: offered as soon as the tray holds more than one frame they haven't said
+ * no to (owner notes, Dec 6: "not only when loved"). Loved frames are named first.
+ */
 export function SecondPairPrompt() {
   const fr = useLangStore((s) => s.uiLang) === 'fr';
   // Select the stable array, filter outside: a selector returning a new array re-renders forever.
   const frames = useSessionStore((s) => s.framesTried);
-  const loved = useMemo(() => frames.filter(isLoved), [frames]);
-  if (loved.length !== 2) return null;
+  const live = useMemo(() => {
+    const kept = frames.filter((f) => f.verdict !== 'rejected');
+    return [...kept.filter(isLoved), ...kept.filter((f) => !isLoved(f))];
+  }, [frames]);
+  if (live.length < 2) return null;
+  const [a, b] = [live[0]!.productName, live[1]!.productName];
+  const more = live.length - 2;
   return (
     <View className="flex-row items-start gap-[12px] rounded-lg border border-info-ring bg-info-soft px-[16px] py-[12px]">
       <Sparkles size={18} color={kitColors.icon} />
       <View className="flex-1">
-        <Text className="text-body-md font-medium text-text-primary">{fr ? 'Deux favorites : proposez la deuxième paire' : 'Down to two: offer the second pair'}</Text>
+        <Text className="text-body-md font-medium text-text-primary">{fr ? 'Proposez la deuxième paire' : 'Offer the second pair'}</Text>
         <Text className="text-body-sm text-text-secondary">
-          {fr ? `${loved[0]!.productName} et ${loved[1]!.productName}. Pourquoi choisir? Mentionnez la mise à niveau offerte sur la deuxième paire.`
-            : `${loved[0]!.productName} and ${loved[1]!.productName}. Why choose? Mention the free upgrade on the second pair.`}
+          {fr ? `${a} et ${b}${more ? ` (+${more})` : ''}. Pourquoi choisir? La mise à niveau des verres est offerte sur la deuxième paire.`
+            : `${a} and ${b}${more ? ` (+${more})` : ''}. Why choose? The lens upgrade on the second pair is free.`}
         </Text>
       </View>
     </View>

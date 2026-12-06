@@ -19,6 +19,7 @@ import { useQuickClient } from '@/src/features/clients/useQuickClient';
 import { useWalkInCounter, dayKey } from '@/src/features/floor/useWalkInCounter';
 import { resolveEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
 import { StoreChangeReset } from '@/src/features/tenant/StoreChangeReset';
+import { TraySidebar } from '@/src/features/tray/TraySidebar';
 
 /** The one New client sheet, opened from the tab bar, Floor, walk-in or anywhere else. */
 function GlobalQuickClient() {
@@ -115,6 +116,8 @@ export default function AppLayout() {
         {/* Not a tab: tools are reached from Profile */}
         <Tabs.Screen name="more" options={{ href: null }} />
       </Tabs>
+      {/* The visit's tray: an edge tab on every screen while a visit is open (owner, Dec 6) */}
+      <TraySidebar />
     </View>
   );
 }
