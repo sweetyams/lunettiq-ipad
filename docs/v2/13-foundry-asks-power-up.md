@@ -16,6 +16,9 @@ These come from the power-up plan ([12-power-up-plan.md](12-power-up-plan.md)). 
 | F8 | **Search clients by phone.** `GET /api/clients?q=` matches email and names only; add phone (last 10 digits). A `tag` filter too | Client search |
 | F9 | **Rx expiry date on the prescription row.** Foundry works out expiry (5 years) in a nightly job but returns no `expiresAt`. Return it, and make the 5 years a setting (some clinics write 1–2 years) | P7 (the iPad uses 5 years until then) |
 | F10 | **Rx reminders send nothing.** The reminders job only logs `reminder_due` events | Awaiting-Rx reminders |
+| F11 | **Duplicates for one client.** `GET /api/clients/duplicates` (the queue) returns the top 100 of ~1,500 pending pairs with no client filter. Add `clientId`, so a profile can list its own pending pairs and resolve them (`POST /api/inbox/candidates/{id}/resolve`) instead of re-running the contact check | P12 (the iPad runs the contact check until then) |
+| F12 | **Say what verifying an Rx sends.** `POST /api/admin/prescriptions/{id}/verify` fires a Klaviyo event and an email flow to the client. Add a `notifyClient` flag (default off for in-store checks) or document it, so staff know before they tap | P13 |
+| F13 | **Loyalty credit units and scope.** `GET /api/loyalty/credits/{id}` reads the platform ledger by `ownerId` only (no project), and `amount` has no stated unit (dollars or cents). Scope it to the project and document the unit; the iPad shows it as dollars | P14 store credit |
 
 ## Found while reading (security and correctness, for the Foundry owner)
 

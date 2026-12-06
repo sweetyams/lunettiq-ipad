@@ -1,4 +1,7 @@
-import { View, Text } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import { useState } from 'react';
+import { usePermissions } from '@/src/features/auth/usePermissions';
+import { VerifyRxSheet } from '../VerifyRxSheet';
 import { MeasurementsSection } from '../ClientFileSections';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useClientEnrichment } from '@/src/api/useClients';
@@ -38,7 +41,7 @@ function RxTable({ rx }: { rx: Prescription }) {
   );
 }
 
-function RxEntry({ rx, first }: { rx: Prescription; first: boolean }) {
+function RxEntry({ rx, first, onVerify }: { rx: Prescription; first: boolean; onVerify?: () => void }) {
   const status = rxStatus(rx);
   const date = formatDate(rx.prescribedAt ?? rx.createdAt);
   const meta = [rx.type ? rxTypeLabel(rx) : null, rx.prescribedBy, rx.clinicName, expiryLine(rx)].filter(Boolean).join(' · ');
@@ -46,7 +49,14 @@ function RxEntry({ rx, first }: { rx: Prescription; first: boolean }) {
     <View className={`px-[20px] py-[16px]`}>
       <View className="flex-row items-center justify-between gap-[12px]">
         <Text className="text-body-lg font-medium text-text-primary">{date ? `Exam ${date}` : rxTypeLabel(rx)}</Text>
-        <Badge tone={status.tone} dot={status.tone !== 'neutral'}>{status.label}</Badge>
+        <View className="flex-row items-center gap-[12px]">
+          <Badge tone={status.tone} dot={status.tone !== 'neutral'}>{status.label}</Badge>
+          {onVerify && rx.status !== 'verified' ? (
+            <Pressable onPress={onVerify} accessibilityRole="button" accessibilityLabel={`Check prescription${date ? ` from ${date}` : ''}`} hitSlop={8}>
+              <Text className="text-body-sm font-medium text-text-primary">Check</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
       {meta ? <Text className="text-body-sm text-text-tertiary mt-[2px]">{meta}</Text> : null}
       {rx.status === 'discrepancy' && rx.notes ? <Text className="text-body-sm text-error mt-[4px]">{rx.notes}</Text> : null}
@@ -64,6 +74,8 @@ export function ClinicalTab({ clientId, onAddPrescription, onEditFit, onAddClini
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
 
   const sorted = prescriptions; // newest first, from the hook
+  const canVerify = usePermissions().has('org:rx:verify');
+  const [checking, setChecking] = useState<Prescription | null>(null);
   const frame = enrichment?.frameWidthMm;
   const bridge = enrichment?.bridgeWidthMm;
   const sizing = frame && bridge
@@ -79,7 +91,7 @@ export function ClinicalTab({ clientId, onAddPrescription, onEditFit, onAddClini
           ) : sorted.length === 0 ? (
             <Text className="text-body-sm text-text-tertiary px-[20px] pb-[20px]">None on file. Add one from an exam or an outside prescription.</Text>
           ) : (
-            sorted.map((rx, i) => <RxEntry key={rx.id} rx={rx} first={i === 0} />)
+            sorted.map((rx, i) => <RxEntry key={rx.id} rx={rx} first={i === 0} onVerify={canVerify ? () => setChecking(rx) : undefined} />)
           )}
         </Section>
 
@@ -125,6 +137,7 @@ export function ClinicalTab({ clientId, onAddPrescription, onEditFit, onAddClini
           )}
         </Section>
       </View>
+      {checking ? <VerifyRxSheet rxId={checking.id} title={formatDate(checking.prescribedAt ?? checking.createdAt) ? `Exam ${formatDate(checking.prescribedAt ?? checking.createdAt)}` : rxTypeLabel(checking)} onClose={() => setChecking(null)} /> : null}
     </View>
   );
 }

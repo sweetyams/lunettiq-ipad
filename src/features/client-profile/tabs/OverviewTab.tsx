@@ -10,6 +10,8 @@ import type { ClientProfile, WishlistItem } from '@/src/api/clients.types';
 import { HandoffSection, CollectionSection } from '../ClientFileSections';
 import { RxOrdersSection, PurchasesSection } from '../ClientOrdersSections';
 import { FollowUpsSection } from '../ClientTasksSection';
+import { DuplicatesSection } from '../DuplicatesSection';
+import { usePermissions } from '@/src/features/auth/usePermissions';
 
 export type ProfileSheet = 'insurance' | 'lifestyle' | 'multipair' | 'preferences' | 'contact' | 'notes' | 'tags';
 
@@ -39,6 +41,7 @@ function BadgeGroup({ label, values, tone = 'outline' }: { label: string; values
 export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps) {
   const lookup = useCatalogueLookup();
   const staff = usePrivacyStore((s) => s.mode) === 'staff';
+  const canMerge = usePermissions().has('org:dedup:merge');
   const { data: preferences } = useClientPreferences(clientId);
   const { data: wishlistRaw } = useClientWishlist(clientId);
   const { data: segments } = useClientSegments(clientId);
@@ -82,6 +85,7 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
       {/* Left column: who they are */}
       <View className="flex-1 gap-[20px]">
         {staff ? <HandoffSection clientId={clientId} /> : null}
+        {staff && canMerge ? <DuplicatesSection client={{ ...client, id: clientId }} /> : null}
         {staff ? <FollowUpsSection clientId={clientId} clientName={[client.firstName, client.lastName].filter(Boolean).join(' ')} /> : null}
         <CollectionSection clientId={clientId} />
         <Section title="Contact" action={staff ? { label: 'Edit', onPress: () => onOpenSheet('contact') } : undefined}>

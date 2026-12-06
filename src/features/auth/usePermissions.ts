@@ -23,6 +23,8 @@ const ALL_PERMISSIONS: Permission[] = [
   'org:second-sight:read', 'org:second-sight:write',
   'org:custom-designs:read', 'org:custom-designs:write',
   'org:media:write',
+  'org:client_links:write', // remove a relationship link (P14)
+  'org:dedup:merge', // merge duplicate records, managers (P12)
 ];
 
 export function usePermissions() {

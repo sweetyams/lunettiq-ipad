@@ -1,17 +1,20 @@
+/** `GET /api/loyalty/credits/{customerId}` → `{ balance, entries }` (Foundry's platform ledger, newest first, 50 at most). */
 export interface LoyaltyBalance {
-  customerId: string;
-  balance: number; // credits (not dollars)
-  currency: string;
-  ledger: LoyaltyLedgerEntry[];
+  balance: number;
+  entries: LoyaltyLedgerEntry[];
 }
 
+/** One ledger line. Amounts are in the store's currency units as Foundry stores them (see ask in docs/v2/13). */
 export interface LoyaltyLedgerEntry {
   id: string;
+  ownerId: string;
+  type: string; // 'adjustment' | 'purchase' | 'referral' | 'second_sight' | 'redemption' | …
   amount: number; // positive = earned, negative = spent
-  reason: string;
-  type: 'manual' | 'purchase' | 'referral' | 'second_sight' | 'redemption';
+  balanceAfter: number;
+  reason: string | null;
+  ref: string | null;
+  currency: string | null;
   createdAt: string;
-  createdBy?: string;
 }
 
 export interface IssueCreditPayload {

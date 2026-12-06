@@ -133,9 +133,9 @@ Plan and map: [12-power-up-plan.md](12-power-up-plan.md). Foundry asks: [13-foun
 | P9 | Unified timeline in History | ✅ | Foundry orders, Rx orders, appointments, frames tried or saved, and merges join History, from `GET /api/clients/{id}/timeline`. Checked on live (Willem Shepherd: 2 Rx orders, #D124 Cancelled, #1040, frames tried on) |
 | P10 | Hold a frame for a client | ⏸ | F1: editors can't hold |
 | P11 | Ask another store for a frame | ⏸ | F2: editors can't transfer |
-| P12 | Merge duplicates (managers) | ⬜ | `POST /api/clients/{id}/merge` |
-| P13 | Verify an Rx (opticians) | ⬜ | `POST /api/admin/prescriptions/{id}/verify` |
-| P14 | Remove a link; loyalty balance | ⬜ | |
+| P12 | Merge duplicates (managers) | ✅ | "Possible duplicates" on Overview (`org:dedup:merge`), from the contact check minus the client itself; merge sheet picks the record to keep, warns it can't be undone, opens the kept record. Sheet checked on live (Willem Shepherd has 2); no merge run |
+| P13 | Verify an Rx (opticians) | ✅ | "Check" on each unverified Rx (`org:rx:verify`): matches, or discrepancy with a note. Not run on live (it can email the client); no test client has an Rx, so the button is typechecked only |
+| P14 | Remove a link; loyalty balance | ✅ | "Remove" on linked clients with a confirm sheet, checked on live (linked and unlinked the two test clients). Read-only store credit on Relationships (`org:loyalty:read`). The permission fallback was missing `org:client_links:write` and `org:dedup:merge` |
 
 ## Waiting on Foundry
 
