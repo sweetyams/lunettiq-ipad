@@ -5,6 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
+import { fileBytes, filePart } from './filePart';
 import { readRxScan, type RxScanEye, type RxScanResult } from './rxScan';
 
 export interface OrderEvent {
@@ -136,8 +137,7 @@ export { RxScanUnread, type RxScanEye, type RxScanResult } from './rxScan';
 export async function scanRxPhoto(uri: string): Promise<RxScanResult> {
   const token = await api.getTokenForUpload();
   const form = new FormData();
-  // React Native FormData file part.
-  form.append('image', { uri, name: 'prescription.jpg', type: 'image/jpeg' } as unknown as Blob);
+  form.append('image', filePart(uri, 'prescription.jpg'));
   const res = await fetch(`${api.baseUrl}/api/rx/scan`, {
     method: 'POST',
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-Found-Surface': 'tablet' },
@@ -184,8 +184,7 @@ export async function uploadRxPhoto(customerId: string, uri: string): Promise<st
   try {
     const { url, key } = await api.post<{ url: string; key: string }>('/api/rx/upload-url', { customerId, filename: `rx-${Date.now()}.jpg`, contentType: 'image/jpeg' });
     if (!url || !key) return null;
-    const blob = await (await fetch(uri)).blob();
-    const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: (await fileBytes(uri)) as unknown as BodyInit });
     return put.ok ? key : null;
   } catch {
     return null;

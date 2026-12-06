@@ -3,6 +3,7 @@ import { database } from '@/src/db';
 import { PhotoUpload } from '@/src/db/models';
 import { api } from '@/src/api/client';
 import { useSyncStore } from './useSyncStore';
+import { filePart } from '@/src/api/filePart';
 
 interface UploadResult {
   success: boolean;
@@ -237,11 +238,7 @@ export class PhotoUploadWorker {
       // Multipart upload directly to Foundry (Vercel Blob)
       // Server normalizes: strips EXIF, auto-rotate, sRGB, caps 3200px
       const formData = new FormData();
-      formData.append('file', {
-        uri: upload.localPath,
-        type: 'image/jpeg',
-        name: `photo-${Date.now()}.jpg`,
-      } as any);
+      formData.append('file', filePart(upload.localPath, `photo-${Date.now()}.jpg`));
       formData.append('context', upload.context);
       if (upload.sessionId) formData.append('sessionId', upload.sessionId);
       if (upload.productId) formData.append('productId', upload.productId);

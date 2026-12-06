@@ -1,5 +1,6 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as FileSystem from 'expo-file-system';
+// The classic calls (getInfoAsync, copyAsync…) live under /legacy since SDK 54; the main entry throws.
+import * as FileSystem from 'expo-file-system/legacy';
 
 interface ProcessedPhoto {
   fullUri: string;
@@ -197,7 +198,6 @@ export async function savePhotoToPermanentLocation(
   filename: string
 ): Promise<string> {
   try {
-    // @ts-expect-error expo-file-system v57 API change - documentDirectory available at runtime
     const documentDirectory: string | null = FileSystem.documentDirectory ?? null;
     if (!documentDirectory) {
       throw new Error('Document directory not available');

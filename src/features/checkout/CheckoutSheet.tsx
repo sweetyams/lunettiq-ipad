@@ -42,7 +42,7 @@ function sentLabel(s: { channel: SendChannel; to: string; at: string }, fr: bool
 export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance }: Props) {
   const lang = useLangStore((s) => s.uiLang);
   const fr = lang === 'fr';
-  const { visitOrders, removeVisitOrder, checkout, setCheckout, sessionId, visitPrescriptionId } = useSessionStore();
+  const { visitOrders, removeVisitOrder, checkout, setCheckout, sessionId, visitPrescriptionId, framesTried, setStep } = useSessionStore();
   const create = useCreateCheckout();
   const cancel = useCancelCheckout();
   const square = useRecordSquarePayment();
@@ -181,7 +181,7 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
 
   const insuranceRow = (
     <ListRow
-      title={fr ? 'Assurance' : 'Insurance'}
+      title={fr ? 'Assurance (facultatif)' : 'Insurance (optional)'}
       subtitle={insuranceLine(insurance ?? null, lang) ?? (fr ? 'Demandez-leur : assureur, mois de renouvellement, cycle et montant.' : 'Ask them: insurer, renewal month, cycle and amount.')}
       trailing={<Button label={insurance?.provider ? (fr ? 'Modifier' : 'Edit') : (fr ? 'Ajouter' : 'Add')} size="sm" icon={ShieldCheck} onPress={onInsurance} />}
     />
@@ -282,6 +282,29 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
                 }} />
             </View>
           </View>
+        </View>
+      </Sheet>
+    );
+  }
+
+  // ── Nothing to pay for yet ────────────────────────────────────────────
+  // Payment is for an order. With none in this visit, say what to do and take them there,
+  // instead of a muted pay button beside the insurance row (which read as "insurance required").
+  if (!visitOrders.length) {
+    const loved = framesTried.some((f) => f.verdict === 'loved' || f.verdict === 'liked');
+    const to = loved ? 'quote' : 'frames';
+    return (
+      <Sheet visible={visible} onClose={onClose} title={fr ? 'Rien à encaisser pour l’instant' : 'Nothing to pay for yet'}
+        subtitle={fr ? 'Le paiement se fait sur une commande. Cette visite n’en a pas encore.' : 'Payment is taken on an order. This visit has none yet.'}
+        primary={{ label: loved ? (fr ? 'Aller au devis' : 'Go to Quote') : (fr ? 'Choisir une monture' : 'Pick a frame'), onPress: () => { setStep(to); onClose(); } }}>
+        <View className="gap-[14px]">
+          {[
+            fr ? '1. Montures : marquez celle qu’ils prennent « J’adore ».' : '1. Frames: mark the one they’re taking as Love.',
+            fr ? '2. Devis : choisissez les verres, puis « Créer et encaisser ».' : '2. Quote: choose the lenses, then “Create order and pay”.',
+            fr ? '3. Le code QR pour payer s’affiche. L’assurance n’est pas requise.' : '3. The QR to pay comes up. Insurance is not needed.',
+          ].map((line, i) => (
+            <Text key={line} className={`text-body-md ${(loved ? i === 1 : i === 0) ? 'text-text-primary' : 'text-text-tertiary'}`}>{line}</Text>
+          ))}
         </View>
       </Sheet>
     );
