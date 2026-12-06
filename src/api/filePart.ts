@@ -6,8 +6,6 @@
  * anything is sent. It takes a part that has `name`, `type` and `bytes()`, so that is what
  * this builds, reading the file only when the request is made.
  */
-import { File } from 'expo-file-system';
-
 export interface FilePart { name: string; type: string; bytes: () => Promise<Uint8Array> }
 
 export function filePart(uri: string, name: string, type = 'image/jpeg'): Blob {
@@ -17,5 +15,7 @@ export function filePart(uri: string, name: string, type = 'image/jpeg'): Blob {
 
 /** The file's bytes, for a PUT to a signed URL. */
 export async function fileBytes(uri: string): Promise<Uint8Array> {
+  // Loaded when used: the module is native, and this file is imported by code the unit tests load.
+  const { File } = await import('expo-file-system');
   return new File(uri).bytes();
 }
