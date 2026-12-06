@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, APIError } from './client';
 import { lookupClientNames } from './clientNames';
 import { toClientLink, type FoundryClientLinkRow } from './clientLinksMapping';
+import type { TimelineEvent } from '@/src/features/client-profile/timelineRows';
 import type {
   Client,
   ClientProfile,
@@ -189,6 +190,16 @@ export function useClientOrders(clientId: string) {
     queryFn: () => api.get<ClientOrder[]>(`/api/clients/${clientId}/orders`),
     enabled: !!clientId,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Foundry's merged story of the client: appointments, Rx orders, orders, frames, merges (power-up P9). */
+export function useClientTimeline(clientId: string) {
+  return useQuery({
+    queryKey: ['clients', clientId, 'timeline'],
+    queryFn: () => api.get<TimelineEvent[]>(`/api/clients/${clientId}/timeline`),
+    enabled: !!clientId,
+    staleTime: 2 * 60 * 1000,
   });
 }
 

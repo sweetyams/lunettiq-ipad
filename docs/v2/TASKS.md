@@ -130,7 +130,7 @@ Plan and map: [12-power-up-plan.md](12-power-up-plan.md). Foundry asks: [13-foun
 | P6 | Pickup hand-over: balance, counselling, picked up | ✅ | Records the balance taken at the till (charges nothing), the dispense record when the order has an approved review, then Picked up. Not run on live: no order ready for pickup |
 | P7 | Rx expiry and "expiring soon" | ✅ | 5 years from the exam, soon within 60 days; profile, Clinical, quote. Unit tested; live has no dated Rx |
 | P8 | Follow-up tasks | ⬜ | `/api/admin/tasks`; per-client list is F4 |
-| P9 | Unified timeline in History | ⬜ | `GET /api/clients/{id}/timeline` |
+| P9 | Unified timeline in History | ✅ | Foundry orders, Rx orders, appointments, frames tried or saved, and merges join History, from `GET /api/clients/{id}/timeline`. Checked on live (Willem Shepherd: 2 Rx orders, #D124 Cancelled, #1040, frames tried on) |
 | P10 | Hold a frame for a client | ⏸ | F1: editors can't hold |
 | P11 | Ask another store for a frame | ⏸ | F2: editors can't transfer |
 | P12 | Merge duplicates (managers) | ⬜ | `POST /api/clients/{id}/merge` |

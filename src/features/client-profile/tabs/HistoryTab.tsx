@@ -2,6 +2,10 @@ import { View, Text } from 'react-native';
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react-native';
 import { useInteractions } from '@/src/api/useInteractions';
+import { useClientTimeline } from '@/src/api/useClients';
+import { useLangStore } from '@/src/i18n';
+import { timelineRows } from '../timelineRows';
+import { statusBadge } from '../clientOrders';
 import { Badge, Button, FilterChips, Section } from '@/src/ui/kit';
 import type { Interaction } from '@/src/api/interactions.types';
 
@@ -14,9 +18,9 @@ type Filter = 'all' | 'orders' | 'tryons' | 'notes' | 'visits';
 
 const MATCH: Record<Exclude<Filter, 'all'>, (t: string) => boolean> = {
   orders: (t) => t === 'purchase_assist' || t.includes('order'),
-  tryons: (t) => t === 'fitting' || t === 'tried_on' || t === 'session',
+  tryons: (t) => t === 'fitting' || t === 'tried_on' || t === 'session' || t === 'product_saved',
   notes: (t) => t === 'note',
-  visits: (t) => t === 'in_store_visit' || t === 'visit' || t === 'appointment',
+  visits: (t) => t === 'in_store_visit' || t === 'visit' || t === 'appointment' || t === 'merge',
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -34,6 +38,10 @@ const TYPE_LABEL: Record<string, string> = {
   follow_up: 'Follow-up',
   appointment: 'Appointment',
   preferences_updated: 'Preferences',
+  rx_order: 'Rx order',
+  store_order: 'Order',
+  product_saved: 'Saved',
+  merge: 'Record',
 };
 
 function titleFor(i: Interaction): string {
@@ -61,9 +69,14 @@ function dayKey(iso: string) {
 export function HistoryTab({ clientId, onAddNote }: HistoryTabProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const { data, isLoading, error } = useInteractions(clientId);
+  const lang = useLangStore((s) => s.uiLang) === 'fr' ? 'fr' : 'en';
+  // The rest of the story from Foundry's timeline; History still shows when it fails.
+  const { data: timeline } = useClientTimeline(clientId);
   const all = useMemo(
-    () => (data?.interactions ?? []).filter((i) => i.type !== 'privacy_mode_change').sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)),
-    [data],
+    () => [...(data?.interactions ?? []), ...timelineRows(Array.isArray(timeline) ? timeline : [], lang)]
+      .filter((i) => i.type !== 'privacy_mode_change')
+      .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)),
+    [data, timeline, lang],
   );
   const counts = useMemo(() => {
     const c = { all: all.length } as Record<Filter, number>;
@@ -105,6 +118,7 @@ export function HistoryTab({ clientId, onAddNote }: HistoryTabProps) {
             const d = new Date(item.occurredAt);
             const newDay = idx === 0 || dayKey(list[idx - 1]!.occurredAt) !== dayKey(item.occurredAt);
             const m = item.metadata as Record<string, unknown>;
+            const orderBadge = item.type === 'store_order' ? statusBadge(String(m.status ?? '')) : null;
             return (
               <View key={item.id} className={`flex-row gap-[16px] px-[20px] py-[14px]`}>
                 <View className="w-[88px]">
@@ -122,6 +136,7 @@ export function HistoryTab({ clientId, onAddNote }: HistoryTabProps) {
                     <Text className="text-body-md font-medium text-text-primary flex-shrink" numberOfLines={1}>{titleFor(item)}</Text>
                     <Badge>{TYPE_LABEL[item.type] ?? 'Activity'}</Badge>
                     {m.status === 'ready_for_pickup' ? <Badge tone="success" dot>Ready for pickup</Badge> : null}
+                    {orderBadge ? <Badge tone={orderBadge.tone}>{orderBadge.label}</Badge> : null}
                   </View>
                   {item.body ? <Text className="text-body-sm text-text-secondary">{item.body}</Text> : null}
                   {typeof m.staffName === 'string' ? <Text className="text-body-sm text-text-tertiary">{m.staffName}</Text> : null}
