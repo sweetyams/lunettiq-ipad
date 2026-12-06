@@ -102,7 +102,8 @@ export default function SessionWorkspaceScreen() {
     router.push(frame ? { pathname: '/clients/[id]/fitting', params: { id, productId: frame.productId, productName: frame.productName } } : `/clients/${id}/fitting`);
   };
   const inTray = useMemo(() => new Set(framesTried.map((f) => f.productId)), [framesTried]);
-  const suggested = useMemo(() => new Set((suggestions ?? []).map((s: { productId: string }) => s.productId)), [suggestions]);
+  // Foundry names suggestions by its own product id, which the catalogue list doesn't carry: match on the handle too.
+  const suggested = useMemo(() => new Set((suggestions ?? []).flatMap((s: { productId: string; handle: string | null }) => (s.handle ? [s.productId, s.handle] : [s.productId]))), [suggestions]);
 
   const sorted = useMemo(() => styleActive
     // Style finder answers: matches first (store rules, then keywords), the rest after.
@@ -110,7 +111,8 @@ export default function SessionWorkspaceScreen() {
     : [...products].sort((a, b) => {
     // While searching, keep the search's ranking; otherwise suggested frames first.
     if (search.trim()) return 0;
-    return Number(suggested.has(productKey(b))) - Number(suggested.has(productKey(a)));
+    const sug = (p: Product) => suggested.has(p.handle ?? '') || suggested.has(productKey(p));
+    return Number(sug(b)) - Number(sug(a));
   }), [products, suggested, style, styleActive, search]);
 
   const qc = useQueryClient();
@@ -193,7 +195,7 @@ export default function SessionWorkspaceScreen() {
             <View className="flex-row items-center gap-[8px] mt-[2px]">
               <StatusDot tone="success" />
               <Text className="text-body-sm text-text-tertiary" style={{ fontVariant: ['tabular-nums'] }}>
-                Visit · {elapsed} · {framesTried.length} tried{loved ? ` · ${loved} loved` : ''}
+                Visit · {elapsed} · {framesTried.filter((f) => !f.suggested || f.verdict).length} tried{loved ? ` · ${loved} loved` : ''}
               </Text>
             </View>
           </View>
@@ -270,7 +272,7 @@ export default function SessionWorkspaceScreen() {
                           <Check size={12} color={kitColors.inverse} strokeWidth={2.5} />
                           <Text className="text-body-sm font-medium text-accent-text">In tray</Text>
                         </View>
-                      ) : suggested.has(productKey(item)) ? (
+                      ) : (suggested.has(item.handle ?? '') || suggested.has(productKey(item))) ? (
                         <View className="absolute top-[8px] left-[8px]" pointerEvents="none"><Badge tone="info">Suggested</Badge></View>
                       ) : null}
                     </View>

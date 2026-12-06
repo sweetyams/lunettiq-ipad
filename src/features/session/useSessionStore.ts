@@ -18,6 +18,8 @@ export interface FrameTried {
   notes?: string;
   photoIds: string[];
   triedAt: number;
+  /** Picked for them from the lifestyle answers, not yet tried: Foundry hears of it once it has a reaction. */
+  suggested?: boolean;
   /** When the `tried_on` interaction reached Foundry. Unset = still to send. */
   syncedAt?: number;
 }

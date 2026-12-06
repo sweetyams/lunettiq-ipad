@@ -41,8 +41,11 @@ export interface ServerFrameTried {
   photoKeys: string[];
 }
 
+/** A suggestion nobody has reacted to was never tried on: it stays on the iPad. */
+const triedOn = (f: FrameTried) => !(f.suggested && !f.verdict);
+
 export function toServerFramesTried(frames: FrameTried[]): ServerFrameTried[] {
-  return frames.map((f) => ({
+  return frames.filter(triedOn).map((f) => ({
     productId: f.productId,
     ...(f.variantId ? { variantId: f.variantId } : {}),
     verdict: f.verdict ?? null,
@@ -54,5 +57,5 @@ export function toServerFramesTried(frames: FrameTried[]): ServerFrameTried[] {
 
 /** Frames whose `tried_on` interaction hasn't reached Foundry yet. */
 export function unsyncedFrames(frames: FrameTried[]): FrameTried[] {
-  return frames.filter((f) => !f.syncedAt);
+  return frames.filter((f) => !f.syncedAt && triedOn(f));
 }

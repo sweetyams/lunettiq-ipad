@@ -80,3 +80,17 @@ describe('useSessionStore server sync actions', () => {
     expect(useSessionStore.getState().framesTried[0]?.syncedAt).toBeGreaterThan(0);
   });
 });
+
+describe('suggested frames', () => {
+  it('stay off Foundry until they have a reaction', async () => {
+    const { unsyncedFrames, toServerFramesTried } = await import('@/src/features/session/sessionSync');
+    const base = { productName: 'X', photoIds: [], triedAt: 1 };
+    const frames = [
+      { ...base, id: 'a', productId: 'p1', suggested: true },
+      { ...base, id: 'b', productId: 'p2', suggested: true, verdict: 'loved' as const },
+      { ...base, id: 'c', productId: 'p3' },
+    ];
+    expect(unsyncedFrames(frames).map((f) => f.id)).toEqual(['b', 'c']);
+    expect(toServerFramesTried(frames).map((f) => f.productId)).toEqual(['p2', 'p3']);
+  });
+});

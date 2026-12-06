@@ -131,7 +131,9 @@ function TrayItem({ frame, products, open, fr, onToggle, onIntent, onSimilar }: 
         </View>
         <View className="flex-1">
           <Text className="text-body-md font-medium text-text-primary" numberOfLines={1}>{frame.productName}</Text>
-          {price ? <Text className="text-body-sm text-text-tertiary" style={{ fontVariant: ['tabular-nums'] }}>{price}</Text> : null}
+          <Text className="text-body-sm text-text-tertiary" style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+            {[price, frame.suggested && !frame.verdict ? (fr ? 'Choisie pour eux' : 'Picked for them') : null].filter(Boolean).join(' · ')}
+          </Text>
         </View>
         {open ? null : <VerdictIcons frame={frame} fr={fr} />}
       </Pressable>
@@ -265,6 +267,8 @@ export function TraySidebar() {
 
   const list = framesTried.slice().reverse();
   const loved = framesTried.filter(isLoved).length;
+  // Picked for them and not reacted to yet: in the tray, not tried.
+  const tried = framesTried.filter((f) => !f.suggested || f.verdict).length;
   const orderable = framesTried.filter(isOrderable).length;
   const sessionPath = `/clients/${activeClientId}/session`;
   const goToVisit = () => { if (!pathname?.includes(sessionPath)) router.push({ pathname: "/clients/[id]/session", params: { id: activeClientId! } }); };
@@ -307,7 +311,7 @@ export function TraySidebar() {
                 <View className="flex-1">
                   <Text className="text-heading-lg text-text-primary">{fr ? 'Plateau' : 'Tray'}</Text>
                   <Text className="text-body-sm text-text-tertiary">
-                    {fr ? `${framesTried.length} essayées · ${loved} coups de cœur` : `${framesTried.length} tried · ${loved} loved`}
+                    {fr ? `${tried} essayées · ${loved} coups de cœur` : `${tried} tried · ${loved} loved`}
                   </Text>
                 </View>
                 <Button label={fr ? 'Montrer' : 'Present'} icon={Presentation} size="sm" variant="secondary" disabled={!framesTried.length}

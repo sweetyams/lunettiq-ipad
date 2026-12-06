@@ -3,10 +3,10 @@
  * existing catalogue + tray in the visit screen. Every step reuses an existing sheet, so
  * this adds structure, not new data paths.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronRight } from 'lucide-react-native';
+import { Check, ChevronRight, Lightbulb, Sparkles } from 'lucide-react-native';
 import { useClientEnrichment } from '@/src/api/useClients';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useMultiPairQuestionnaire } from '@/src/api/useMultiPair';
@@ -31,6 +31,88 @@ import { CheckoutSheet } from '@/src/features/checkout/CheckoutSheet';
 import { InsuranceFormSheet } from '@/src/features/client-profile/InsuranceFormSheet';
 import { useClientInsurance } from '@/src/api/useInsurance';
 import { cartQuoteCents } from '@/src/api/useCheckout';
+import { useSuggestions } from '@/src/api/useSuggestions';
+import { useProducts } from '@/src/api/useProducts';
+import { productKey } from '@/src/api/products.types';
+import { trayFrameFrom } from '@/src/features/tray/TrayFrameTools';
+import { useTrayPanel } from '@/src/features/tray/TraySidebar';
+import { FramePhoto } from '@/src/ui/FramePhoto';
+import { toast } from '@/src/ui/useToastStore';
+import { frame as frameTokens } from '@/src/ui/glass';
+import { visitAdvice, type Lifestyle } from './advice';
+
+/** What to offer, said plainly (advice.ts): one card per idea, the add-on named. */
+function AdviceCards({ items }: { items: ReturnType<typeof visitAdvice> }) {
+  const fr = useLangStore((st) => st.uiLang) === 'fr';
+  if (!items.length) return null;
+  return (
+    <View className="gap-[10px]">
+      <Text className="text-body-sm font-medium text-text-tertiary uppercase">{fr ? 'À proposer' : 'Worth offering'}</Text>
+      {items.map((a) => (
+        <View key={a.key} className="flex-row items-start gap-[12px] rounded-lg border border-info-ring bg-info-soft px-[16px] py-[12px]">
+          <Lightbulb size={18} color={kitColors.icon} />
+          <View className="flex-1 gap-[2px]">
+            <View className="flex-row items-center gap-[8px] flex-wrap">
+              <Text className="text-body-md font-medium text-text-primary">{a.title}</Text>
+              {a.addOn ? <Badge tone="info">{a.addOn}</Badge> : null}
+            </View>
+            <Text className="text-body-sm text-text-secondary">{a.why}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Visits whose picks already went into the tray, so taking them out sticks. */
+const pickedFor = new Set<string>();
+
+/**
+ * Frames picked for them (Foundry's suggestions from their profile and answers) go into the tray on their own once
+ * the questions are answered (owner notes, Dec 6). They are marked as suggestions and reach Foundry only once tried.
+ */
+function PickedForThem({ clientId, ready }: { clientId: string; ready: boolean }) {
+  const fr = useLangStore((st) => st.uiLang) === 'fr';
+  const { sessionId, framesTried, addFrameTried } = useSessionStore();
+  const { data: suggestions } = useSuggestions(ready ? clientId : null, { limit: 12 });
+  const { data: productsResponse } = useProducts({ limit: 300, offset: 0 });
+  const products = useMemo(() => productsResponse?.data ?? [], [productsResponse]);
+  const showTray = useTrayPanel((st) => st.show);
+  useEffect(() => {
+    if (!ready || !sessionId || pickedFor.has(sessionId) || !suggestions?.length || !products.length) return;
+    const inTray = new Set(framesTried.map((f) => f.productId));
+    const picks = suggestions
+      // Foundry names the product by its own id, which the catalogue list doesn't carry: the handle is shared.
+      .map((sg) => products.find((p) => (sg.handle && p.handle === sg.handle) || productKey(p) === sg.productId))
+      .filter((p): p is NonNullable<typeof p> => !!p && !inTray.has(productKey(p)))
+      .slice(0, 3);
+    pickedFor.add(sessionId);
+    if (!picks.length) return;
+    picks.forEach((p, i) => addFrameTried({ ...trayFrameFrom(p), id: `${productKey(p)}-${Date.now()}-${i}`, suggested: true }));
+    toast.success(fr ? `${picks.length} montures choisies pour eux` : `${picks.length} frames picked for them`, fr ? 'Elles sont au plateau.' : 'They are in the tray.');
+  }, [ready, sessionId, suggestions, products, framesTried, addFrameTried, fr]);
+  const picked = framesTried.filter((f) => f.suggested);
+  if (!picked.length) return null;
+  return (
+    <View className="gap-[10px]">
+      <View className="flex-row items-center gap-[8px]">
+        <Sparkles size={16} color={kitColors.iconMuted} />
+        <Text className="flex-1 text-body-sm font-medium text-text-tertiary uppercase">{fr ? 'Choisies pour eux · au plateau' : 'Picked for them · in the tray'}</Text>
+        <Button label={fr ? 'Voir le plateau' : 'Open the tray'} size="sm" variant="secondary" onPress={() => showTray()} />
+      </View>
+      <View className="flex-row gap-[12px]">
+        {picked.slice(0, 4).map((f) => (
+          <Pressable key={f.id} onPress={() => showTray(f.id)} accessibilityRole="button" accessibilityLabel={f.productName} className="flex-1 gap-[6px] active:opacity-70">
+            <View className="rounded-lg overflow-hidden" style={{ aspectRatio: 4 / 3, backgroundColor: frameTokens.photo }}>
+              {f.imageUrl ? <FramePhoto url={f.imageUrl} width={400} /> : null}
+            </View>
+            <Text className="text-body-sm text-text-primary" numberOfLines={1}>{f.productName}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 /** Facts that mark steps done, from the visit store and the client's file. */
 export function useStepFacts(clientId: string, client: Client | undefined): StepFacts {
@@ -118,6 +200,10 @@ export function WelcomeStep({ client }: { client: Client }) {
   const tr = useT();
   const { purposes, togglePurpose, sessionNotes, setSessionNotes } = useSessionStore();
   const first = client.firstName || tr('floor.client');
+  const fr = useLangStore((st) => st.uiLang) === 'fr';
+  // A returning client's saved answers count here too; a new one's arrive at Lifestyle.
+  const { answers } = useLifestyleQuiz(client.id);
+  const advice = visitAdvice(purposes, answers as Lifestyle, fr);
   return (
     <StepPage title={tr('visit.welcomeTitle', { name: first })} hint={tr('visit.welcomeHint')}>
       <ChoiceChips
@@ -128,6 +214,7 @@ export function WelcomeStep({ client }: { client: Client }) {
           for (const p of VISIT_PURPOSES) if (next.includes(p) !== purposes.includes(p)) togglePurpose(p);
         }}
       />
+      <AdviceCards items={advice} />
       <TextField label={tr('visit.notes')} hint={tr('visit.notesHint')} value={sessionNotes} onChangeText={setSessionNotes} placeholder={tr('visit.notesPlaceholder')} multiline />
     </StepPage>
   );
@@ -204,6 +291,9 @@ export function LifestyleStep({ client, done }: { client: Client; done: boolean 
   const [at, setAt] = useState<number | null>(null);
   const { steps, answers } = useLifestyleQuiz(client.id);
   const any = steps.some((s) => answerLabel(answers, s));
+  const fr = useLangStore((st) => st.uiLang) === 'fr';
+  const purposes = useSessionStore((st) => st.purposes);
+  const advice = any ? visitAdvice(purposes, answers as Lifestyle, fr) : [];
   return (
     <StepPage title={tr('visit.lifestyleTitle')} hint={any ? tr('visit.lifestyleReview') : tr('visit.lifestyleHint')}>
       {any ? (
@@ -225,6 +315,9 @@ export function LifestyleStep({ client, done }: { client: Client; done: boolean 
       <View className="flex-row">
         <Button label={any ? tr('visit.lifestyleAgain') : tr('visit.openQuestionnaire')} variant={done || any ? 'secondary' : 'primary'} size="lg" onPress={() => setAt(-1)} />
       </View>
+      {/* As soon as the answers are in: what to offer, and frames picked for them already in the tray. */}
+      <AdviceCards items={advice} />
+      <PickedForThem clientId={client.id} ready={any} />
       {at != null ? <LifestyleQuestionnaireSheet clientId={client.id} visible startAt={at >= 0 ? at : undefined} onClose={() => setAt(null)} /> : null}
     </StepPage>
   );
