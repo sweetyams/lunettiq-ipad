@@ -68,6 +68,8 @@ export interface OrderItem {
   stage: OrderStage;
   state: string;
   clientId: string | null;
+  /** Foundry's raw customer id when it differs from the canonical one (a merged client). */
+  rawCustomerId?: string | null;
   clientName: string;
   /** "Hatley Tortoise · Progressive" */
   description: string;
@@ -118,6 +120,7 @@ export function toOrderItem(row: FoundryRxOrderRow, now = Date.now()): OrderItem
     stage: STATE_TO_STAGE[row.state] ?? 'pending_approval',
     state: row.state,
     clientId: row.canonicalCustomerId ?? row.customerId ?? null,
+    rawCustomerId: row.customerId ?? null,
     clientName: row.customerName?.trim() || 'Client',
     description: parts.join(' · ') || 'Rx order',
     frameSku: row.frameSku ?? null,

@@ -13,7 +13,8 @@ import { useProductFamily } from '@/src/api/useProductFamily';
 import type { ProductSibling } from '@/src/api/families.types';
 import { productKey, type Product } from '@/src/api/products.types';
 import { familyView } from '@/src/ui/ColourSiblings';
-import { FrameSwatch } from '@/src/ui/ColourSiblings';
+import { FrameSwatch, stockWords } from '@/src/ui/ColourSiblings';
+import { useFamilyStock } from '@/src/api/useFamilyStock';
 import { sizedImage } from '@/src/ui/imageUrl';
 import { frame as frameTokens } from '@/src/ui/glass';
 import { Badge, Button, kitColors } from '@/src/ui/kit';
@@ -93,6 +94,7 @@ export function TrayFrameTools({ frame, products, fr, onLenses, colours = false 
 }) {
   const { framesTried, addFrameTried, swapFrameTried, removeFrameTried } = useSessionStore();
   const fam = useTrayFamily(frame, products);
+  const stockOf = useFamilyStock(colours ? frame.productId : null).of;
   const inTray = (key: string) => framesTried.some((f) => f.productId === key);
 
   const swapTo = (p: Product | undefined, what: string) => {
@@ -124,13 +126,15 @@ export function TrayFrameTools({ frame, products, fr, onLenses, colours = false 
               const p = fam.productOf(c);
               const there = !mine && !!p && inTray(productKey(p));
               const name = titleCase(c.colour ?? c.title);
+              const stock = stockOf({ handle: c.handle });
+              const words = stockWords(stock, fr);
               return (
                 <Pressable key={c.handle} disabled={mine}
                   onPress={() => addAlso(p, name)}
                   onLongPress={() => swapTo(p, name)}
                   delayLongPress={350}
                   accessibilityRole="button"
-                  accessibilityLabel={mine ? `${name}, this frame` : `${name}. Tap to add to the tray, hold to switch to it.`}
+                  accessibilityLabel={`${name}${words ? `, ${words}` : ''}. ${mine ? 'This frame.' : 'Tap to add to the tray, hold to switch to it.'}`}
                   accessibilityActions={[{ name: 'longpress', label: fr ? 'Changer pour cette couleur' : 'Switch to this colour' }]}
                   onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'longpress') swapTo(p, name); }}>
                   {({ pressed }) => (
@@ -139,6 +143,7 @@ export function TrayFrameTools({ frame, products, fr, onLenses, colours = false 
                         ? <Image source={{ uri: sizedImage(c.image, 128) }} style={{ width: 40, height: 28, borderRadius: 14, backgroundColor: frameTokens.photo }} contentFit="cover" accessibilityIgnoresInvertColors />
                         : <FrameSwatch sibling={c} size={20} />}
                       <Text className={`text-body-sm ${mine ? 'text-text-primary font-medium' : 'text-text-secondary'}`}>{name}</Text>
+                      {words ? <Text className={`text-body-sm ${stock?.state === 'here' ? 'text-success' : stock?.state === 'elsewhere' ? 'text-warning' : 'text-text-dim'}`}>{words}</Text> : null}
                       {mine || there ? null : <Plus size={14} color={kitColors.iconMuted} />}
                     </View>
                   )}

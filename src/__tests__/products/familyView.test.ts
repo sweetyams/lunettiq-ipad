@@ -5,6 +5,7 @@ vi.mock('expo-image', () => ({ Image: () => null }));
 vi.mock('react-native', () => ({ View: () => null, Text: () => null, ScrollView: () => null, Pressable: () => null }));
 vi.mock('@/src/ui/imageUrl', () => ({ sizedImage: (u: string) => u }));
 vi.mock('@/src/api/useProductFamily', () => ({ useProductFamily: () => ({ data: undefined }) }));
+vi.mock('@/src/api/useFamilyStock', () => ({ useFamilyStock: () => ({ of: () => undefined }) }));
 
 import { familyView } from '@/src/ui/ColourSiblings';
 import type { ProductSibling } from '@/src/api/families.types';

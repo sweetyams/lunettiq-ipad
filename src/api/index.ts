@@ -45,7 +45,6 @@ export type {
   CreateInteractionParams,
   UpdateInteractionParams,
   ClientOrder,
-  OrderLineItem,
   PrescriptionEye,
   WishlistItem,
   WishlistProduct,

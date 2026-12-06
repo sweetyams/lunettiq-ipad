@@ -7,6 +7,9 @@ import { FilterChips } from '@/src/ui/kit/FilterChips';
 import { useProductFamily } from '@/src/api/useProductFamily';
 import type { ProductSibling } from '@/src/api/families.types';
 import { colourFromName } from '@/src/features/products/colourNames';
+import { useFamilyStock } from '@/src/api/useFamilyStock';
+import type { FrameStock } from '@/src/api/familyStock';
+import { kitColors } from '@/src/ui/kit/colors';
 
 interface ColourSiblingsProps {
   productId: string;
@@ -41,18 +44,37 @@ const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerC
  * One colour of the family as a dot: the store's swatch, else the colour its name stands for,
  * else (a name that says nothing) the middle of the frame's own photo. The current colour has a ring.
  */
-function ColourDot({ sibling, isCurrent, onPress }: { sibling: ProductSibling; isCurrent: boolean; onPress: () => void }) {
+/** Words for a colour's stock, for its label and the screen reader. */
+export function stockWords(s: FrameStock | undefined, fr = false): string | null {
+  if (!s) return null;
+  if (s.state === 'here') return fr ? `${s.here} ici` : `${s.here} here`;
+  if (s.state === 'elsewhere') return fr ? `à ${s.elsewhere[0]!.name}` : `at ${s.elsewhere[0]!.name}`;
+  return fr ? 'aucune en magasin' : 'none in any store';
+}
+
+/** A small mark on a colour: filled green in this store, amber in another, a hollow ring in none. */
+export function StockMark({ stock, size = 12 }: { stock: FrameStock | undefined; size?: number }) {
+  if (!stock) return null;
+  const fill = stock.state === 'here' ? kitColors.success : stock.state === 'elsewhere' ? kitColors.warning : 'transparent';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', right: 2, bottom: 2, width: size, height: size, borderRadius: size / 2, backgroundColor: fill, borderWidth: 2, borderColor: stock.state === 'none' ? kitColors.textTertiary : kitColors.inverse }} />
+  );
+}
+
+function ColourDot({ sibling, isCurrent, onPress, stock }: { sibling: ProductSibling; isCurrent: boolean; onPress: () => void; stock?: FrameStock }) {
   const name = titleCase(sibling.colour ?? sibling.title);
+  const words = stockWords(stock);
   const named = sibling.swatchImage || sibling.colourHex ? null : colourFromName(sibling.colour);
   const size = 34;
   return (
-    <Pressable onPress={onPress} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${name}${isCurrent ? ', current' : ''}`} accessibilityState={{ selected: isCurrent }}>
+    <Pressable onPress={onPress} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${name}${isCurrent ? ', current' : ''}${words ? `, ${words}` : ''}`} accessibilityState={{ selected: isCurrent }}>
       {({ pressed }) => (
         <View className={`w-[46px] h-[46px] rounded-full items-center justify-center border-2 ${isCurrent ? 'border-accent' : 'border-transparent'}`} style={{ opacity: pressed ? 0.7 : 1 }}>
           {sibling.swatchImage || sibling.colourHex ? <FrameSwatch sibling={sibling} size={size} />
             : named ? <FrameSwatch sibling={{ colourHex: named.hex, colourHex2: named.hex2 }} size={size} />
             : sibling.image ? <Image source={{ uri: sizedImage(sibling.image, 128) }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" accessibilityIgnoresInvertColors />
             : <View className="bg-bg-elevated items-center justify-center" style={{ width: size, height: size, borderRadius: size / 2 }}><Text className="text-body-sm text-text-secondary">{name.charAt(0)}</Text></View>}
+          <StockMark stock={stock} />
         </View>
       )}
     </Pressable>
@@ -93,6 +115,7 @@ export function familyView(siblings: ProductSibling[], current: { handle?: strin
 export function ColourSiblings({ productId, currentHandle, type }: ColourSiblingsProps) {
   const router = useRouter();
   const { data: family } = useProductFamily(productId);
+  const stockOf = useFamilyStock(productId).of;
   const view = useMemo(
     () => familyView(family?.siblings ?? [], { handle: currentHandle, shopifyId: productId }, type ?? null),
     [family?.siblings, currentHandle, productId, type],
@@ -141,6 +164,7 @@ export function ColourSiblings({ productId, currentHandle, type }: ColourSibling
                 sibling={sibling}
                 isCurrent={sibling.handle === currentHandle || sibling.shopifyId === productId}
                 onPress={() => handleSiblingPress(sibling)}
+                stock={stockOf({ handle: sibling.handle })}
               />
             ))}
           </View>

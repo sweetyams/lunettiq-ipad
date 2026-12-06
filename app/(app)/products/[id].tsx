@@ -13,6 +13,8 @@ import { pickFrameVariant, hasRealOptions, eyewearType, parseFrameTitle, groupBy
 import { frameSizes } from '@/src/features/products/sizing';
 import { frameSpecs, frameCallouts, lowStockCount, metaValue } from '@/src/features/products/specs';
 import { useRelatedProducts } from '@/src/api/useRelatedProducts';
+import { useFamilyStock } from '@/src/api/useFamilyStock';
+import { stockLine } from '@/src/api/familyStock';
 import { useProducts } from '@/src/api/useProducts';
 import { relatedGroups, type RelatedInput } from '@/src/features/products/related';
 import { PhotoPager } from '@/src/features/products/FrameViews';
@@ -74,6 +76,7 @@ export default function ProductDetailScreen() {
   const { data: suggestions } = useSuggestions(inVisit ? activeClientId : null, { limit: 50 });
   const { data: enhancement } = useProductEnhancement(product?.shopifyId ?? null);
   const logInteraction = useCreateProductInteraction();
+  const familyStock = useFamilyStock(product?.shopifyId);
   const addToWishlist = useAddToWishlist();
 
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -127,7 +130,9 @@ export default function ProductDetailScreen() {
   // Foundry's online count where it decides (sellableQuantity), else the store's on-hand.
   const units = variant?.sellableQuantity ?? variant?.inventoryQuantity;
   const fewLeft = variant?.availableForSale ? lowStockCount(units) : null;
-  const stock = variant ? (!variant.availableForSale ? 'out' : (units ?? 99) <= 3 ? 'low' : 'in') : product.viewHints?.stockBucket;
+  // Each store's count when Foundry links the frame to a stock item (P1), else the storefront's guess.
+  const stores = familyStock.of({ handle: product.handle, id: product.id });
+  const stock = stores ? null : variant ? (!variant.availableForSale ? 'out' : (units ?? 99) <= 3 ? 'low' : 'in') : product.viewHints?.stockBucket;
   const images = product.images.length ? product.images : variant?.imageUrl ? [{ url: variant.imageUrl, alt: title }] : [];
   const addToTray = () => {
     if (inTray) return;
@@ -195,12 +200,16 @@ export default function ProductDetailScreen() {
     specs.length ? { key: 'specs', weight: 2 + specs.length, node: <Section title="Specs"><KeyValue dense rows={specs} /></Section> } : null,
     roomy ? null : { key: 'included', weight: 2 + callouts.length, node: <Section title="Included">{calloutLines}</Section> },
     onPromo && promo?.messages?.banner?.en ? { key: 'promo', weight: lines(promo.messages.banner.en), node: <Section title={promo.title?.en ?? 'Promotion'}><Text className="text-body-md text-text-primary">{promo.messages.banner.en}</Text></Section> } : null,
-    staff && variant && (variant.sku || variant.inventoryQuantity != null) ? {
-      key: 'stock', weight: 4, node: (
+    staff && (stores || (variant && (variant.sku || variant.inventoryQuantity != null))) ? {
+      key: 'stock', weight: 3 + (stores ? 1 + stores.elsewhere.length : 1), node: (
         <Section title="Stock">
-          <KeyValue mono rows={[
-            { label: 'SKU', value: variant.sku },
-            { label: 'On hand', value: variant.inventoryQuantity != null ? String(variant.inventoryQuantity) : null },
+          <KeyValue mono rows={stores ? [
+            { label: 'This store', value: String(stores.here) },
+            ...stores.elsewhere.map((s) => ({ label: s.name, value: String(s.available) })),
+            { label: 'SKU', value: variant?.sku ?? null },
+          ] : [
+            { label: 'SKU', value: variant?.sku ?? null },
+            { label: 'On hand', value: variant?.inventoryQuantity != null ? String(variant.inventoryQuantity) : null },
           ]} />
         </Section>
       ),
@@ -263,12 +272,18 @@ export default function ProductDetailScreen() {
                   <Text className="text-heading-lg text-text-primary" style={{ fontVariant: ['tabular-nums'] }}>{formatPrice(variant?.price ?? product.priceMin)}</Text>
                 ) : null}
                 {staff && variant?.compareAtPrice ? <Text className="text-body-md text-text-tertiary line-through">{formatPrice(variant.compareAtPrice)}</Text> : null}
+                {stores ? (
+                  stores.state === 'here' ? <Badge tone={stores.here <= 1 ? 'warning' : 'success'} dot>{stores.here <= 1 ? 'Last one here' : 'In stock here'}</Badge>
+                    : stores.state === 'elsewhere' ? <Badge tone="warning">{`At ${stores.elsewhere[0]!.name}`}</Badge>
+                    : <Badge tone="danger">Out of stock</Badge>
+                ) : null}
                 {stock === 'out' ? <Badge tone="danger">Out of stock</Badge> : stock === 'low' ? <Badge tone="warning">Low stock</Badge> : stock === 'in' ? <Badge tone="success" dot>In stock</Badge> : null}
                 {inTray ? <Badge tone="info">In the tray</Badge> : null}
                 {onPromo && promo?.messages?.badge?.en ? <Badge tone="info">{promo.messages.badge.en}</Badge> : null}
                 {productBadge ? <Badge>{productBadge}</Badge> : null}
-                {fewLeft ? <Badge tone="warning">{`Only ${fewLeft} left`}</Badge> : null}
+                {fewLeft && !stores ? <Badge tone="warning">{`Only ${fewLeft} left`}</Badge> : null}
               </View>
+              {staff && stores ? <Text className="text-body-sm text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{stockLine(stores)}</Text> : null}
             </View>
 
             {fit && fit.score >= 3 ? (

@@ -8,6 +8,7 @@ import { usePrivacyStore } from '@/src/features/privacy/PrivacyModeProvider';
 import { Badge, Button, KeyValue, Section, StatusDot, formatDate, formatDollars, formatPhone } from '@/src/ui/kit';
 import type { ClientProfile, WishlistItem } from '@/src/api/clients.types';
 import { HandoffSection, CollectionSection } from '../ClientFileSections';
+import { RxOrdersSection, PurchasesSection } from '../ClientOrdersSections';
 
 export type ProfileSheet = 'insurance' | 'lifestyle' | 'multipair' | 'preferences' | 'contact' | 'notes' | 'tags';
 
@@ -146,6 +147,9 @@ export function OverviewTab({ clientId, client, onOpenSheet }: OverviewTabProps)
 
       {/* Right column: what we can do for them */}
       <View className="flex-1 gap-[20px]">
+        <RxOrdersSection clientId={clientId} staff={staff} />
+        {staff ? <PurchasesSection clientId={clientId} /> : null}
+
         <Section title="Multi-pair">
           <Text className="text-body-md text-text-secondary">
             {ready

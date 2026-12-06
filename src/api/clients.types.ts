@@ -153,27 +153,19 @@ export interface UpdateInteractionParams {
 
 // ─── Orders ──────────────────────────────────────────────────
 
+/**
+ * One row of `GET /api/clients/{id}/orders`: Foundry, Shopify and Square orders merged, newest first.
+ * `total` is integer cents. No line items yet (Foundry ask F5).
+ */
 export interface ClientOrder {
   id: string;
-  orderNumber: string;
+  orderNumber: string | null;
+  /** Foundry's status, Shopify's financial status (paid, refunded…) or Square's state. */
   status: string;
-  financialStatus: string;
-  fulfillmentStatus: string | null;
-  totalPrice: number;
-  currency: string;
-  lineItems: OrderLineItem[] | undefined;
+  /** shopify, square, or the Foundry source (ipad, menu, import…). */
+  source: string;
+  total: number | null;
   createdAt: string;
-}
-
-export interface OrderLineItem {
-  id: string;
-  productId: string | null;
-  variantId: string | null;
-  title: string;
-  variantTitle: string | null;
-  quantity: number;
-  price: number;
-  image: string | null;
 }
 
 // ─── Prescriptions ───────────────────────────────────────────
