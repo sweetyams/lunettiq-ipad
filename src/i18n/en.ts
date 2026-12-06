@@ -169,10 +169,10 @@ export const en = {
   },
   quiz: {
     back: 'Back', next: 'Next', skip: 'Skip', close: 'Close', of: '{i} of {n}', several: 'Pick all that apply.',
-    styleTitle: 'Find their style', styleDone: 'Show their frames',
-    lifeTitle: 'Lifestyle', lifeDone: 'Save lifestyle', lifeSaved: 'Lifestyle saved', lifeFailTitle: 'Couldn’t save', lifeFailBody: 'Check the connection and try again. Answers are still here.',
-    work: 'Where do they work?', screens: 'How long on screens a day?', outdoors: 'How much time outdoors?', driving: 'How much do they drive?',
-    glare: 'Does bright light bother them?', sports: 'Any sports?', hobbies: 'What do they love doing?', concern: 'What matters most in their glasses?', pairs: 'How many pairs do they wear today?',
+    styleTitle: 'Find your style', styleDone: 'Show me frames',
+    lifeTitle: 'A little about you', lifeDone: 'Done', lifeSaved: 'Lifestyle saved', lifeFailTitle: 'Couldn’t save', lifeFailBody: 'Check the connection and try again. Answers are still here.',
+    work: 'Where do you work?', screens: 'How long are you on screens each day?', outdoors: 'How much time do you spend outdoors?', driving: 'How much do you drive?',
+    glare: 'Does bright light bother you?', sports: 'Do you play any sports?', hobbies: 'What do you love doing?', concern: 'What matters most to you in your glasses?', pairs: 'How many pairs do you wear today?',
   },
   tray: {
     button: 'Tray', buttonCount: 'Tray · {count}', title: 'Tray', subtitle: 'No client yet. Nothing is saved until you choose who this is.',

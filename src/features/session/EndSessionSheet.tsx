@@ -227,7 +227,7 @@ export function EndSessionSheet({ visible, onDismiss, onComplete }: EndSessionSh
     if (messageNow) {
       const names = (lovedFrames.length ? lovedFrames : framesTried).map((f) => f.productName);
       setAfterMessage({
-        recipient: { firstName: activeClient?.firstName, phone: activeClient?.phone, email: activeClient?.email, language },
+        recipient: { clientId: activeClientId, firstName: activeClient?.firstName, phone: activeClient?.phone, email: activeClient?.email, language },
         template: OUTCOME_TEMPLATE[outcome],
         frames: joinFrames(names, language),
       });

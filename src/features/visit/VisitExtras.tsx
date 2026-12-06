@@ -8,10 +8,9 @@
  * - SecondPairPrompt: when the tray narrows to two favourites.
  */
 import { Backdrop, glass, frame as frameTokens } from '@/src/ui/glass';
-import { FrameSwatch } from '@/src/ui/ColourSiblings';
 import { useLayout } from '@/src/ui/layout';
 import { useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Share } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { Modal } from '@/src/ui/Modal';
 import { Image } from 'expo-image';
 import { sizedImage } from '@/src/ui/imageUrl';
@@ -21,7 +20,6 @@ import { toast } from '@/src/ui/useToastStore';
 import { useLangStore, useT, type Lang } from '@/src/i18n';
 import { StepThrough, quizLabels, type QuizAnswers, type QuizStep } from '@/src/features/quiz';
 import { useProduct } from '@/src/api/useProducts';
-import { useProductFamily } from '@/src/api/useProductFamily';
 import { usePrescriptions } from '@/src/api/usePrescriptions';
 import { useClient, useUpdateClient } from '@/src/api/useClients';
 import { useSessionStore, type FrameTried } from '@/src/features/session/useSessionStore';
@@ -30,29 +28,21 @@ import { MessageSheet } from '@/src/features/messages/MessageSheet';
 import { joinFrames } from '@/src/features/messages/templates';
 import { frameSizeOf, rxFitFlags } from './rxFit';
 import { STYLE_QUESTIONS, namedPicks, type StyleAnswers } from './styleFinder';
+import type { Product } from '@/src/api/products.types';
+import { FrameKindBadge, SimilarFrames, TrayFrameTools } from '@/src/features/tray/TrayFrameTools';
 
-const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const isLoved = (f: FrameTried) => f.verdict === 'loved' || f.verdict === 'liked';
+/** Love or Maybe: both can be ordered. */
+const isOrderable = (f: FrameTried) => isLoved(f) || f.verdict === 'unsure';
 
 // ─── Tray ────────────────────────────────────────────────────────────────────
 
-function TrayFrame({ frame, clientId, lang, onOrder, first }: { frame: FrameTried; clientId: string; lang: Lang; onOrder: (f: FrameTried) => void; first: boolean }) {
+function TrayFrame({ frame, clientId, lang, onOrder, onLenses, products, first }: { frame: FrameTried; clientId: string; lang: Lang; onOrder: (f: FrameTried) => void; onLenses?: (f: FrameTried) => void; products: Product[]; first: boolean }) {
   const fr = lang === 'fr';
   const { updateFrameVerdict } = useSessionStore();
   const { data: product } = useProduct(frame.productId);
-  const { data: family } = useProductFamily(frame.productId);
   const { data: rx } = usePrescriptions({ clientId });
   const flags = useMemo(() => (product ? rxFitFlags(rx?.[0], frameSizeOf(product)) : []), [product, rx]);
-  // One chip per colour (a colour often exists as optical and as sun), this frame's first.
-  const colours = useMemo(() => {
-    const seen = new Set<string>();
-    return (family?.siblings ?? []).filter((c) => {
-      const key = (c.colour ?? '').trim().toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).slice(0, 8);
-  }, [family]);
   const features = (product?.tags ?? []).filter((t) => !/^(member-|_|draft)/.test(t)).slice(0, 6);
   const price = product?.priceMin ? `$${Number(product.priceMin).toFixed(0)}` : null;
   const narrow = useLayout().width < 600;
@@ -65,22 +55,9 @@ function TrayFrame({ frame, clientId, lang, onOrder, first }: { frame: FrameTrie
       <View className="flex-1 gap-[10px]">
         <View className="flex-row items-center gap-[10px]">
           <Text className="flex-1 text-heading-lg text-text-primary" numberOfLines={2}>{frame.productName}</Text>
+          <FrameKindBadge frame={frame} products={products} fr={fr} />
           {price ? <Text className="text-body-md text-text-secondary" style={{ fontVariant: ['tabular-nums'] }}>{price}</Text> : null}
         </View>
-        {colours.length ? (
-          <View className="flex-row items-center gap-[6px] flex-wrap">
-            {colours.map((c) => (
-              <View key={c.handle} accessibilityLabel={c.colour ?? ''} className="flex-row items-center gap-[8px] border border-border rounded-full pl-[4px] pr-[12px] py-[4px]">
-                {/* The frame itself in that colour: a photo cannot be the wrong green. The swatch
-                    (the site's own dot) stands in only when there is no photo. */}
-                {c.image
-                  ? <Image source={{ uri: sizedImage(c.image, 128) }} style={{ width: 40, height: 28, borderRadius: 14, backgroundColor: frameTokens.photo }} contentFit="cover" accessibilityIgnoresInvertColors />
-                  : <FrameSwatch sibling={c} size={20} />}
-                <Text className="text-body-sm text-text-secondary">{titleCase(c.colour ?? '')}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
         {features.length ? <Text className="text-body-sm text-text-tertiary" numberOfLines={2}>{features.join(' · ')}</Text> : null}
         {flags.map((f) => (
           <View key={f.key} className="flex-row items-start gap-[8px]">
@@ -91,15 +68,17 @@ function TrayFrame({ frame, clientId, lang, onOrder, first }: { frame: FrameTrie
         <View className="flex-row items-center gap-[10px] mt-[4px]">
           <VerdictPicker value={frame.verdict} onChange={(v) => updateFrameVerdict(frame.id, v)} label={frame.productName} />
           <View className="flex-1" />
-          {isLoved(frame) ? <Button label={fr ? 'Commander' : 'Order'} size="sm" variant="primary" onPress={() => onOrder(frame)} /> : null}
+          {isOrderable(frame) ? <Button label={fr ? 'Commander' : 'Order'} size="sm" variant="primary" onPress={() => onOrder(frame)} /> : null}
         </View>
+        <TrayFrameTools frame={frame} products={products} fr={fr} onLenses={onLenses} colours />
+        <SimilarFrames frame={frame} products={products} fr={fr} />
       </View>
     </View>
   );
 }
 
-export function TraySheet({ visible, onClose, clientId, onOrder, onAddOn }: {
-  visible: boolean; onClose: () => void; clientId: string; onOrder: (f: FrameTried) => void; onAddOn?: () => void;
+export function TraySheet({ visible, onClose, clientId, products, onOrder, onLenses, onAddOn }: {
+  visible: boolean; onClose: () => void; clientId: string; products: Product[]; onOrder: (f: FrameTried) => void; onLenses?: (f: FrameTried) => void; onAddOn?: () => void;
 }) {
   const lang = useLangStore((s) => s.uiLang);
   const fr = lang === 'fr';
@@ -121,7 +100,7 @@ export function TraySheet({ visible, onClose, clientId, onOrder, onAddOn }: {
         <SecondPairPrompt />
         {list.length === 0
           ? <Text className="text-body-md text-text-tertiary py-[24px]">{fr ? 'Rien ici encore.' : 'Nothing here yet.'}</Text>
-          : list.map((f, i) => <TrayFrame key={f.id} first={i === 0} frame={f} clientId={clientId} lang={lang} onOrder={(x) => { onClose(); onOrder(x); }} />)}
+          : list.map((f, i) => <TrayFrame key={f.id} first={i === 0} frame={f} clientId={clientId} lang={lang} products={products} onLenses={onLenses} onOrder={(x) => { onClose(); onOrder(x); }} />)}
       </View>
     </Sheet>
   );
@@ -165,23 +144,22 @@ export function StyleFinderSheet({ visible, onClose, initial, onApply }: {
       doneLabel={tr('quiz.styleDone')}
       note={(a) => namedPicks(a as StyleAnswers).map((p) => p.why[lang]).join('  ·  ') || null}
       onDone={(a) => { onApply(a as StyleAnswers); onClose(); }}
+      onExit={(a) => { onApply(a as StyleAnswers); onClose(); }}
       labels={quizLabels(tr)} />
   );
 }
 
 // ─── Client-facing presentation ──────────────────────────────────────────────
 
-export function PresentationView({ visible, onClose, clientFirstName }: { visible: boolean; onClose: () => void; clientFirstName?: string | null }) {
+export function PresentationView({ visible, onClose, clientFirstName, clientId }: { visible: boolean; onClose: () => void; clientFirstName?: string | null; clientId?: string }) {
   const lang = useLangStore((s) => s.clientLang);
   const fr = lang === 'fr';
   const frames = useSessionStore((s) => s.framesTried);
   const shown = frames.filter(isLoved).length ? frames.filter(isLoved) : frames;
-  const share = async () => {
-    const names = joinFrames(shown.map((f) => f.productName), lang);
-    try {
-      await Share.share({ message: fr ? `Ma sélection chez Lunettiq : ${names}` : `My selection from Lunettiq: ${names}` });
-    } catch { /* dismissed */ }
-  };
+  // Send, not share: the store emails or texts their selection (no copy into Mail or Messages).
+  const { data: client } = useClient(clientId ?? '');
+  const [sending, setSending] = useState(false);
+  const share = () => setSending(true);
   // Over the page, not instead of it: a full-screen modal removes the page under it, and the
   // empty (white) window shows through while this fades out.
   return (
@@ -197,7 +175,7 @@ export function PresentationView({ visible, onClose, clientFirstName }: { visibl
               {clientFirstName ? (fr ? `La sélection de ${clientFirstName}` : `${clientFirstName}’s selection`) : (fr ? 'Votre sélection' : 'Your selection')}
             </Text>
           </View>
-          {shown.length ? <Button label={fr ? 'Partager' : 'Share'} icon={Share2} variant="ghost" onPress={share} /> : null}
+          {shown.length && clientId ? <Button label={fr ? 'M’envoyer ma sélection' : 'Send me my selection'} icon={Share2} variant="ghost" onPress={share} /> : null}
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={fr ? 'Fermer' : 'Close'} className="w-[52px] h-[52px] items-center justify-center">
             <X size={26} color={kitColors.icon} />
           </Pressable>
@@ -215,6 +193,12 @@ export function PresentationView({ visible, onClose, clientFirstName }: { visibl
           ))}
         </ScrollView>
       </View>
+      {sending && clientId ? (
+        <MessageSheet visible onClose={() => setSending(false)}
+          recipient={{ clientId, firstName: client?.firstName, phone: client?.phone, email: client?.email, language: lang }}
+          templates={['visit_choices']}
+          vars={{ frames: joinFrames(shown.map((f) => f.productName), lang) }} />
+      ) : null}
     </Modal>
   );
 }
@@ -257,7 +241,7 @@ export function ContactCaptureSheet({ visible, onClose, clientId }: { visible: b
   if (compose) {
     return (
       <MessageSheet visible onClose={() => { setCompose(false); onClose(); }}
-        recipient={{ firstName: firstName || client?.firstName, phone, email, language: lang }}
+        recipient={{ clientId, firstName: firstName || client?.firstName, phone, email, language: lang }}
         templates={['visit_choices']}
         vars={{ frames: joinFrames((loved.length ? loved : frames).map((f) => f.productName), lang) }} />
     );

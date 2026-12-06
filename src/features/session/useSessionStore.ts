@@ -91,6 +91,8 @@ interface SessionActions {
   // During session
   addFrameTried: (frame: FrameTried) => void;
   removeFrameTried: (id: string) => void;
+  /** Another colour or version of a tray frame in its place: the reaction, notes and photos stay. */
+  swapFrameTried: (id: string, next: Pick<FrameTried, 'productId' | 'productName' | 'imageUrl' | 'variantId'>) => void;
   updateFrameVerdict: (id: string, verdict: FrameTried['verdict']) => void;
   markFrameSynced: (id: string) => void;
   setSessionNotes: (notes: string) => void;
@@ -217,6 +219,13 @@ export const useSessionStore = create<SessionState & SessionActions>()(
       removeFrameTried: (id: string) => {
         set((state) => ({
           framesTried: state.framesTried.filter((f) => f.id !== id),
+        }));
+      },
+
+      swapFrameTried: (id, next) => {
+        set((state) => ({
+          // Unsent again, so Foundry hears they tried the new one on.
+          framesTried: state.framesTried.map((f) => (f.id === id ? { ...f, ...next, syncedAt: undefined } : f)),
         }));
       },
 

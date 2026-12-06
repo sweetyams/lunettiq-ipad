@@ -6,8 +6,8 @@
  * Then the receipt (D3): send now, date it later, or print.
  */
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, ActivityIndicator, Share } from 'react-native';
-import { CheckCircle2, CreditCard, Mail, MessageSquare, QrCode as QrIcon, Share2, ShieldCheck, Trash2 } from 'lucide-react-native';
+import { View, Text, ActivityIndicator } from 'react-native';
+import { CheckCircle2, CreditCard, Mail, MessageSquare, QrCode as QrIcon, ShieldCheck, Trash2 } from 'lucide-react-native';
 import { Badge, Button, KeyValue, ListRow, QrCode, Section, Sheet, TextField, formatDollars, kitColors } from '@/src/ui/kit';
 import { toast } from '@/src/ui/useToastStore';
 import { describeError } from '@/src/ui/kit/states';
@@ -126,14 +126,6 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
     }
   };
 
-  const shareLink = async () => {
-    if (!checkout) return;
-    const first = client.firstName?.trim();
-    const msg = fr
-      ? `${first ? `Bonjour ${first}, voici` : 'Voici'} le lien pour payer votre commande Lunettiq : ${checkout.invoiceUrl}`
-      : `${first ? `Hi ${first}, here’s` : 'Here’s'} the link to pay for your Lunettiq order: ${checkout.invoiceUrl}`;
-    try { await Share.share({ message: msg }); } catch { /* dismissed */ }
-  };
 
   const openSend = (channel: SendChannel) => {
     setSendVia(channel);
@@ -157,16 +149,14 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
         toast.error(fr ? 'Lien non envoyé' : 'Couldn’t send the link', describeError(e).message);
         return;
       }
-      // Foundry can't send this way (no provider, or an older Foundry): hand it to the iPad's own share sheet.
+      // Foundry couldn't send it. No hand-off to Mail or Messages: staff try the other channel, or the QR.
       toast.error(
         fr ? 'Lien non envoyé' : 'Couldn’t send the link',
         code === 'SHOPIFY_WRITE_BLOCKED' ? checkoutError(e)
           : channel === 'sms'
-          ? (fr ? 'Les textos ne sont pas configurés. Envoyez-le depuis l’iPad.' : 'Texting isn’t set up for this store. Send it from the iPad instead.')
-          : (fr ? 'Le courriel n’est pas parti. Envoyez-le depuis l’iPad.' : 'The email didn’t go out. Send it from the iPad instead.'),
+          ? (fr ? 'Les textos ne sont pas configurés pour cette boutique. Envoyez-le par courriel, ou faites scanner le code.' : 'Texting isn’t set up for this store. Email it instead, or have them scan the code.')
+          : (fr ? 'Le courriel n’est pas parti. Réessayez, ou faites scanner le code.' : 'The email didn’t go out. Try again, or have them scan the code.'),
       );
-      setSendVia(null);
-      shareLink();
     }
   };
 
@@ -267,7 +257,6 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
                 <View className="flex-row flex-wrap gap-[8px]">
                   <Button label={fr ? 'Courriel' : 'Email'} icon={Mail} size="sm" variant={sendVia === 'email' ? 'primary' : 'secondary'} onPress={() => openSend('email')} />
                   <Button label={fr ? 'Texto' : 'Text'} icon={MessageSquare} size="sm" variant={sendVia === 'sms' ? 'primary' : 'secondary'} onPress={() => openSend('sms')} />
-                  <Button label={fr ? 'Autre…' : 'Other…'} icon={Share2} size="sm" variant="ghost" onPress={shareLink} />
                 </View>
                 {sendVia ? (
                   <TextField

@@ -40,7 +40,8 @@ import { useLangStore } from '@/src/i18n';
 import { VisitStepRail, StepFooter, WelcomeStep, FileStep, LifestyleStep, CloseStep, useStepFacts } from '@/src/features/visit/VisitSteps';
 import { QuoteBuilder } from '@/src/features/visit/QuoteBuilder';
 import type { LensDraft } from '@/src/features/visit/quote';
-import { frameVariantId, listedFrameVariantId } from '@/src/features/products/frameVariant';
+import { frameVariantId } from '@/src/features/products/frameVariant';
+import { TrayFrameTools, trayFrameFrom } from '@/src/features/tray/TrayFrameTools';
 import { useQueryClient } from '@tanstack/react-query';
 
 
@@ -121,18 +122,7 @@ export default function SessionWorkspaceScreen() {
       toast.info('Already in the tray', titleOf(product));
       return;
     }
-    addFrameTried({
-      id: `${productKey(product)}-${Date.now()}`,
-      productId: productKey(product),
-      productName: titleOf(product),
-      // The variant Shopify sells the frame as: without it the order can't go on a payment link.
-      variantId: listedFrameVariantId(product),
-      imageUrl: product.images[0]?.url,
-      verdict: undefined,
-      notes: '',
-      photoIds: [],
-      triedAt: Date.now(),
-    });
+    addFrameTried(trayFrameFrom(product));
   }, [allProducts, inTray, addFrameTried]);
 
   const startOrder = useCallback((frame: FrameTried) => {
@@ -286,7 +276,8 @@ export default function SessionWorkspaceScreen() {
                 <Text className="text-body-sm text-text-tertiary">Tap frames in the catalogue as they try them on. Record a reaction for each; it drives follow-ups.</Text>
               ) : (
                 framesTried.slice().reverse().map((frame, i) => {
-                  const isLoved = frame.verdict === 'loved' || frame.verdict === 'liked';
+                  // Love or Maybe can be ordered: a maybe is often a yes once the lenses are priced.
+                  const orderable = frame.verdict === 'loved' || frame.verdict === 'liked' || frame.verdict === 'unsure';
                   return (
                     <View key={frame.id} className={`px-[16px] py-[12px] gap-[10px] ${i > 0 ? 'border-t border-border' : ''}`}>
                       <View className="flex-row items-center gap-[12px]">
@@ -298,8 +289,9 @@ export default function SessionWorkspaceScreen() {
                       <VerdictPicker value={frame.verdict} onChange={(v) => updateFrameVerdict(frame.id, v)} label={frame.productName} />
                       <View className="flex-row items-center gap-[8px]">
                         <Button label="Photo" icon={Camera} size="sm" variant="secondary" onPress={() => openCamera(frame)} />
-                        {isLoved ? <Button label="Order" size="sm" onPress={() => startOrder(frame)} /> : null}
+                        {orderable ? <Button label={fr ? 'Commander' : 'Order'} size="sm" onPress={() => startOrder(frame)} /> : null}
                       </View>
+                      <TrayFrameTools frame={frame} products={allProducts} fr={fr} onLenses={configureForQuote} />
                     </View>
                   );
                 })
@@ -385,13 +377,13 @@ export default function SessionWorkspaceScreen() {
         />
       ) : null}
 
-      {panel === 'tray' ? <TraySheet visible clientId={id} onClose={() => setPanel(null)} onOrder={startOrder} /> : null}
+      {panel === 'tray' ? <TraySheet visible clientId={id} products={allProducts} onClose={() => setPanel(null)} onOrder={startOrder} onLenses={(f) => { setPanel(null); configureForQuote(f); }} /> : null}
       {panel === 'style' ? <StyleFinderSheet visible initial={style} onApply={setStyle} onClose={() => setPanel(null)} /> : null}
-      <PresentationView visible={panel === 'present'} onClose={() => setPanel(null)} clientFirstName={isDraftClient(client) ? null : client.firstName} />
+      <PresentationView visible={panel === 'present'} onClose={() => setPanel(null)} clientFirstName={isDraftClient(client) ? null : client.firstName} clientId={isDraftClient(client) ? undefined : id} />
       {panel === 'contact' ? <ContactCaptureSheet visible clientId={id} onClose={() => setPanel(null)} /> : null}
       {panel === 'message' ? (
         <MessageSheet visible onClose={() => setPanel(null)}
-          recipient={{ firstName: client.firstName, phone: client.phone, email: client.email }}
+          recipient={{ clientId: id, firstName: client.firstName, phone: client.phone, email: client.email }}
           templates={['visit_choices', 'shortlist', 'booked_visit']}
           vars={{ frames: joinFrames(framesTried.filter((f) => f.verdict === 'loved' || f.verdict === 'liked').map((f) => f.productName), lang) || null }} />
       ) : null}

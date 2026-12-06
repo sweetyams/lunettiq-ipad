@@ -288,7 +288,7 @@ export function OrderDetailSheet({ order, onClose }: { order: OrderItem; onClose
         <MessageSheet
           visible
           onClose={() => setPanel(null)}
-          recipient={recipient}
+          recipient={{ ...recipient, clientId: order.clientId }}
           templates={messageTemplates}
           vars={{ frames: order.description, date: order.estimatedReady ? formatDate(order.estimatedReady) : null }}
           onOpened={({ template }) => { void note(`${fr ? 'Message envoyé' : 'Message sent'}: ${template.replace(/_/g, ' ')}`); }}

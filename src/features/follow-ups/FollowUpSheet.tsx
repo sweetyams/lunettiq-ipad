@@ -145,7 +145,7 @@ export function FollowUpSheet({ item, onClose }: { item: FollowUp; onClose: () =
         <MessageSheet
           visible
           onClose={() => setComposing(false)}
-          recipient={{ firstName, phone: item.phone ?? client?.phone, email: client?.email }}
+          recipient={{ clientId: item.clientId, firstName, phone: item.phone ?? client?.phone, email: client?.email }}
           templates={['follow_up_check_in', 'visit_choices', 'shortlist']}
           vars={{ frames: frames.length ? joinFrames(frames.slice(0, 2), lang) : null }}
           onOpened={({ template, channel }) => {

@@ -16,7 +16,7 @@ import { answeredCount, choose, columnsFor, firstOpen, isAnswered, isChosen, typ
 
 const ADVANCE_MS = 320;
 
-export function StepThrough({ visible, onClose, title, steps, initial, startAt, edit, onDone, doneLabel, busy, note, labels }: {
+export function StepThrough({ visible, onClose, title, steps, initial, startAt, edit, onDone, onExit, doneLabel, busy, note, labels }: {
   visible: boolean;
   onClose: () => void;
   /** Small caption above the question ("Find their style"). */
@@ -28,6 +28,8 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
   /** Fixing answers: no moving on by itself, and the foot button saves from any step. */
   edit?: boolean;
   onDone: (answers: QuizAnswers) => void;
+  /** Closed before the end with answers given: keep them (a half-done questionnaire is still worth saving). */
+  onExit?: (answers: QuizAnswers) => void;
   doneLabel: string;
   busy?: boolean;
   /** A line shown under the answers when they add up to something ("Funky + oversized: June"). */
@@ -51,6 +53,11 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
     setIndex(Math.max(0, Math.min(steps.length - 1, to)));
   };
   const finish = last || !!edit;
+  const close = () => {
+    const changed = JSON.stringify(answers) !== JSON.stringify(initial ?? {});
+    if (onExit && changed && answeredCount(answers, steps) > 0) onExit(answers);
+    else onClose();
+  };
   const next = () => (finish ? onDone(answers) : go(index + 1));
   const pick = (option: string) => {
     const updated = choose(answers, step, option);
@@ -81,13 +88,13 @@ export function StepThrough({ visible, onClose, title, steps, initial, startAt, 
   // Over the page, not instead of it: a full-screen modal removes the page under it, and the
   // empty (white) window shows through while this fades out.
   return (
-    <Modal visible={visible} animationType={liquidGlass ? 'none' : 'fade'} transparent statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} animationType={liquidGlass ? 'none' : 'fade'} transparent statusBarTranslucent onRequestClose={close}>
       <View className="flex-1" style={{ backgroundColor: glass.solid }}>
         <Backdrop />
         <View className="flex-1" style={{ paddingTop: Math.max(insets.top, 12) + 12, paddingBottom: Math.max(insets.bottom, 12) + 16, paddingHorizontal: pad }}>
           {/* Top: close, where we are, skip. */}
           <View className="flex-row items-center gap-[20px] h-[56px]">
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={labels.close} hitSlop={8}>
+            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={labels.close} hitSlop={8}>
               <GlassPane radius={28} frost flat className="w-[56px] h-[56px] items-center justify-center">
                 <X size={22} color={kitColors.text} strokeWidth={1.5} />
               </GlassPane>

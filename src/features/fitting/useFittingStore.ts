@@ -45,6 +45,10 @@ export const useFittingStore = create<FittingStore & { visitKey: string | null }
     });
   },
 
+  resetConsent: () => {
+    set({ consentStatus: 'pending', consentCapturedAt: null });
+  },
+
   addPhoto: (photo: SessionPhoto) => {
     const { photos } = get();
     if (photos.length >= MAX_PHOTOS) return;

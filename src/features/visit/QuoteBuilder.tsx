@@ -22,6 +22,10 @@ import { toast } from '@/src/ui/useToastStore';
 import { useLangStore, useT } from '@/src/i18n';
 import { flowOf, frameOnly, lensesOn, quoteLines, type LensDraft } from './quote';
 import { frameVariantId } from '@/src/features/products/frameVariant';
+import { FrameKindBadge } from '@/src/features/tray/TrayFrameTools';
+import { Image } from 'expo-image';
+import { sizedImage } from '@/src/ui/imageUrl';
+import { frame as frameTokens } from '@/src/ui/glass';
 
 const money = (cents: number) => formatDollars(cents / 100);
 const titleOf = (p: Product) => (typeof p.title === 'string' ? p.title : p.title?.en ?? p.title?.fr ?? '');
@@ -46,20 +50,22 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
   const { data: prescriptions = [] } = usePrescriptions({ clientId: client.id });
   const { data: insurance } = useClientInsurance(client.id);
 
-  const [left, setLeft] = useState<Set<string>>(new Set());
+  // Ticked or not against the default: a loved frame starts in the order, a maybe starts out.
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [rxId, setRxId] = useState<string | null>(visitPrescriptionId);
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState<string | null>(null);
   const [open, setOpen] = useState<null | 'checkout' | 'insurance'>(null);
 
-  const loved = useMemo(() => framesTried.filter((f) => f.verdict === 'loved' || f.verdict === 'liked'), [framesTried]);
+  const loved = useMemo(() => framesTried.filter((f) => f.verdict === 'loved' || f.verdict === 'liked' || f.verdict === 'unsure'), [framesTried]);
+  const isOut = (f: FrameTried) => (f.verdict === 'unsure') !== toggled.has(f.id);
   const rows = useMemo(() => loved.map((f) => {
     const product = products.find((p) => productKey(p) === f.productId);
     const ordered = product ? visitOrders.find((o) => o.productId === idOf(product)) : undefined;
     return { frame: f, product, ordered, baseCents: product?.priceMin ? Math.round(Number(product.priceMin) * 100) : 0 };
   }), [loved, products, visitOrders]);
 
-  const toOrder = rows.filter((r) => !r.ordered && !left.has(r.frame.id) && r.product);
+  const toOrder = rows.filter((r) => !r.ordered && !isOut(r.frame) && r.product);
   const { lines, subtotalCents } = quoteLines(toOrder.map((r) => ({ id: r.frame.id, name: r.frame.productName, baseCents: r.baseCents })), drafts);
   const orderedCents = visitOrders.reduce((sum, o) => sum + o.quoteCents, 0);
   // An order already made without a variant gets its frame's variant, so it can be paid.
@@ -157,7 +163,7 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
             <Section title={fr ? 'Montures' : 'Frames'} count={rows.length} padded={false}>
               {rows.map((r) => {
                 const draft = drafts[r.frame.id];
-                const out = left.has(r.frame.id);
+                const out = isOut(r.frame);
                 const lensLine = r.ordered
                   ? (fr ? 'Commande créée, au paiement' : 'Order created, in checkout')
                   : !r.product ? (fr ? 'Introuvable au catalogue' : 'Not found in the catalogue')
@@ -167,7 +173,7 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
                   <View key={r.frame.id} className="px-[28px] py-[14px] gap-[12px]">
                     <View className="flex-row items-center gap-[14px]">
                       <Pressable
-                        onPress={() => setLeft((s) => { const n = new Set(s); if (n.has(r.frame.id)) n.delete(r.frame.id); else n.add(r.frame.id); return n; })}
+                        onPress={() => setToggled((s) => { const n = new Set(s); if (n.has(r.frame.id)) n.delete(r.frame.id); else n.add(r.frame.id); return n; })}
                         disabled={!!r.ordered || !r.product}
                         accessibilityRole="checkbox" accessibilityState={{ checked: !out, disabled: !!r.ordered }}
                         accessibilityLabel={fr ? `${r.frame.productName} dans la commande` : `${r.frame.productName} in the order`} hitSlop={12}
@@ -176,8 +182,15 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
                           {out || !r.product ? null : <Check size={15} color={kitColors.inverse} strokeWidth={3} />}
                         </View>
                       </Pressable>
-                      <View className="flex-1">
-                        <Text className={`text-body-lg ${out ? 'text-text-tertiary' : 'text-text-primary'}`} numberOfLines={1}>{r.frame.productName}</Text>
+                      <View className="w-[72px] h-[50px] rounded-md overflow-hidden" style={{ backgroundColor: frameTokens.photo, opacity: out ? 0.5 : 1 }}>
+                        {r.frame.imageUrl ? <Image source={{ uri: sizedImage(r.frame.imageUrl, 256) }} accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+                      </View>
+                      <View className="flex-1 gap-[2px]">
+                        <View className="flex-row items-center gap-[8px] flex-wrap">
+                          <Text className={`text-body-lg flex-shrink ${out ? 'text-text-tertiary' : 'text-text-primary'}`} numberOfLines={1}>{r.frame.productName}</Text>
+                          <FrameKindBadge frame={r.frame} products={products} fr={fr} />
+                          {r.frame.verdict === 'unsure' ? <Badge tone="neutral">{fr ? 'Peut-être' : 'Maybe'}</Badge> : null}
+                        </View>
                         <Text className="text-body-sm text-text-secondary" numberOfLines={2}>{lensLine}</Text>
                       </View>
                       {r.ordered ? <Badge tone="success" dot>{money(r.ordered.quoteCents)}</Badge>
@@ -204,7 +217,8 @@ export function QuoteBuilder({ client, products, drafts, onDrafts, onConfigure }
                   return (
                     <Pressable key={o.id ?? 'none'} onPress={() => setRxId(o.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${o.title}, ${o.sub}`}>
                       {({ pressed }) => (
-                        <View className={`flex-row items-center gap-[14px] px-[28px] min-h-[64px] py-[10px] ${on || pressed ? 'bg-bg-subtle' : ''}`}>
+                        // The radio shows the choice; a grey band across the row read as a stray highlight.
+                        <View className={`flex-row items-center gap-[14px] px-[28px] min-h-[64px] py-[10px] ${pressed ? 'bg-bg-subtle' : ''}`}>
                           <View className={`w-[22px] h-[22px] rounded-full items-center justify-center ${on ? 'bg-accent' : 'border border-border-strong'}`}>
                             {on ? <Check size={14} color={kitColors.inverse} strokeWidth={3} /> : null}
                           </View>

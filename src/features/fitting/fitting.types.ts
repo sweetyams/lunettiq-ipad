@@ -34,6 +34,8 @@ export interface FittingActions {
   startFitting: (visitKey?: string | null) => void;
   endFitting: () => void;
   setConsent: (granted: boolean) => void;
+  /** Back to not asked: the consent question shows again before the next photo. */
+  resetConsent: () => void;
   addPhoto: (photo: SessionPhoto) => void;
   removePhoto: (id: string) => void;
   updatePhoto: (id: string, updates: Partial<SessionPhoto>) => void;

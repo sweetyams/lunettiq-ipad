@@ -31,29 +31,29 @@ export interface StyleQuestion<K extends keyof StyleAnswers = keyof StyleAnswers
 }
 
 export const STYLE_QUESTIONS: StyleQuestion[] = [
-  { key: 'use', label: { en: 'What are they for?', fr: 'Pour quel usage?' }, options: [
+  { key: 'use', label: { en: 'What are they for?', fr: 'Pour quel usage ?' }, options: [
     { key: 'optical', label: { en: 'Prescription glasses', fr: 'Lunettes de vue' } },
     { key: 'sun', label: { en: 'Sunglasses', fr: 'Solaires' } },
   ] },
-  { key: 'personality', label: { en: 'How do they want to feel in them?', fr: 'Quel effet recherchent-ils?' }, options: [
+  { key: 'personality', label: { en: 'How do you want to feel in them?', fr: 'Quel effet recherchez-vous ?' }, options: [
     { key: 'classic', label: { en: 'Classic', fr: 'Classique' } },
     { key: 'minimal', label: { en: 'Discreet', fr: 'Discret' } },
     { key: 'bold', label: { en: 'Statement', fr: 'Affirmé' } },
     { key: 'funky', label: { en: 'Funky', fr: 'Audacieux' } },
   ] },
-  { key: 'size', label: { en: 'How big should they sit?', fr: 'Quelle taille de monture?' }, options: [
+  { key: 'size', label: { en: 'How big do you like them?', fr: 'Quelle taille de monture aimez-vous ?' }, options: [
     { key: 'fitted', label: { en: 'Fitted', fr: 'Ajustée' } },
     { key: 'medium', label: { en: 'In between', fr: 'Moyenne' } },
     { key: 'oversized', label: { en: 'Oversized', fr: 'Oversize' } },
   ] },
-  { key: 'shape', label: { en: 'Which shape draws them?', fr: 'Quelle forme les attire?' }, options: [
+  { key: 'shape', label: { en: 'Which shape catches your eye?', fr: 'Quelle forme vous attire ?' }, options: [
     { key: 'round', label: { en: 'Round', fr: 'Ronde' } },
     { key: 'square', label: { en: 'Square', fr: 'Carrée' } },
     { key: 'cat_eye', label: { en: 'Cat-eye', fr: 'Papillon' } },
     { key: 'aviator', label: { en: 'Aviator', fr: 'Aviateur' } },
     { key: 'any', label: { en: 'Open to anything', fr: 'Ouvert à tout' } },
   ] },
-  { key: 'tone', label: { en: 'And the colour?', fr: 'Et la couleur?' }, options: [
+  { key: 'tone', label: { en: 'And the colour?', fr: 'Et la couleur ?' }, options: [
     { key: 'black', label: { en: 'Black', fr: 'Noir' } },
     { key: 'tortoise', label: { en: 'Tortoise', fr: 'Écaille' } },
     { key: 'colour', label: { en: 'Colour', fr: 'Couleur' } },

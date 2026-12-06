@@ -41,6 +41,7 @@ export default function FittingScreen() {
     startFitting: startFittingStore,
     endFitting: endFittingStore,
     setConsent,
+    resetConsent,
     addPhoto,
     updatePhoto,
     removePhoto,
@@ -207,7 +208,11 @@ export default function FittingScreen() {
             <Camera size={32} color={kitColors.iconMuted} />
             <Text className="text-heading-lg text-text-primary">No photos this visit</Text>
             <Text className="text-body-md text-text-tertiary text-center max-w-[480px]">They didn’t want photos. Keep adding frames and their reactions in the visit tray.</Text>
-            <Button label="Back to visit" onPress={handleExit} />
+            <View className="flex-row gap-[10px]">
+              {/* A no isn't final: they can change their mind, and the question is asked again. */}
+              <Button label={fr ? 'Ils ont changé d’avis' : 'They changed their mind'} variant="secondary" onPress={resetConsent} />
+              <Button label="Back to visit" onPress={handleExit} />
+            </View>
           </View>
         ) : (
           <CaptureView

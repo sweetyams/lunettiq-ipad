@@ -31,7 +31,7 @@ const GLARE: Opt<NonNullable<LifestyleResponses['glareSensitivity']>> = [
   { key: 'none', label: 'Not at all' }, { key: 'mild', label: 'A little' }, { key: 'moderate', label: 'Somewhat' }, { key: 'severe', label: 'Very' },
 ];
 const CONCERN: Opt<NonNullable<LifestyleResponses['primaryConcern']>> = [
-  { key: 'vision', label: 'Seeing clearly' }, { key: 'style', label: 'Style' }, { key: 'protection', label: 'Protecting their eyes' }, { key: 'convenience', label: 'Convenience' },
+  { key: 'vision', label: 'Seeing clearly' }, { key: 'style', label: 'Style' }, { key: 'protection', label: 'Protecting my eyes' }, { key: 'convenience', label: 'Convenience' },
 ];
 const SPORTS = ['Running', 'Cycling', 'Skiing', 'Golf', 'Racquet sports', 'Water sports', 'Gym'];
 const HOBBIES = ['Reading', 'Crafts', 'Music', 'Gaming', 'Photography', 'Travel'];
@@ -104,6 +104,6 @@ export function LifestyleQuestionnaireSheet({ clientId, visible, onClose, startA
   return (
     <StepThrough visible={visible} onClose={onClose} title={tr('quiz.lifeTitle')} steps={steps}
       initial={answers} startAt={startAt} edit={startAt != null} doneLabel={tr('quiz.lifeDone')} busy={save.isPending}
-      onDone={submit} labels={quizLabels(tr)} />
+      onDone={submit} onExit={submit} labels={quizLabels(tr)} />
   );
 }
