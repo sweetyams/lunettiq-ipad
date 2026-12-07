@@ -1,6 +1,6 @@
 /**
  * "More like this" on a frame page, as several short rows rather than one mixed list: the same
- * shape, the same colour, the same material, a similar size. Built from the catalogue already on
+ * shape, the same colour, a similar size. Not material: almost every frame is acetate, so it says nothing (Dec 6). Built from the catalogue already on
  * the device (shape and material metafields, the colour in the title) and from Foundry's related
  * products with their reasons. The frame's own family is never listed: its colours are the dots
  * above. Pure, tested.
@@ -21,7 +21,7 @@ export interface RelatedItem {
   /** Dollars. */
   price: number | null;
 }
-export interface RelatedGroup { key: 'shape' | 'colour' | 'material' | 'size' | 'more'; label: string; items: RelatedItem[] }
+export interface RelatedGroup { key: 'shape' | 'colour' | 'size' | 'more'; label: string; items: RelatedItem[] }
 
 const titleOf = (t: Product['title'] | RelatedProduct['title']) => (typeof t === 'string' ? t : t?.en ?? t?.fr ?? '');
 const titleCase = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
@@ -32,7 +32,7 @@ export interface RelatedInput {
   related: RelatedProduct[];
   families: FrameFamily[];
   /** The frame on screen. */
-  current: { family: string; colour: string | null; shape: string; material: string; type?: EyewearType | null };
+  current: { family: string; colour: string | null; shape: string; material?: string; type?: EyewearType | null };
 }
 
 export function relatedGroups({ related, families, current }: RelatedInput, max = 10): RelatedGroup[] {
@@ -40,7 +40,6 @@ export function relatedGroups({ related, families, current }: RelatedInput, max 
   const others = families.filter((f) => f.name.trim().toUpperCase() !== own);
   const colour = (current.colour ?? '').trim().toLowerCase();
   const shape = current.shape.trim().toLowerCase();
-  const material = current.material.trim().toLowerCase();
 
   /** Optical beside an optical frame, sun beside a sun one, when the family has it. */
   const like = (list: Product[]) => list.find((p) => current.type && eyewearType(p) === current.type) ?? list[0];
@@ -55,7 +54,7 @@ export function relatedGroups({ related, families, current }: RelatedInput, max 
     const { family, colour: c } = parseFrameTitle(titleOf(r.title));
     return { key: family.toUpperCase(), to: r.handle, name: family, image: r.image, note: c ? titleCase(c) : r.matchReasons?.[0] ?? null, price: r.price != null ? r.price / 100 : null };
   };
-  // A value nearly every frame shares (acetate, on an acetate collection) says nothing: no row for it.
+  // A value nearly every frame shares says nothing: no row for it.
   const byMeta = (key: string, value: string) => {
     if (!value) return [];
     const hits = others.flatMap((f) => { const m = f.members.filter((p) => meta(p, key) === value); return m.length ? [fromFamily(f, m)] : []; });
@@ -67,11 +66,10 @@ export function relatedGroups({ related, families, current }: RelatedInput, max 
   const groups: RelatedGroup[] = [
     { key: 'shape', label: shape ? `Similar shapes · ${humanise(shape)}` : 'Similar shapes', items: unique([...byMeta('frame_shape', shape), ...reason(/shape|forme/i)]) },
     { key: 'colour', label: colour ? `Also in ${colour}` : 'Same colour', items: unique(colour ? others.flatMap((f) => { const m = f.members.filter((p) => colourOf(p) === colour); return m.length ? [fromFamily(f, m)] : []; }) : []) },
-    { key: 'material', label: material ? `Same material · ${humanise(material)}` : 'Same material', items: unique([...byMeta('frame_material', material), ...reason(/material|mati[eè]re/i)]) },
     { key: 'size', label: 'Similar size', items: unique(reason(/size|width|fit|taille/i)) },
   ];
   const listed = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
-  const rest = unique(related.map(fromRelated).filter((i) => i.key !== own && !listed.has(i.key)));
+  const rest = unique(related.filter((r) => !(r.matchReasons?.length && r.matchReasons.every((x) => /material|mati[eè]re/i.test(x)))).map(fromRelated).filter((i) => i.key !== own && !listed.has(i.key)));
   const out = groups.filter((g) => g.items.length > 0);
   if (rest.length) out.push({ key: 'more', label: out.length ? 'You may also like' : 'More like this', items: rest });
   return out;

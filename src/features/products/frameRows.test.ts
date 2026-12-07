@@ -49,3 +49,13 @@ describe('frame rows', () => {
     expect(rows.map((r) => [r.label, r.families.length])).toEqual([['Square', 2], ['Cat eye', 1]]);
   });
 });
+
+import { isUnhelpfulGroup } from './frameRows';
+describe('isUnhelpfulGroup', () => {
+  it('leaves out material (EN or FR), keeps shape and colour', () => {
+    expect(isUnhelpfulGroup({ code: 'frame_material' })).toBe(true);
+    expect(isUnhelpfulGroup({ code: 'g7', label: { fr: 'Matière' } })).toBe(true);
+    expect(isUnhelpfulGroup({ code: 'shape' })).toBe(false);
+    expect(isUnhelpfulGroup({ code: 'colour', label: { en: 'Colour' } })).toBe(false);
+  });
+});

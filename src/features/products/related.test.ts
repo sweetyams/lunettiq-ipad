@@ -17,7 +17,7 @@ const current = { family: 'MARAIS', colour: 'BLACK', shape: 'round', material: '
 describe('more like this, in groups', () => {
   it('lists the same shape and the same colour apart, never the frame’s own family', () => {
     const groups = relatedGroups({ related: [], families: catalogue, current });
-    expect(groups.map((g) => g.key)).toEqual(['shape', 'colour', 'material']);
+    expect(groups.map((g) => g.key)).toEqual(['shape', 'colour']);
     expect(groups[0]!.label).toBe('Similar shapes · Round');
     expect(groups[0]!.items.map((i) => i.name)).toEqual(['AURA']);
     expect(groups[1]!.items.map((i) => i.name)).toEqual(['AURA', 'LANG']);
@@ -51,6 +51,13 @@ describe('more like this, in groups', () => {
     const groups = relatedGroups({ related: [], families: many, current: { ...current, type: 'optical' } });
     expect(groups.map((g) => g.key)).toEqual(['colour']);
     expect(groups[0]!.items[0]!.to).toBe('A-opt');
+  });
+
+  it('never groups by material, even when Foundry says so (almost every frame is acetate)', () => {
+    const related = [{ id: '4', handle: 'lang-black', title: 'LANG © BLACK', image: null, price: null, matchReasons: ['Same material'] }];
+    const groups = relatedGroups({ related, families: catalogue, current });
+    expect(groups.map((g) => g.key)).not.toContain('material');
+    expect(groups.find((g) => g.key === 'more')).toBeUndefined();
   });
 
   it('is one plain row when nothing is known about the frame', () => {

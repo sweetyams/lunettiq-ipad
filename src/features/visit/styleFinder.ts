@@ -77,7 +77,7 @@ const KEYWORDS: Record<string, string[]> = {
   'use:sun': ['sun', 'solaire', 'sunglass'],
   'personality:classic': ['classic', 'classique', 'heritage'],
   'personality:minimal': ['minimal', 'thin', 'metal', 'titanium', 'rimless'],
-  'personality:bold': ['bold', 'thick', 'acetate', 'statement'],
+  'personality:bold': ['bold', 'thick', 'statement'], // not 'acetate': nearly every frame is
   'personality:funky': ['funky', 'colour', 'color', 'pattern', 'crystal'],
   'size:oversized': ['oversized', 'large', 'xl'],
   'size:fitted': ['small', 'narrow', 'petite'],

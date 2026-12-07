@@ -1,4 +1,4 @@
-/** Catalogue rows: families grouped under a shape, colour or material (doc 11). Pure, tested. */
+/** Catalogue rows: families grouped under a shape or colour (doc 11). Pure, tested. */
 import { productKey } from '@/src/api/products.types';
 import type { FiltersResponse, FilterGroup } from '@/src/api/filters.types';
 import { eyewearType, parseFrameTitle, type FrameFamily } from './families';
@@ -13,6 +13,13 @@ export interface FrameRow {
   /** The member to show for a family in this row (the colourway the row is about), by family key. */
   show?: Record<string, Product>;
 }
+
+/**
+ * Filter groups that don't help choose a frame: material (almost every frame is acetate, Dec 6).
+ * Left out of the catalogue's filters and row views.
+ */
+export const isUnhelpfulGroup = (g: Pick<FilterGroup, 'code'> & { label?: Record<string, string> }) =>
+  /material|mati[eè]re/i.test([g.code, g.label?.en, g.label?.fr].filter(Boolean).join(' '));
 
 const titleOf = (p: Pick<Product, 'title'>) => (typeof p.title === 'string' ? p.title : p.title?.en ?? p.title?.fr ?? '');
 

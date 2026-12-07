@@ -18,6 +18,7 @@ import { groupByFamily, eyewearType, type EyewearType, type FrameFamily } from '
 import { usePromotion, promotionApplies } from '@/src/api/usePromotion';
 import { searchProducts } from '@/src/features/products/search';
 import { metaValue } from '@/src/features/products/specs';
+import { isUnhelpfulGroup } from '@/src/features/products/frameRows';
 import { FrameRows, FrameFlip } from '@/src/features/products/FrameViews';
 import { useLangStore } from '@/src/i18n';
 import { GuestTrayButton } from '@/src/features/tray/GuestTray';
@@ -68,7 +69,9 @@ export default function FramesScreen() {
   // `stock` (every search returned the whole catalogue), and the whole catalogue is loaded anyway.
   const params: ProductListParams = useMemo(() => ({ limit, offset: 0 }), [limit]);
   const { data, isLoading, error, refetch, isRefetching } = useProducts(params);
-  const { data: filterData } = useFilters();
+  const { data: rawFilters } = useFilters();
+  // Material is left out: almost every frame is acetate, so it filters nothing (Dec 6).
+  const filterData = useMemo(() => (rawFilters ? { ...rawFilters, groups: rawFilters.groups.filter((g) => !isUnhelpfulGroup(g)) } : undefined), [rawFilters]);
   const { data: suggestions } = useSuggestions(inVisit ? activeClientId : null, { limit: 50 });
 
   const scores = useMemo(() => new Map((suggestions ?? []).map((s) => [s.productId, s])), [suggestions]);
