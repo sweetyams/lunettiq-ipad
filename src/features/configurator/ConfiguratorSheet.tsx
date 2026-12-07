@@ -18,7 +18,7 @@ import { Image } from 'expo-image';
 import { ChevronRight, ChevronLeft, Check, ExternalLink } from 'lucide-react-native';
 import {
   useConfiguratorResolve,
-  useConfiguratorSnapshot,
+  useStoreFlowSnapshot,
   useLensColours,
   serializeSelections,
   computePriceDelta,
@@ -26,6 +26,8 @@ import {
 import { visibleSteps, isSelectable, stepComplete, pruneSelections, defaultSelections, t } from './flow';
 import { Badge, Button, KeyValue, Section, Sheet, kitColors } from '@/src/ui/kit';
 import { glass } from '@/src/ui/glass';
+import { LensGuideSheet } from '@/src/features/visit/LensGuide';
+import { useLangStore } from '@/src/i18n';
 import type {
   SnapshotStep,
   SnapshotGroup,
@@ -322,8 +324,8 @@ export function ConfiguratorSheet({
   );
   const firstChannel = resolveData?.channels?.[0];
 
-  // Load the snapshot
-  const { data: snapshot, isLoading: loadingSnapshot, error: snapshotError, refetch: refetchSnapshot } = useConfiguratorSnapshot(
+  // Load the snapshot: the store's own copy of that flow when there is one (every Rx lens, no appointment step)
+  const { snapshot, flowId: snapshotFlowId, isLoading: loadingSnapshot, error: snapshotError, refetch: refetchSnapshot } = useStoreFlowSnapshot(
     firstChannel?.flowId ?? null
   );
 
@@ -451,12 +453,12 @@ export function ConfiguratorSheet({
       lensColoursRaw,
       colourSelections
     );
-    const flowId = firstChannel?.flowId;
+    const flowId = snapshotFlowId;
     onComplete(
       flowId ? { ...cartResult, configData: toCheckoutConfigData(flowId, selections, colourSelections) } : cartResult,
       priceSummary,
     );
-  }, [snapshot, selections, allGroups, allChoices, lensColoursRaw, colourSelections, priceSummary, onComplete, firstChannel?.flowId]);
+  }, [snapshot, selections, allGroups, allChoices, lensColoursRaw, colourSelections, priceSummary, onComplete, snapshotFlowId]);
 
   const handleClose = useCallback(() => {
     // Reset state on close
@@ -535,6 +537,7 @@ export function ConfiguratorSheet({
             <SummaryStep steps={steps} allChoices={allChoices} selections={selections} colourSelections={colourSelections} lensColours={lensColoursRaw} priceSummary={priceSummary} onGoToStep={handleGoToStep} />
           ) : (
             <View>
+              <LensGuideLink />
               {currentStep?.description?.en ? <Text className="text-body-md text-text-secondary mb-[16px]">{currentStep.description.en}</Text> : null}
               {currentStep?.groups.map((group) => (
                 <GroupSection
@@ -555,5 +558,17 @@ export function ConfiguratorSheet({
         </View>
       )}
     </Sheet>
+  );
+}
+
+/** "Lens guide": thickness, tints, progressives and coatings shown as pictures while the client chooses. */
+function LensGuideLink() {
+  const fr = useLangStore((s) => s.uiLang) === 'fr';
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="flex-row justify-end mb-[12px]">
+      <Button label={fr ? 'Guide des verres' : 'Lens guide'} size="sm" variant="secondary" onPress={() => setOpen(true)} />
+      {open ? <LensGuideSheet visible onClose={() => setOpen(false)} /> : null}
+    </View>
   );
 }

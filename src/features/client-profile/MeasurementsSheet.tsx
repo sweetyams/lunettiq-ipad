@@ -11,7 +11,7 @@ import { useOperatorStore } from '@/src/features/auth/useOperatorStore';
 import { toast } from '@/src/ui/useToastStore';
 import { useLangStore } from '@/src/i18n';
 import {
-  LUNETTIQ_MEASUREMENTS, cleanValues, readMeasurements, validateRecord, withMeasurement,
+  LUNETTIQ_MEASUREMENTS, cleanValues, measurementWarnings, readMeasurements, validateRecord, withMeasurement,
   type MeasurementField, type MeasurementTemplate,
 } from './measurements';
 
@@ -51,6 +51,8 @@ export function MeasurementsSheet({ clientId, visible, onClose, frame, template 
   const [values, setValues] = useState<Record<string, string>>(() => ({ ...(last?.values ?? {}), opticianName: last?.values.opticianName ?? operator?.name ?? '' }));
   const errors = validateRecord(template, values);
   const hasErrors = Object.keys(errors).length > 0;
+  // Cross-field checks (uneven PD or heights, one eye missing). Shown as they type; they never block saving.
+  const warnings = measurementWarnings(values, lang === 'fr');
   const set = (k: string) => (v: string) => setValues((s) => ({ ...s, [k]: v }));
 
   const save = async () => {
@@ -84,6 +86,9 @@ export function MeasurementsSheet({ clientId, visible, onClose, frame, template 
             <EyeInput label={lang === 'fr' ? 'OD (droit)' : 'OD (right)'} value={values[`${f.key}.od`] ?? ''} onChange={set(`${f.key}.od`)} error={errors[`${f.key}.od`]} keyboard={keyboard} />
             <EyeInput label={lang === 'fr' ? 'OG (gauche)' : 'OS (left)'} value={values[`${f.key}.os`] ?? ''} onChange={set(`${f.key}.os`)} error={errors[`${f.key}.os`]} keyboard={keyboard} />
           </View>
+          {warnings.filter((w) => w.field === f.key).map((w) => (
+            <Text key={w.text} className="text-body-sm text-warning mt-[6px]">{w.text}</Text>
+          ))}
         </Field>
       );
     }

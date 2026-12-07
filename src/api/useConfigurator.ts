@@ -13,6 +13,8 @@ import type {
   ColourSelections,
 } from './configurator.types';
 import { resolveLensColourLabel } from './configurator.types';
+import { STORE_FLOW_FOR } from './storeFlows';
+export { STORE_FLOW_FOR, storeFlowFor } from './storeFlows';
 
 /** Foundry sends `hexCode`; the swatches read `hexStart`. */
 export function normaliseLensColour(c: LensColour): LensColour {
@@ -67,6 +69,31 @@ export function useConfiguratorSnapshot(flowId: string | null) {
     enabled: !!flowId,
     staleTime: 5 * 60 * 1000,
   });
+}
+
+/**
+ * The snapshot staff configure in: the store's copy of the website flow when there is one,
+ * else (no copy, or it is missing or unpublished) the website flow itself. `flowId` is the
+ * flow the snapshot came from, which is what the order's configData must name.
+ */
+export function useStoreFlowSnapshot(websiteFlowId: string | null) {
+  const storeId = websiteFlowId ? STORE_FLOW_FOR[websiteFlowId] ?? null : null;
+  const store = useQuery({
+    queryKey: ['configurator', 'snapshot', storeId],
+    queryFn: () =>
+      api.get<ConfiguratorSnapshot>('/api/storefront/configurator/snapshot', {
+        params: { flowId: storeId! },
+      }),
+    enabled: !!storeId,
+    staleTime: 5 * 60 * 1000,
+    retry: 1, // a missing copy falls back to the website flow without a long wait
+  });
+  const storeUsable = (store.data?.steps?.length ?? 0) > 0;
+  const fallBack = !storeId || store.isError || (store.isSuccess && !storeUsable);
+  const web = useConfiguratorSnapshot(fallBack ? websiteFlowId : null);
+  return fallBack
+    ? { snapshot: web.data, flowId: websiteFlowId, isLoading: web.isLoading, error: web.error, refetch: web.refetch }
+    : { snapshot: store.data, flowId: storeId, isLoading: store.isLoading, error: store.error, refetch: store.refetch };
 }
 
 /**

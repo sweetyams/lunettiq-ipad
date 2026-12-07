@@ -19,12 +19,13 @@ import { useQuickClient } from '@/src/features/clients/useQuickClient';
 import { useWalkInCounter, dayKey } from '@/src/features/floor/useWalkInCounter';
 import { resolveEffectiveLocationId } from '@/src/features/tenant/useDeviceLocationStore';
 import { StoreChangeReset } from '@/src/features/tenant/StoreChangeReset';
+import { TraySidebar } from '@/src/features/tray/TraySidebar';
 
 /** The one New client sheet, opened from the tab bar, Floor, walk-in or anywhere else. */
 function GlobalQuickClient() {
-  const { open, startVisit, anonymous, hide } = useQuickClient();
+  const { open, startVisit, anonymous, step, hide } = useQuickClient();
   if (!open) return null;
-  return <QuickClientSheet visible startVisit={startVisit} anonymous={anonymous} onClose={hide} />;
+  return <QuickClientSheet visible startVisit={startVisit} anonymous={anonymous} startStep={step} onClose={hide} />;
 }
 
 /** Counts "helped" on the store traffic counter each time a visit starts. */
@@ -107,14 +108,16 @@ export default function AppLayout() {
         <Tabs.Screen name="products" options={{ title: 'Frames' }} />
         {/* Manage side (doc 11): the day's desk, then the queues */}
         <Tabs.Screen name="manage" options={{ title: 'Today' }} />
+        <Tabs.Screen name="appointments" options={{ title: 'Schedule' }} />
         <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
         <Tabs.Screen name="follow-ups" options={{ title: 'Follow-ups' }} />
         <Tabs.Screen name="review" options={{ title: 'Approvals' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-        {/* Not tabs: Schedule is reached from Floor; tools from Profile */}
-        <Tabs.Screen name="appointments" options={{ href: null }} />
+        {/* Not a tab: tools are reached from Profile */}
         <Tabs.Screen name="more" options={{ href: null }} />
       </Tabs>
+      {/* The visit's tray: an edge tab on every screen while a visit is open (owner, Dec 6) */}
+      <TraySidebar />
     </View>
   );
 }

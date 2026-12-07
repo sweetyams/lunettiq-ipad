@@ -14,6 +14,7 @@ export const fr: Dictionary = {
   },
   tabs: {
     manage: 'Aujourd’hui',
+    appointments: 'Horaire',
     flipManage: 'Gestion',
     flipFloor: 'Plancher',
     flipManageA11y: 'Aller à Gestion : horaire, commandes, suivis et réglages',
@@ -80,6 +81,10 @@ export const fr: Dictionary = {
     tapIn: 'Quelqu’un est entré',
     undo: 'Annuler',
     trafficHint: 'Touchez à chaque entrée. Les visites commencées comptent comme servis.',
+    pillHint: 'Touchez à chaque entrée. Maintenez pour en retirer une.',
+    mAskChip: 'Pas encore sûr',
+    mAsk: 'Quelques questions',
+    mAskSub: 'Leur quotidien et leur vue; les montures choisies pour eux arrivent au plateau.',
     title: 'Aujourd’hui',
     schedule: 'Horaire',
     appointments: 'Rendez-vous',

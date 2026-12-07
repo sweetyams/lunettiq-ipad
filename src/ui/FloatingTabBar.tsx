@@ -1,8 +1,9 @@
 import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, Users, ClipboardList, PhoneCall, FileCheck, Lock, Glasses, UserPlus, LayoutDashboard, Search, Sparkles, SlidersHorizontal } from 'lucide-react-native';
+import { Home, Users, ClipboardList, PhoneCall, FileCheck, Lock, Glasses, UserPlus, LayoutDashboard, Search, Sparkles, SlidersHorizontal, Calendar } from 'lucide-react-native';
 import { SIDE_TABS, sideOfRoute, useAppSide } from '@/src/features/floor/useAppSide';
 import { useQuickClient } from '@/src/features/clients/useQuickClient';
+import { useSessionStore } from '@/src/features/session/useSessionStore';
 import { useAuthContext } from '@/src/features/auth/AuthProvider';
 import { useUser } from '@clerk/clerk-expo';
 import { t as translate, useLangStore, type TKey } from '@/src/i18n';
@@ -34,6 +35,7 @@ interface TabItemConfig {
 const TAB_ITEMS: TabItemConfig[] = [
   { key: 'home', label: 'Floor', icon: Home },
   { key: 'manage', label: 'Today', icon: LayoutDashboard },
+  { key: 'appointments', label: 'Schedule', icon: Calendar },
   { key: 'clients', label: 'Clients', icon: Users },
   { key: 'products', label: 'Frames', icon: Glasses },
   { key: 'orders', label: 'Orders', icon: ClipboardList },
@@ -73,6 +75,7 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
   // Narrow iPads (mini, 11-inch portrait): the desk side has ten controls, so they sit closer.
   const compact = useLayout().size === 'compact';
   const showQuickClient = useQuickClient((st) => st.show);
+  const visitActive = useSessionStore((st) => st.mode !== 'idle' && !!st.activeClientId);
 
   const { user } = useUser();
   const uiLang = useLangStore((st) => st.uiLang);
@@ -159,9 +162,14 @@ export function FloatingTabBar({ state, descriptors, navigation, badges, hidden 
                 target: route.key,
                 canPreventDefault: true,
               });
-              if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params);
+              if (event.defaultPrevented) return;
+              // Clients with no visit going always opens on the list. Its stack could still hold an
+              // ended visit's screen, and Search landed on "No visit in progress" with no way back.
+              if (name === 'clients' && !visitActive) {
+                navigation.navigate('clients', { screen: 'index' });
+                return;
               }
+              if (!isFocused) navigation.navigate(route.name, route.params);
             };
 
             const onLongPress = () => {

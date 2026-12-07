@@ -113,6 +113,14 @@ export function CheckoutSheet({ visible, onClose, client, insurance, onInsurance
         ? `Shopify a refusé la commande (${e.message}). Encaissez au terminal Square et prévenez un gestionnaire.`
         : `Shopify refused the order (${e.message}). Take it on the Square terminal and tell a manager.`;
     }
+    if (e instanceof APIError && e.code === 'STORE_OPTION_NOT_SOLD') {
+      return fr
+        ? `Shopify ne peut pas encore vendre : ${e.message}. Choisissez une autre option ou encaissez au terminal Square.`
+        : `Shopify can’t sell this option yet: ${e.message}. Pick another option, or take it on the Square terminal.`;
+    }
+    // Foundry's 409s say what it refused (a product no longer sold, options not offered, an Rx order taken):
+    // show that, not the generic "someone else updated this".
+    if (e instanceof APIError && e.status === 409 && e.message) return e.message;
     return describeError(e).message;
   };
 

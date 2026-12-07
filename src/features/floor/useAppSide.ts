@@ -11,7 +11,7 @@ export type AppSide = 'floor' | 'manage';
 /** Tabs of each side, in order. Clients is on both: Find on the floor, the list in Manage. */
 export const SIDE_TABS: Record<AppSide, string[]> = {
   floor: ['home', 'clients', 'products'],
-  manage: ['manage', 'clients', 'orders', 'follow-ups', 'review', 'profile'],
+  manage: ['manage', 'appointments', 'clients', 'orders', 'follow-ups', 'review', 'profile'],
 };
 
 /** The side a route belongs to, or null when it is on both. Pure, tested. */

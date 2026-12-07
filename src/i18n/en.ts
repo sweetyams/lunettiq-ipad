@@ -16,6 +16,7 @@ export const en = {
   },
   tabs: {
     manage: 'Today',
+    appointments: 'Schedule',
     flipManage: 'Manage',
     flipFloor: 'Floor',
     flipManageA11y: 'Go to Manage: schedule, orders, follow-ups and settings',
@@ -82,6 +83,10 @@ export const en = {
     tapIn: 'Someone came in',
     undo: 'Undo',
     trafficHint: 'Tap when anyone walks in. Visits started count as helped.',
+    pillHint: 'Tap when someone walks in. Hold to take one back.',
+    mAskChip: 'Not sure yet',
+    mAsk: 'Ask a few questions',
+    mAskSub: 'How they live and see; frames picked for them land in the tray.',
     title: 'Today',
     schedule: 'Schedule',
     appointments: 'Appointments',
